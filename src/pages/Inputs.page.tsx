@@ -883,6 +883,111 @@ function InputValue({
     </>
   );
 }
+// Host buttons carry a pressure too (PS3 face buttons, pro keys, drum pads), which the firmware
+// reads alongside the button, so a MIDI note can take its velocity from them
+function hasPressure(input: proto.IInput) {
+  return isAnalog(input) || !!input.usbButton || !!input.btButton;
+}
+// The range of hit strengths a MIDI note scales into velocities 1 - 127. Without one, the raw
+// strength is used as is.
+function MidiVelocityCalibration({
+  mapping,
+  profileIdx,
+  mappingIdx,
+  dispatch,
+}: {
+  mapping: proto.IMapping;
+  profileIdx: number;
+  mappingIdx: number;
+  dispatch: (mapping: proto.IMapping) => void;
+}) {
+  const { t } = useTranslation();
+  const min = mapping.min ?? 0;
+  const max = mapping.max ?? 0;
+  // min == max is uncalibrated, which the firmware reads as the full range
+  const calibrated = min !== max;
+  const current = () =>
+    useConfigStore.getState().mappingStatus[profileIdx]?.[mappingIdx]?.stateRaw ?? 0;
+  const row = (field: 'min' | 'max', label: string) => (
+    <>
+      <Text size="sm" fw={700}>
+        {label}
+      </Text>
+      <Group>
+        <Slider
+          flex={1}
+          value={calibrated ? mapping[field]! : field === 'min' ? 0 : 65535}
+          min={0}
+          max={65535}
+          onChange={(val) =>
+            dispatch({ ...mapping, min, max: calibrated ? max : 65535, [field]: val })
+          }
+        />
+        <NumberInput
+          value={calibrated ? mapping[field]! : field === 'min' ? 0 : 65535}
+          min={0}
+          max={65535}
+          onChange={(e) =>
+            dispatch({
+              ...mapping,
+              min,
+              max: calibrated ? max : 65535,
+              [field]: parseInt(e.toString(), 10) || 0,
+            })
+          }
+          w={100}
+        />
+      </Group>
+      <Group>
+        <Button
+          onClick={() =>
+            dispatch({ ...mapping, min, max: calibrated ? max : 65535, [field]: current() })
+          }
+        >
+          {t('pin_use_current')}
+        </Button>
+      </Group>
+      <Space h="md" />
+    </>
+  );
+  return (
+    <>
+      <Space h="md" />
+      <Accordion>
+        <Accordion.Item value="main">
+          <Accordion.Control>{t('midiOutput.velocityCalibration')}</Accordion.Control>
+          <Accordion.Panel>
+            <Text size="sm" c="dimmed">
+              {t('midiOutput.velocityCalibration_desc')}
+            </Text>
+            <Space h="sm" />
+            <StateSlider
+              mappingIdx={mappingIdx}
+              profileIdx={profileIdx}
+              center={0}
+              min={calibrated ? min : 0}
+              max={calibrated ? max : 65535}
+              deadzone={0}
+              trigger
+              raw
+              zeroBased
+            />
+            {row('min', t('midiOutput.softestHit'))}
+            {row('max', t('midiOutput.hardestHit'))}
+            {calibrated && (
+              <Button
+                variant="default"
+                onClick={() => dispatch({ ...mapping, min: 0, max: 0, deadzone: 0 })}
+              >
+                {t('midiOutput.velocityCalibrationReset')}
+              </Button>
+            )}
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    </>
+  );
+}
 function StateSlider({
   profileIdx,
   mappingIdx,
@@ -4905,6 +5010,17 @@ export function SantrollerMapping({
                 />
               </>
             )}
+            {mapping.mapping.midiNote != null &&
+              mapping.mapping.midiNote.velocity == null &&
+              !crkdDrum &&
+              hasPressure(mapping.input) && (
+                <MidiVelocityCalibration
+                  mapping={mapping}
+                  profileIdx={profileIdx}
+                  mappingIdx={mappingIdx}
+                  dispatch={dispatch}
+                />
+              )}
             <Space h="md" />
             {button && analogInput && !crkdDrum && (
               <>

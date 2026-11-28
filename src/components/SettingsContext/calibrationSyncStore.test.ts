@@ -91,6 +91,36 @@ describe('device calibration sync through the store', () => {
     expect(useConfigStore.getState().deviceStatus[KIT].device.syncCalibration).toBe(true);
   });
 
+  it('keeps a kick hitting alike as a Guitar Hero lane and a Rock Band button', () => {
+    setUp(true);
+    const ghKick = { ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_KickPedal };
+    const rbKick = { rbDrumButton: proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal };
+    const state = useConfigStore.getState();
+    state.updateProfile(
+      { ...state.config.profiles![0], mappings: [padMapping(ghKick, Number(KIT), 0)] },
+      0
+    );
+    useConfigStore
+      .getState()
+      .updateProfile(
+        { ...state.config.profiles![1], mappings: [padMapping(rbKick, Number(KIT), 0)] },
+        1
+      );
+    calibrateFirst(9000, 50000);
+    const rb = useConfigStore.getState().config.profiles![1].mappings![0];
+    expect(rb.input).toMatchObject({ digitalTriggerValue: 9000 });
+    // and back the other way, from the button's trigger
+    const after = useConfigStore.getState();
+    after.updateProfile(
+      {
+        ...after.config.profiles![1],
+        mappings: [{ ...rb, input: { ...rb.input, digitalTriggerValue: 12000 } }],
+      },
+      1
+    );
+    expect(useConfigStore.getState().config.profiles![0].mappings![0].min).toBe(12000);
+  });
+
   it('a device with sync on is still read as its own kind', () => {
     setUp(true);
     const { config } = useConfigStore.getState().buildConfig();

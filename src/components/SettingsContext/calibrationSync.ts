@@ -4,8 +4,10 @@ import { proto } from './config.js';
 // Devices with syncCalibration keep every mapping that reads the same input of theirs calibrated the same
 // way, across every profile. An input's range (min / max, center and deadzone), its filter and its debounce
 // belong to the input, so every mapping on it shares them. A button's trigger point is only shared with other
-// buttons, as a whammy used as a button wants its own point, not the whammy's min. LEDs lit by the input share
-// its range (min and max), which is the only calibration they have.
+// buttons, as a whammy used as a button wants its own point, not the whammy's min. Drum hits are the
+// exception: a pad registers a hit past one point however it's played, the min of a lane (Guitar Hero's kick)
+// or the trigger of a button (Rock Band's kick), both on the raw reading, so those share it. LEDs lit by the
+// input share its range (min and max), which is the only calibration they have.
 
 const SHARED_FIELDS = ['min', 'max', 'center', 'deadzone', 'filter', 'debounceMode'] as const;
 const TRIGGER_FIELDS = ['digitalTrigger', 'digitalTriggerValue', 'digitalMaxTriggerValue'] as const;
@@ -69,6 +71,20 @@ function triggerOf(mapping: proto.IMapping) {
 
 const isButton = (mapping: proto.IMapping) => !isAxisOutput(mapping.mapping);
 
+// A drum hit: a pad of a drum kit, or anything else held at its peak
+const isHit = (mapping: proto.IMapping) => !!mapping.peakBased || !!mapping.input?.drumKit;
+
+// The raw reading a hit has to pass: a lane's min, or a button's trigger (when it triggers going up)
+function hitPoint(mapping: proto.IMapping): number | null | undefined {
+  if (!isButton(mapping)) {
+    return mapping.min;
+  }
+  const trigger = mapping.input?.digitalTrigger ?? proto.AnalogToDigitalTriggerType.JoyHigh;
+  return trigger === proto.AnalogToDigitalTriggerType.JoyHigh
+    ? mapping.input?.digitalTriggerValue
+    : undefined;
+}
+
 // Whether the device an input reads from syncs calibration. Inputs that read a device through a profile slot
 // (USB, bluetooth, Wii...) don't name the device, so any device of that kind syncing counts.
 export function syncsCalibration(
@@ -88,8 +104,8 @@ export function syncsCalibration(
   return id != null && devices.some((device) => device.deviceid === id && device.syncCalibration);
 }
 
-// target calibrated as source is: everything shared, and the trigger point when both are buttons. The same
-// object when nothing changes.
+// target calibrated as source is: everything shared, the trigger point when both are buttons, and the hit
+// point when both are drum hits. The same object when nothing changes.
 export function calibrateLike(target: proto.IMapping, source: proto.IMapping): proto.IMapping {
   const next: proto.IMapping = {
     ...target,
@@ -98,6 +114,17 @@ export function calibrateLike(target: proto.IMapping, source: proto.IMapping): p
   };
   if (isButton(target) && isButton(source)) {
     next.input = { ...target.input, ...triggerOf(source) };
+  } else if (isHit(target) && isHit(source)) {
+    const point = hitPoint(source);
+    if (point != null && isButton(target)) {
+      next.input = {
+        ...target.input,
+        digitalTrigger: proto.AnalogToDigitalTriggerType.JoyHigh,
+        digitalTriggerValue: point,
+      };
+    } else if (point != null) {
+      next.min = point;
+    }
   }
   return same(next, target) ? target : next;
 }

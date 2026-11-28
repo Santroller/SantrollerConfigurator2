@@ -148,6 +148,11 @@
     "fixedVelocity": "Fixed velocity",
     "fixedVelocity_desc": "Always send this velocity, instead of one from how hard the input is hit",
     "velocity": "Velocity",
+    "velocityCalibration": "Velocity calibration",
+    "velocityCalibration_desc": "How hard a hit has to be to send the lowest and highest velocities. Hit softly and hard, and use the readings. Without a calibration the input's full range is used.",
+    "softestHit": "Softest hit (velocity 1)",
+    "hardestHit": "Hardest hit (velocity 127)",
+    "velocityCalibrationReset": "Use the full range",
     "percussion": {
       "acousticBassDrum": "Acoustic Bass Drum",
       "bassDrum": "Bass Drum",
@@ -2588,7 +2593,7 @@
     "categories": {
       "inputs": "Inputs and expanders",
       "instruments": "Instrument parts",
-      "controllers": "Controllers and adapters it reads",
+      "controllers": "Controller input",
       "output": "Console output",
       "lighting": "LEDs, lighting and displays",
       "power": "Power and battery",
@@ -5407,7 +5412,7 @@
           "shortTitle": "Supplies",
           "title": "1. Supplies & LED Wiring Scheme",
           "badge": "RGB Lighting",
-          "description": "Overview of addressable RGB LEDs, power distribution, and protection resistors.",
+          "description": "Overview of addressable RGB LEDs, power distribution, and optional protection parts.",
           "intro": "Add RGB LEDs or addressable LED strips (APA102, SK9822, WS2812B) to your controller. Supports reactive lighting on button presses, idle animations, and game integrations.",
           "typeSelectLabel": "Select Your LED Type:",
           "typeWs2812": "WS2812B / NeoPixel (Data only)",
@@ -5419,9 +5424,9 @@
           "supplies": [
             "Raspberry Pi Pico 1 or Pico 2",
             "Addressable RGB LEDs (APA102 / SK9822 DotStar or WS2812B NeoPixels)",
-            "330Ω to 470Ω Resistor (in series with the data line, close to the first LED, to damp ringing and reflections on the wire and protect the LED's data input)",
-            "1000µF Capacitor (across 5V power and ground to smooth out sudden current draws)",
-            "Recommended: 74AHCT125 (or 74HCT245) level shifter, or a 1N4001 diode for the first LED's power (see the 3.3V logic note)",
+            "Optional: 330Ω to 470Ω resistor in series with the data line (and APA102 clock), close to the first LED. Helps with long wires, but most builds work fine without it",
+            "Optional: 1000µF capacitor across 5V and ground, useful for long strips with many LEDs",
+            "Optional: 74AHCT125 (or 74HCT245) level shifter, or a 1N4001 diode for the first LED's power, only if your LEDs flicker (see the 3.3V logic note)",
             "Soldering Iron & Wire"
           ],
           "levelShiftTitle": "3.3V Data vs 5V LEDs",
@@ -5434,28 +5439,28 @@
           "thDescription": "Description",
           "descPower": "5V Power from USB",
           "descGround": "Common Ground",
-          "descData": "Data line (via 330Ω resistor)",
-          "descDataApa102": "Data line, SPI0 TX (via 330Ω resistor)",
-          "descClock": "Clock line, SPI0 SCK (via 330Ω resistor)"
+          "descData": "Data line (optional 330Ω resistor)",
+          "descDataApa102": "Data line, SPI0 TX (optional 330Ω resistor)",
+          "descClock": "Clock line, SPI0 SCK (optional 330Ω resistor)"
         },
         "led-wiring": {
           "shortTitle": "Wiring",
           "title": "2. Solder LEDs & Data Line",
           "badge": "Chain Wiring",
-          "description": "Connect power from VBUS, chain LEDs in series, and add inline protection.",
+          "description": "Connect power from VBUS, chain LEDs in series, and run the data line.",
           "wiringSteps": [
             "5V Power: Connect the 5V line of your LED strip or fret LEDs to VBUS (Pin 40) on the Pico.",
             "Ground: Connect the ground line to any GND (Pin 38).",
-            "Capacitor: Solder a 1000µF capacitor across 5V and GND close to the first LED (mind the polarity).",
-            "Data Line: Solder a 330Ω to 470Ω resistor inline between {{dataPin}} and the Data In (DIN) pin of the first LED, placing it close to the LED. It damps ringing on the wire and protects the LED's data input.",
+            "Capacitor (optional): For long strips, you can solder a 1000µF capacitor across 5V and GND close to the first LED (mind the polarity).",
+            "Data Line: Connect {{dataPin}} to the Data In (DIN) pin of the first LED. Optionally, add a 330Ω to 470Ω resistor inline close to the LED if you run into glitches on long wires.",
             "Chaining LEDs: Connect the Data Out (DOUT) of the first LED to the Data In (DIN) of the next, until all LEDs are connected in series."
           ],
           "wiringStepsApa102": [
             "5V Power: Connect the 5V line of your LED strip or fret LEDs to VBUS (Pin 40) on the Pico.",
             "Ground: Connect the ground line to any GND (Pin 38).",
-            "Capacitor: Solder a 1000µF capacitor across 5V and GND close to the first LED (mind the polarity).",
-            "Data Line: Solder a 330Ω to 470Ω resistor inline between {{mosiPin}}, SPI TX and the Data In (DI) pin of the first LED, placing it close to the LED to damp ringing and protect the LED's input.",
-            "Clock Line: Solder a second 330Ω to 470Ω resistor inline between {{sckPin}}, SPI SCK and the Clock In (CI) pin of the first LED.",
+            "Capacitor (optional): For long strips, you can solder a 1000µF capacitor across 5V and GND close to the first LED (mind the polarity).",
+            "Data Line: Connect {{mosiPin}}, SPI TX to the Data In (DI) pin of the first LED. Optionally, add a 330Ω to 470Ω resistor inline close to the LED if you run into glitches on long wires.",
+            "Clock Line: Connect {{sckPin}}, SPI SCK to the Clock In (CI) pin of the first LED (optionally through a second 330Ω to 470Ω resistor).",
             "Chaining LEDs: Connect Data Out (DO) and Clock Out (CO) of each LED to Data In (DI) and Clock In (CI) of the next, until all LEDs are connected in series."
           ],
           "driverConfigTitle": "LED Driver Configuration",

@@ -60,6 +60,18 @@ describe('calibrateLike', () => {
     expect(button.input?.digitalTriggerValue).toBe(30000);
   });
 
+  it('shares the hit point of a drum pad between a lane and a button', () => {
+    const lane: proto.IMapping = { ...whammy(4000, 65535), peakBased: true };
+    const button: proto.IMapping = { ...whammyButton(4000), peakBased: true };
+    expect(calibrateLike(button, { ...lane, min: 7000 }).input).toMatchObject({
+      digitalTrigger: proto.AnalogToDigitalTriggerType.JoyHigh,
+      digitalTriggerValue: 7000,
+    });
+    expect(
+      calibrateLike(lane, { ...button, input: { ...button.input, digitalTriggerValue: 9000 } })
+    ).toMatchObject({ min: 9000, max: 60000 });
+  });
+
   it('returns the same mapping when nothing changes', () => {
     const mapping = whammy(1000, 60000);
     expect(calibrateLike(mapping, { ...mapping })).toBe(mapping);
