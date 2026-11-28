@@ -1,11 +1,17 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { MantineProvider } from '@mantine/core';
-import { Uf2UpdateAlert } from './Uf2UpdateAlert';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
+
+// It reaches the config store, which looks at localStorage as it loads
+vi.hoisted(() => {
+  vi.stubGlobal('localStorage', { getItem: () => null });
+});
+
+const { Uf2UpdateAlert } = await import('./Uf2UpdateAlert');
 
 describe('UF2 update alert', () => {
   it('shows the reason and the UF2 downloads', () => {

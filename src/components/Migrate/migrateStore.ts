@@ -1,5 +1,7 @@
 import i18next from 'i18next';
 import { create } from 'zustand';
+import { BluetoothConfigDevice } from '@/components/SettingsContext/BluetoothConfigDevice';
+import { proto } from '@/components/SettingsContext/config.js';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import {
   SANTROLLER_FILTER,
@@ -20,7 +22,29 @@ import {
 
 // Getting a Pico onto Santroller 2, either one waiting in its bootloader or one still running
 // Santroller 1. Santroller 1's config is read off it before anything is flashed, as flashing
-// replaces it.
+// replaces it. Also reflashes a connected Santroller 2 whose firmware is too old to update over OTA
+// (uf2Required), the same way. The UF2 leaves the config where it is, so that comes through untouched.
+
+// The chip a connected controller's firmware was built for, from the board it reports (pico_w_compat,
+// pico2_w_compat...)
+export function chipForType(type: string): Chip {
+  return type.startsWith('pico2') ? 'rp2350' : 'rp2040';
+}
+
+// Whether a connected controller can be reflashed from here: over USB (Bluetooth can't reach its
+// bootloader), by a backend that can flash its chip
+export function canReflash(
+  backend: MigrateBackend | null,
+  hidDevice: HIDDevice | undefined | null,
+  type: string
+) {
+  return (
+    !!backend &&
+    !!hidDevice &&
+    !(hidDevice instanceof BluetoothConfigDevice) &&
+    backend.canFlash(chipForType(type))
+  );
+}
 
 // A config from Santroller 1 that can be brought over, as a profile
 export interface MigrateSource {
@@ -67,7 +91,9 @@ export type MigrateFlow =
   | { step: 'importing' }
   | { step: 'failed'; error: string }
   // Moved over with its profiles, so there's nothing left to set up
-  | { step: 'done'; imported: number };
+  | { step: 'done'; imported: number }
+  // A connected controller was reflashed with the current firmware and is back
+  | { step: 'updated' };
 
 const BOOTLOADER_TIMEOUT_MS = 15000;
 // After this long the controller can be connected to by hand
@@ -89,6 +115,8 @@ interface MigrateState {
   scan: MigrateScan | null;
   flow: MigrateFlow;
   backup?: MigrateBackup;
+  // The chip of the connected controller being reflashed, while the flow is an update rather than an install
+  updateChip: Chip | null;
   watch: () => void;
   rescan: () => Promise<void>;
   // Shows the browser's chooser for a Pico (website only)
@@ -98,6 +126,10 @@ interface MigrateState {
   toggleSource: (index: number) => void;
   installSantroller1: (onDone: () => void) => Promise<void>;
   installBootsel: (chip: Chip, onDone: () => void) => Promise<void>;
+  // Whether the connected controller can be reflashed from here (see canReflash)
+  canUpdateConnected: () => boolean;
+  // Restarts the connected controller into its bootloader, flashes the current firmware and reconnects
+  updateConnected: () => Promise<void>;
   // Connects to the newly flashed controller by hand (needs a click on the website)
   connectByHand: () => Promise<void>;
   // Picks the controller again before its config is sent (WebUSB, needs a click)
@@ -289,6 +321,7 @@ export const useMigrate = create<MigrateState>((set, get) => {
     backend: null,
     scan: null,
     flow: { step: 'idle' },
+    updateChip: null,
     watch: () => {
       if (watching) {
         return;
@@ -393,7 +426,7 @@ export const useMigrate = create<MigrateState>((set, get) => {
       const { device } = flow;
       const selected = flow.sources.filter((source) => source.selected);
       const run = ++runId;
-      set({ backup: undefined });
+      set({ backup: undefined, updateChip: null });
       try {
         // Flashing replaces it, so keep a copy that can be imported by hand if anything goes wrong
         const own = flow.sources.find((source) => source.fromDevice);
@@ -468,13 +501,52 @@ export const useMigrate = create<MigrateState>((set, get) => {
     },
     installBootsel: async (chip, onDone) => {
       const run = ++runId;
-      set({ backup: undefined });
+      set({ backup: undefined, updateChip: null });
       try {
         const before = await santrollerDevices();
         if (!(await flash(chip, run)) || !(await connect(before, run))) {
           return;
         }
         finish('fresh', 0, onDone);
+      } catch (e) {
+        fail(e);
+      }
+    },
+    canUpdateConnected: () => {
+      const { connected, hidDevice, type } = useConfigStore.getState();
+      return connected && canReflash(get().backend, hidDevice, type);
+    },
+    updateConnected: async () => {
+      if (!get().canUpdateConnected()) {
+        return;
+      }
+      const config = useConfigStore.getState();
+      const device = config.hidDevice!;
+      const chip = chipForType(config.type);
+      const run = ++runId;
+      set({ backup: undefined, updateChip: chip });
+      try {
+        setFlow({ step: 'bootloader' });
+        // Let anything being sent finish, so the restart doesn't cut a save off
+        while (useConfigStore.getState().writing || useConfigStore.getState().sendingKeepAlive) {
+          await sleep(POLL_MS);
+        }
+        if (run !== runId) {
+          return;
+        }
+        // It drops off USB straight away, so the request may not complete
+        await device
+          .sendFeatureReport(proto.ReportId.ReportIdBootloader, new Uint8Array([0]))
+          .catch(() => undefined);
+        if (!(await waitForBootsel(chip, run))) {
+          return;
+        }
+        // The controller is gone now, so whatever is left is some other controller
+        const before = await santrollerDevices();
+        if (!(await flash(chip, run)) || !(await connect(before, run))) {
+          return;
+        }
+        setFlow({ step: 'updated' });
       } catch (e) {
         fail(e);
       }
@@ -513,7 +585,7 @@ export const useMigrate = create<MigrateState>((set, get) => {
       runId++;
       const { flow, backup } = get();
       // Past this point Santroller 1 may already be gone, so don't lose what was read off it
-      const started = !['idle', 'choose', 'failed', 'done'].includes(flow.step);
+      const started = !['idle', 'choose', 'failed', 'done', 'updated'].includes(flow.step);
       setFlow(started && backup ? { step: 'failed', error: 'cancelled' } : { step: 'idle' });
     },
   };

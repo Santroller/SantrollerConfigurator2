@@ -265,6 +265,7 @@ function MigrateModal() {
   const backend = useMigrate((state) => state.backend);
   const flow = useMigrate((state) => state.flow);
   const backup = useMigrate((state) => state.backup);
+  const updateChip = useMigrate((state) => state.updateChip);
   const toggleSource = useMigrate((state) => state.toggleSource);
   const addPresetsFile = useMigrate((state) => state.addPresetsFile);
   const request = useMigrate((state) => state.request);
@@ -473,19 +474,37 @@ function MigrateModal() {
         </Stack>
       );
       break;
+    case 'updated':
+      content = (
+        <Stack gap="sm">
+          <Alert variant="light" color="teal" icon={<IconCheck />}>
+            <Text size="sm">{t('migrate.updated.body')}</Text>
+          </Alert>
+          <Group justify="flex-end">
+            <Button onClick={cancel}>{t('migrate.done.close')}</Button>
+          </Group>
+        </Stack>
+      );
+      break;
     case 'failed':
       content = (
-        <Alert variant="light" color="red" icon={<IconExclamationCircle />}>
-          <Text size="sm">
-            {t(`migrate.failed.${flow.error}`, {
-              defaultValue: t('migrate.failed.other', { error: flow.error }),
-            })}
-          </Text>
-          {backup && <BackupDownload backup={backup} />}
-          <Text size="sm" mt="xs">
-            {t('migrate.failed.manual')}
-          </Text>
-        </Alert>
+        <Stack gap="sm">
+          <Alert variant="light" color="red" icon={<IconExclamationCircle />}>
+            <Text size="sm">
+              {t(`migrate.failed.${flow.error}`, {
+                defaultValue: t('migrate.failed.other', { error: flow.error }),
+              })}
+            </Text>
+            {backup && <BackupDownload backup={backup} />}
+            {!updateChip && (
+              <Text size="sm" mt="xs">
+                {t('migrate.failed.manual')}
+              </Text>
+            )}
+          </Alert>
+          {/* The controller may be sitting in its bootloader by now, so the page's own downloads are gone */}
+          {updateChip && <ManualFlash chip={updateChip} error="" />}
+        </Stack>
       );
       break;
   }
@@ -502,7 +521,11 @@ function MigrateModal() {
           ? 'migrate.choose.title'
           : flow.step === 'done'
             ? 'migrate.done.title'
-            : 'migrate.progress.title'
+            : flow.step === 'updated'
+              ? 'migrate.updated.title'
+              : updateChip
+                ? 'migrate.progress.updateTitle'
+                : 'migrate.progress.title'
       )}
       centered
     >

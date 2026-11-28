@@ -3105,6 +3105,10 @@
     "serial": "Serial number {{serial}}"
   },
   "migrate": {
+    "updated": {
+      "title": "Firmware updated",
+      "body": "Your controller is running the latest firmware, with its config as it was."
+    },
     "deviceConfigName": "Santroller 1",
     "importedHere": "Santroller 2 is installed, and what you picked has been brought over from Santroller 1. You can bring in other exported files here too, but that replaces what's there now.",
     "bootsel": {
@@ -3146,6 +3150,7 @@
     },
     "progress": {
       "title": "Installing Santroller",
+      "updateTitle": "Updating firmware",
       "bootloader": "Restarting the controller into its bootloader…",
       "flashing": "Installing Santroller. Don't unplug the controller.",
       "connecting": "Waiting for the controller to start up…",
@@ -3298,6 +3303,9 @@
     "uf2RequiredTitle": "Firmware Update Needs a UF2",
     "uf2Required": "Your device's firmware is too old to update over OTA. Reflash via UF2 this once, which also brings its bootloader and wireless firmware up to date. Updates after that can go over OTA as usual.",
     "uf2RequiredFlashTooSmall": "This board's flash chip is too small to update over OTA. Update it by reflashing via UF2 instead.",
+    "uf2RequiredAuto": "Your device's firmware is too old to update over OTA, so it needs a full reflash this once, which also brings its bootloader and wireless firmware up to date. The configurator can do that for you, and your config is kept. Updates after that go over OTA as usual.",
+    "uf2RequiredFlashTooSmallAuto": "This board's flash chip is too small to update over OTA, so it's updated with a full reflash instead. The configurator can do that for you, and your config is kept.",
+    "uf2UpdateNow": "Update firmware",
     "advancedMode": {
       "button": "Switch to Advanced Mode",
       "title": "Enable Advanced Mode?",
