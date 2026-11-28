@@ -13,7 +13,6 @@ import {
   Button,
   Card,
   Group,
-  Image,
   NumberInput,
   Paper,
   SegmentedControl,
@@ -28,7 +27,7 @@ import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { GuideStepProps } from '../types';
-import { gpPin, IMAGE_ALT, pinWithLabel, WIRING } from '../wiringText';
+import { gpPin, pinWithLabel, WIRING } from '../wiringText';
 import {
   addLedDevice,
   APA102_MOSI_PIN,
@@ -127,31 +126,6 @@ export function LedIntroStep(props: GuideStepProps) {
       >
         {t('guides.rgb-leds.steps.led-intro.levelShiftText')}
       </Alert>
-
-      <Title order={4}>{t('guides.rgb-leds.steps.led-intro.inlineTitle')}</Title>
-      <Text size="sm">{t('guides.rgb-leds.steps.led-intro.inlineText')}</Text>
-      <Group grow align="start">
-        <Stack gap={4}>
-          <Image
-            src="/guides/leds/inline-led.jpg"
-            radius="md"
-            alt={t(`${IMAGE_ALT}.inlineFretLeds`)}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.rgb-leds.steps.led-intro.inlineCaption')}
-          </Text>
-        </Stack>
-        <Stack gap={4}>
-          <Image
-            src="/guides/leds/led.png"
-            radius="md"
-            alt={t(`${IMAGE_ALT}.inlineFretLedSchematic`)}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.rgb-leds.steps.led-intro.schematicCaption')}
-          </Text>
-        </Stack>
-      </Group>
     </Stack>
   );
 

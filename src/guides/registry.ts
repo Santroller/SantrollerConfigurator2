@@ -8,6 +8,7 @@ import { BT_RECEIVER_GUIDE } from './btreceiver/btReceiverGuide';
 import { CONSOLE_OUTPUT_GUIDE } from './consoleout/consoleOutputGuide';
 import { DRUM_KIT_GUIDE } from './drums/drumGuide';
 import { DIRECT_PICO_GUITAR_GUIDE } from './guitar/guitarGuide';
+import { INLINE_LED_GUIDE } from './inlineleds/inlineLedGuide';
 import { INPUT_BEHAVIOR_GUIDE } from './inputs/inputBehaviorGuide';
 import { RGB_LED_GUIDE } from './leds/ledGuide';
 import { MIDI_DIN_GUIDE } from './mididin/midiDinGuide';
@@ -33,6 +34,7 @@ export const GUIDE_REGISTRY: Record<string, GuideSource> = {
   [BT_RECEIVER_GUIDE.id]: BT_RECEIVER_GUIDE,
   [CONSOLE_OUTPUT_GUIDE.id]: CONSOLE_OUTPUT_GUIDE,
   [RGB_LED_GUIDE.id]: RGB_LED_GUIDE,
+  [INLINE_LED_GUIDE.id]: INLINE_LED_GUIDE,
   [PERIPHERAL_PICO_GUIDE.id]: PERIPHERAL_PICO_GUIDE,
   [WIRELESS_GUIDE.id]: WIRELESS_GUIDE,
   [XBOX360_RF_GUIDE.id]: XBOX360_RF_GUIDE,

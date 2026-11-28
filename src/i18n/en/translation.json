@@ -5402,6 +5402,36 @@
         "prompt": "Turn on a synced controller. Its quadrant on the module lights up once it's connected."
       }
     },
+    "inline-leds": {
+      "title": "Inline Fret LEDs",
+      "subtitle": "Single-Colour LEDs Lit by the Frets",
+      "description": "Add an ordinary single-colour LED to each fret so it lights up while the fret is held. No configuration needed.",
+      "estimatedTime": "15 - 30 mins",
+      "steps": {
+        "inline-wiring": {
+          "shortTitle": "Wiring",
+          "title": "Wire LEDs to the Fret Switches",
+          "badge": "Inline LEDs",
+          "description": "Each LED is switched on by its own fret, so Santroller has nothing to set up.",
+          "intro": "The simplest way to light up your frets: add an ordinary single-colour LED and resistor to each fret. Pressing the fret grounds the LED and it lights. The frets stay wired the usual way (switch to GND, read with the internal pull-up), so their settings in Santroller don't change and there's no LED device to add. For colours that change or react to games, use the Addressable RGB LEDs guide instead.",
+          "supplies": [
+            "One single-colour LED per fret",
+            "One resistor per LED (see the values below)",
+            "Soldering Iron & Wire"
+          ],
+          "wiringTitle": "Wiring",
+          "wiringSteps": [
+            "Wire the frets as normal: one side of each fret switch to GND, the other to its GPIO pin.",
+            "For each fret, connect a resistor from 3V3 (Pin 36) to the LED's anode (long leg), and the LED's cathode (short leg, flat side) to that fret's GPIO pin.",
+            "Use 3V3, not VBUS: 5V would push the fret pin above 3.3V and keep the LED glowing when the fret is released.",
+            "Resistor values for about 5mA from 3.3V: red 270Ω, yellow, orange or yellow-green 220Ω, blue, white or bright (true) green 68Ω. Larger values make an LED dimmer; blue, white and true green LEDs are a little dimmer at 3.3V.",
+            "If an LED stays dark when its fret is pressed, it is the wrong way round: flip it."
+          ],
+          "photoCaption": "Inline single-colour LEDs lit by their fret switches",
+          "schematicCaption": "Each LED and resistor runs from 3V3 to its fret pin; the fret switch grounds it"
+        }
+      }
+    },
     "rgb-leds": {
       "title": "Addressable RGB & Fret LEDs (WS2812B / APA102)",
       "subtitle": "Fret Illumination & Game Sync Animations",
@@ -5417,10 +5447,6 @@
           "typeSelectLabel": "Select Your LED Type:",
           "typeWs2812": "WS2812B / NeoPixel (Data only)",
           "typeApa102": "APA102 / SK9822 (Data + Clock)",
-          "inlineTitle": "Alternative: Simple Inline Fret LEDs",
-          "inlineText": "If you only want each fret to light up while it is pressed, ordinary single-colour LEDs can be wired in line with the fret switches instead. They are switched by the frets themselves, are not addressable, and need no LED device in Santroller, so the rest of this guide does not apply to them. Each LED needs its own current-limiting resistor sized for that LED (use an LED resistor calculator).",
-          "inlineCaption": "Inline single-colour LEDs lit by their fret switches",
-          "schematicCaption": "Inline fret LED schematic (not for addressable LEDs): size each resistor for your LED",
           "supplies": [
             "Raspberry Pi Pico 1 or Pico 2",
             "Addressable RGB LEDs (APA102 / SK9822 DotStar or WS2812B NeoPixels)",
@@ -5671,11 +5697,11 @@
         "pickupSwitchWiring": "Pickup selector switch resistor wiring diagram",
         "xbox360StartSelect": "Xbox 360 Start Select",
         "wiiLesPaulStartSelect": "Wii Les Paul Start Select",
-        "inlineFretLeds": "Inline fret LEDs",
-        "inlineFretLedSchematic": "Inline fret LED schematic",
         "usbHostCable": "USB Host cable wiring",
         "ydRp2040Vref": "YD-RP2040 board with the VREF jumper next to GP26 circled",
         "waveshareUsbAR13": "Waveshare RP2350-USB-A with resistor R13 circled",
+        "inlineFretLeds": "Inline fret LEDs",
+        "inlineFretLedSchematic": "Inline fret LED schematic",
         "usbSocket": "USB socket wiring",
         "rfFatPinout": "Xbox 360 Fat RF Module Connector Pinout",
         "rfSlimScheme": "Xbox 360 Slim RF Module Wiring Scheme",
