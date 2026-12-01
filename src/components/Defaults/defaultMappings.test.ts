@@ -153,7 +153,10 @@ describe('drum defaults', () => {
       expect(kicks.map((m) => [m.input?.midi?.midiNote?.note, m.mapping?.rbDrumButton])).toEqual([
         [36, proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal],
         [35, proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal],
+        [33, proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal],
+        // the hi-hat pedal, fully or part way down
         [44, proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal],
+        [23, proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal],
       ]);
       for (const kick of kicks) {
         expect(kick.debounce).toBe(30);
@@ -374,6 +377,162 @@ describe('keyboard host defaults', () => {
         proto.SubType.KeyboardMouse
       )
     ).toEqual([]);
+  });
+});
+
+// What the Rock Band 3 MIDI Pro Adapter (and RPCS3's emulation of it, rpcs3/Emu/Io/RB3Midi*.cpp) reads,
+// so Santroller reads a MIDI instrument the same way
+describe('Guitar Hero kit MIDI', () => {
+  it("reads each pad from the kit's own note, which no other pad shares", () => {
+    const pads = getDefaultMappings('midiSerial', proto.SubType.GuitarHeroDrums, 1);
+    const axis = proto.GuitarHeroDrumsAxisType;
+    const own: [number, proto.GuitarHeroDrumsAxisType][] = [
+      [38, axis.GuitarHeroDrums_RedPad],
+      [46, axis.GuitarHeroDrums_YellowPad],
+      [48, axis.GuitarHeroDrums_BluePad],
+      [49, axis.GuitarHeroDrums_OrangePad],
+      [45, axis.GuitarHeroDrums_GreenPad],
+      [36, axis.GuitarHeroDrums_KickPedal],
+    ];
+    for (const [note, pad] of own) {
+      const reading = pads.filter((m) => m.input?.midi?.midiNote?.note === note);
+      expect(reading.map((m) => m.mapping?.ghDrumAxis)).toEqual([pad]);
+    }
+    for (const m of pads) {
+      expect(m.input?.midi?.midiNote?.channel).toBe(10);
+    }
+  });
+});
+
+describe('MIDI Pro Adapter layouts', () => {
+  const note = (m: proto.IMapping) => m.input?.midi?.midiNote?.note;
+
+  it('reads Pro Keys buttons from the notes below the keys', () => {
+    const mappings = getDefaultMappings('midiSerial', proto.SubType.ProKeys, 1);
+    const buttons = Object.fromEntries(
+      mappings
+        .filter((m) => m.mapping?.gamepadButton != null)
+        .map((m) => [note(m), m.mapping!.gamepadButton])
+    );
+    const b = proto.GamepadButtonType;
+    expect(buttons).toEqual({
+      36: b.Gamepad_Back,
+      37: b.Gamepad_Y,
+      38: b.Gamepad_DpadLeft,
+      39: b.Gamepad_X,
+      40: b.Gamepad_DpadRight,
+      41: b.Gamepad_DpadUp,
+      42: b.Gamepad_B,
+      43: b.Gamepad_DpadDown,
+      44: b.Gamepad_A,
+      46: b.Gamepad_Start,
+    });
+    const keys = mappings.find((m) => m.mapping?.proKeyMultiple != null)!;
+    expect([note(keys), keys.input?.midi?.midiNote?.channel, keys.mapping?.proKeyMultiple]).toEqual(
+      [48, 1, 25]
+    );
+    // everything is on channel 1
+    for (const m of mappings) {
+      const midi = m.input?.midi;
+      expect(
+        midi?.midiNote?.channel ?? midi?.midiControlChange?.channel ?? midi?.midiPitchBend?.channel
+      ).toBe(1);
+    }
+  });
+
+  it('takes Pro Keys overdrive from its note, the sustain pedal or the mod wheel', () => {
+    const overdrive = getDefaultMappings('midiSerial', proto.SubType.ProKeys, 1).filter(
+      (m) => m.mapping?.proKeyboardButton === proto.ProKeyboardButtonType.ProKeyboardOverdrive
+    );
+    expect(overdrive.map((m) => note(m) ?? `cc${m.input?.midi?.midiControlChange?.cc}`)).toEqual([
+      45,
+      'cc64',
+      'cc1',
+    ]);
+    for (const cc of overdrive.filter((m) => m.input?.midi?.midiControlChange)) {
+      // held past 40
+      expect(cc.input?.digitalTrigger).toBe(proto.AnalogToDigitalTriggerType.JoyHigh);
+      expect(cc.input?.digitalTriggerValue).toBe(40 << 9);
+    }
+  });
+
+  it('reads the Pro Keys touch strip from the pitch bend', () => {
+    const strip = getDefaultMappings('midiSerial', proto.SubType.ProKeys, 1).filter(
+      (m) => m.mapping?.proKeyboardAxis != null
+    );
+    expect(strip.map((m) => [m.mapping?.proKeyboardAxis, !!m.input?.midi?.midiPitchBend])).toEqual([
+      [proto.ProKeyboardAxisType.ProKeyboardTouchPad, true],
+    ]);
+  });
+
+  it('reads every Rock Band drum note the adapter does', () => {
+    const axis = proto.RockBandDrumsAxisType;
+    const pads = getDefaultMappings('midiSerial', proto.SubType.RockBandDrums, 1);
+    const notesFor = (match: (m: proto.IMapping) => boolean) =>
+      pads
+        .filter(match)
+        .map(note)
+        .sort((a, b) => a! - b!);
+    const forAxis = (a: proto.RockBandDrumsAxisType) =>
+      notesFor((m) => m.mapping?.rbDrumAxis === a);
+    expect(forAxis(axis.RockBandDrums_RedPad)).toEqual([31, 34, 37, 38, 39, 40]);
+    expect(forAxis(axis.RockBandDrums_YellowPad)).toEqual([48, 50]);
+    expect(forAxis(axis.RockBandDrums_YellowCymbal)).toEqual([22, 26, 42, 46, 54]);
+    expect(forAxis(axis.RockBandDrums_BluePad)).toEqual([45, 47]);
+    expect(forAxis(axis.RockBandDrums_BlueCymbal)).toEqual([51, 53, 56, 59]);
+    expect(forAxis(axis.RockBandDrums_GreenPad)).toEqual([41, 43]);
+    expect(forAxis(axis.RockBandDrums_GreenCymbal)).toEqual([49, 52, 55, 57]);
+    for (const m of pads) {
+      expect(m.input?.midi?.midiNote?.channel).toBe(10);
+    }
+  });
+});
+
+describe('MIDI passthrough defaults', () => {
+  const passthrough = (deviceid: number, sourceType: proto.MidiInputSourceType) => [
+    {
+      mapping: { midiPassthrough: true },
+      input: { midi: { deviceid, sourceType, midiPassthrough: {} } },
+    },
+  ];
+
+  it('passes a MIDI input straight through to a MIDI profile', () => {
+    for (const type of ['midiSerial', 'bhDrum', 'worldTourDrum']) {
+      expect(getDefaultMappings(type, proto.SubType.Midi, 3)).toEqual(
+        passthrough(3, proto.MidiInputSourceType.MidiInputSourceType_MIDI)
+      );
+    }
+  });
+
+  it('passes USB and Bluetooth MIDI devices through from their own slots', () => {
+    expect(
+      getDefaultMappings('usbHost', proto.SubType.Midi, 2, undefined, proto.SubType.Midi)
+    ).toEqual(passthrough(2, proto.MidiInputSourceType.MidiInputSourceType_USB));
+    expect(getDefaultMappings('bt', proto.SubType.Midi, 4, undefined, proto.SubType.Midi)).toEqual(
+      passthrough(4, proto.MidiInputSourceType.MidiInputSourceType_Bluetooth)
+    );
+  });
+
+  it('passes a Pro instrument on the USB port through, as the MIDI its own MIDI out would play', () => {
+    for (const host of [
+      proto.SubType.ProKeys,
+      proto.SubType.ProGuitarMustang,
+      proto.SubType.ProGuitarSquier,
+    ]) {
+      expect(getDefaultMappings('usbHost', proto.SubType.Midi, 2, undefined, host)).toEqual(
+        passthrough(2, proto.MidiInputSourceType.MidiInputSourceType_USB)
+      );
+    }
+    // a gamepad has no MIDI to pass on
+    expect(
+      getDefaultMappings('usbHost', proto.SubType.Midi, 2, undefined, proto.SubType.Gamepad)
+    ).not.toEqual(passthrough(2, proto.MidiInputSourceType.MidiInputSourceType_USB));
+  });
+
+  it('still maps a MIDI instrument for other profiles', () => {
+    const mappings = getDefaultMappings('midiSerial', proto.SubType.ProKeys, 3);
+    expect(mappings.length).toBeGreaterThan(0);
+    expect(mappings.some((m) => m.mapping?.midiPassthrough)).toBe(false);
   });
 });
 

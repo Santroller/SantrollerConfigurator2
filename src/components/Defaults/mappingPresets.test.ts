@@ -144,7 +144,8 @@ describe('General MIDI drum presets', () => {
       GM_DRUMS.ride,
       GM_DRUMS.crash,
       GM_DRUMS.kick,
-      GM_DRUMS.kick,
+      // the MIDI Pro Adapter's second kick
+      GM_DRUMS.hiHatPedal,
     ]);
     expect(mappings.every((m) => m.mapping?.midiNote?.channel === MIDI_PERCUSSION_CHANNEL)).toBe(
       true
@@ -161,15 +162,12 @@ describe('General MIDI drum presets', () => {
     expect(snare.debounce).toBe(30);
   });
 
-  it('maps Guitar Hero pads, including the kick axis', () => {
+  it('plays Guitar Hero pads as a Guitar Hero kit does, including the kick axis', () => {
     const mappings = getPresetMappings(preset('midi_drums_gh'), 'gpio');
-    expect(notes(mappings)).toEqual([
-      GM_DRUMS.snare,
-      GM_DRUMS.closedHiHat,
-      GM_DRUMS.highTom,
-      GM_DRUMS.crash,
-      GM_DRUMS.floorTom,
-      GM_DRUMS.kick,
-    ]);
+    // red, yellow, blue, orange, green and kick, as wiibrew documents the World Tour kit's notes
+    expect(notes(mappings)).toEqual([38, 46, 48, 49, 45, 36]);
+    expect(mappings.every((m) => m.mapping?.midiNote?.channel === MIDI_PERCUSSION_CHANNEL)).toBe(
+      true
+    );
   });
 });

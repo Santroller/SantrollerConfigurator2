@@ -1115,6 +1115,7 @@ function OutputBox({
   valMidi,
   actions,
   hostInput,
+  midiSource,
   dispatch,
   dispatchMidi,
 }: {
@@ -1130,6 +1131,8 @@ function OutputBox({
   actions?: boolean;
   // Picking what to read from a USB or Bluetooth controller, so also offer buttons only they have
   hostInput?: boolean;
+  // The input reads a MIDI device, so its MIDI can be passed straight through
+  midiSource?: boolean;
   dispatch: (mapping: proto.IOutput, trigger: boolean, analog: boolean) => void;
   dispatchMidi?: (input: Omit<proto.IMidiInput, 'deviceid'>) => void;
 }) {
@@ -1166,7 +1169,14 @@ function OutputBox({
   switch (type) {
     case proto.SubType.Midi:
       if (!midi) {
-        return <MidiOutputBox mapping={mapping} actions={actions} dispatch={dispatch} />;
+        return (
+          <MidiOutputBox
+            mapping={mapping}
+            actions={actions}
+            midiSource={midiSource}
+            dispatch={dispatch}
+          />
+        );
       }
       return (
         <DropdownOutputBox
@@ -1746,10 +1756,12 @@ function OutputBox({
 function MidiOutputBox({
   mapping,
   actions,
+  midiSource,
   dispatch,
 }: {
   mapping: proto.IOutput | undefined;
   actions?: boolean;
+  midiSource?: boolean;
   dispatch: (mapping: proto.IOutput, trigger: boolean, analog: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -1758,13 +1770,15 @@ function MidiOutputBox({
   const kind =
     actionValue != null
       ? `action:${actionValue}`
-      : mapping?.midiControl
-        ? 'control'
-        : mapping?.midiPitchBend != null
-          ? 'pitchBend'
-          : mapping?.midiNote
-            ? 'note'
-            : null;
+      : mapping?.midiPassthrough
+        ? 'passthrough'
+        : mapping?.midiControl
+          ? 'control'
+          : mapping?.midiPitchBend != null
+            ? 'pitchBend'
+            : mapping?.midiNote
+              ? 'note'
+              : null;
   const channel =
     mapping?.midiNote?.channel ?? mapping?.midiControl?.channel ?? mapping?.midiPitchBend ?? 1;
   const note = mapping?.midiNote ?? { channel, note: 60 };
@@ -1794,6 +1808,10 @@ function MidiOutputBox({
           { value: 'note', label: t('midiOutput.note') },
           { value: 'control', label: t('midiOutput.control') },
           { value: 'pitchBend', label: t('midiOutput.pitchBend') },
+          // Reads the whole MIDI device, so only for an input that reads one
+          ...(midiSource || kind === 'passthrough'
+            ? [{ value: 'passthrough', label: t('midiOutput.passthrough') }]
+            : []),
           ...(actions
             ? actionOptions.map((x) => ({ value: `action:${x.value}`, label: x.label }))
             : []),
@@ -1813,12 +1831,19 @@ function MidiOutputBox({
             setControl({ channel, control: 4 });
           } else if (type === 'pitchBend') {
             dispatch({ midiPitchBend: channel }, false, true);
+          } else if (type === 'passthrough') {
+            dispatch({ midiPassthrough: true }, false, false);
           } else {
             setNote({ channel, note: 60 });
           }
         }}
       />
-      {kind != null && actionValue == null && (
+      {kind === 'passthrough' && (
+        <Text size="xs" c="dimmed">
+          {t('midiOutput.passthrough_desc')}
+        </Text>
+      )}
+      {kind != null && kind !== 'passthrough' && actionValue == null && (
         <NumberInput
           label={t('midiOutput.channel')}
           description={t('midiOutput.channel_desc')}
@@ -1913,17 +1938,39 @@ function outputInput(mapping: proto.IMapping): proto.IInput {
 }
 
 // A keyboard passthrough reads every key on the keyboard, so it replaces the single key a USB input read, and
-// goes back to a single key when something else is picked
+// goes back to a single key when something else is picked. A MIDI passthrough does the same with a MIDI input.
 function passthroughInput(input: proto.IInput, output: proto.IOutput): proto.IInput {
-  const usb = input.usbButton;
-  if (!usb) {
+  // A USB device's MIDI (or the MIDI a Pro instrument plays) is read from its slot
+  const usb = input.usbButton ?? input.usbAxis;
+  if (usb && output.midiPassthrough) {
+    return {
+      midi: {
+        deviceid: usb.deviceid,
+        sourceType: proto.MidiInputSourceType.MidiInputSourceType_USB,
+        midiPassthrough: {},
+      },
+    };
+  }
+  const midi = input.midi;
+  if (midi) {
+    const source = { deviceid: midi.deviceid, sourceType: midi.sourceType };
+    if (output.midiPassthrough) {
+      return { midi: { ...source, midiPassthrough: {} } };
+    }
+    if (midi.midiPassthrough) {
+      return { midi: { ...source, midiNote: { note: 60, channel: 1 } } };
+    }
+    return input;
+  }
+  const usbButton = input.usbButton;
+  if (!usbButton) {
     return input;
   }
   if (output.keyboardPassthrough) {
-    return { usbButton: { ...usb, button: { keyboardPassthrough: true } } };
+    return { usbButton: { ...usbButton, button: { keyboardPassthrough: true } } };
   }
-  if (usb.button?.keyboardPassthrough) {
-    return { usbButton: { ...usb, button: { keycode: CODE_TO_HID.KeyA } } };
+  if (usbButton.button?.keyboardPassthrough) {
+    return { usbButton: { ...usbButton, button: { keycode: CODE_TO_HID.KeyA } } };
   }
   return input;
 }
@@ -1952,6 +1999,10 @@ function MappingBox({
         mode={mode}
         legendMode={legendMode}
         actions
+        midiSource={(() => {
+          const input = outputInput(mapping);
+          return !!(input.midi || input.usbButton || input.usbAxis);
+        })()}
         dispatch={(m, trigger, _) =>
           isActionOutput(m)
             ? dispatch({ ...mapping, input: actionInput(mapping, m), mapping: m })
@@ -1983,6 +2034,7 @@ const MIDI_INPUT_KINDS = [
   'midiPitchBend',
   'midiProGuitarButton',
   'midiProGuitarAxis',
+  'midiPassthrough',
 ] as const;
 type MidiInputKind = (typeof MIDI_INPUT_KINDS)[number];
 const MIDI_INPUT_KIND_LABEL_KEYS: Record<MidiInputKind, string> = {
@@ -1991,6 +2043,7 @@ const MIDI_INPUT_KIND_LABEL_KEYS: Record<MidiInputKind, string> = {
   midiPitchBend: 'input.midiPitchBend',
   midiProGuitarButton: 'input.midiProGuitarButton.title',
   midiProGuitarAxis: 'input.midiProGuitarAxis.title',
+  midiPassthrough: 'input.midiPassthrough',
 };
 
 // Buttons read from USB and Bluetooth controllers that no emulated controller sends
@@ -2209,6 +2262,12 @@ function DropdownOutputBox<
               <Combobox.Option value="midiProGuitarAxis" selected={v === 'midiProGuitarAxis'}>
                 {t('input.midiProGuitarAxis.title')}
               </Combobox.Option>
+              {/* Picked as the output, which makes the input the whole device */}
+              {v === 'midiPassthrough' && (
+                <Combobox.Option value="midiPassthrough" selected>
+                  {t('input.midiPassthrough')}
+                </Combobox.Option>
+              )}
             </>
           )}
           {e &&
@@ -4530,6 +4589,7 @@ export function SantrollerMapping({
     mapping.mapping.keycode != null ||
     mapping.mapping.consumerKey != null ||
     !!mapping.mapping.keyboardPassthrough ||
+    !!mapping.mapping.midiPassthrough ||
     isActionOutput(mapping.mapping) ||
     mapping.mapping.midiNote != null ||
     Object.entries(mapping.mapping).find(([k, v]) => k.endsWith('Button') && v != null);

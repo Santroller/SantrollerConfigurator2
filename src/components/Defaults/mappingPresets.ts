@@ -1,7 +1,7 @@
 import { proto } from '@/components/SettingsContext/config';
 import { CODE_TO_HID } from '@/devices/keyboard';
 import { MIDI_PERCUSSION_CHANNEL } from '@/devices/midi';
-import { DeviceStatusLike, getDefaultMappings } from './defaultMappings';
+import { DeviceStatusLike, getDefaultMappings, GH_DRUM_NOTES } from './defaultMappings';
 
 // A preset generates an instrument's default mappings for a device, then rewrites their
 // outputs for a different kind of emulated device (e.g. guitar frets -> keyboard keys).
@@ -173,6 +173,7 @@ function festivalDrums(pro: boolean) {
 // General MIDI percussion, which is what drum modules send and what games and DAWs expect
 export const GM_DRUMS = {
   kick: 36,
+  hiHatPedal: 44,
   snare: 38,
   floorTom: 43,
   closedHiHat: 42,
@@ -231,20 +232,21 @@ const rbMidiDrums = midiDrums(
   (out) => out.rbDrumAxis,
   {
     [proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal]: GM_DRUMS.kick,
-    [proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal]: GM_DRUMS.kick,
+    // The MIDI Pro Adapter (and RPCS3) take the hi-hat pedal as the second kick
+    [proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal]: GM_DRUMS.hiHatPedal,
   },
   (out) => out.rbDrumButton
 );
 
-// The GH kick is an axis, so it goes through as a pad
+// A Guitar Hero kit plays its own notes (see GH_DRUM_NOTES). The kick is an axis, so it goes through as a pad
 const ghMidiDrums = midiDrums(
   {
-    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_RedPad]: GM_DRUMS.snare,
-    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_YellowPad]: GM_DRUMS.closedHiHat,
-    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_BluePad]: GM_DRUMS.highTom,
-    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_OrangePad]: GM_DRUMS.crash,
-    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_GreenPad]: GM_DRUMS.floorTom,
-    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_KickPedal]: GM_DRUMS.kick,
+    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_RedPad]: GH_DRUM_NOTES.red,
+    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_YellowPad]: GH_DRUM_NOTES.yellow,
+    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_BluePad]: GH_DRUM_NOTES.blue,
+    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_OrangePad]: GH_DRUM_NOTES.orange,
+    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_GreenPad]: GH_DRUM_NOTES.green,
+    [proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_KickPedal]: GH_DRUM_NOTES.kick,
   },
   (out) => out.ghDrumAxis,
   {},

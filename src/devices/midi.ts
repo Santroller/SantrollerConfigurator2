@@ -71,6 +71,9 @@ export function midiNoteDisplayName(note: number, channel: number, t: TFunction)
 
 // A short name for a MIDI output
 export function midiOutputLabel(output: proto.IOutput, t: TFunction): string | undefined {
+  if (output.midiPassthrough) {
+    return t('midiOutput.label.passthrough');
+  }
   if (output.midiNote) {
     const { channel, note } = output.midiNote;
     return t('midiOutput.label.note', { name: midiNoteDisplayName(note, channel, t), channel });

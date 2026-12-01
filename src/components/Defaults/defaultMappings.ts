@@ -113,7 +113,10 @@ function wiiButtonAxis(
 
 // Guitar Hero kits stream MIDI for every hit, so pads read their notes (with velocity) from the
 // Wii device instead of the digital buttons
-const WII_DRUM_NOTES = {
+// The notes a Guitar Hero World Tour kit plays for its pads, on channel 10, both from its own MIDI and over a
+// Wii extension (https://wiibrew.org/wiki/Wiimote/Extension_Controllers/Guitar_Hero_World_Tour_(Wii)_Drums).
+// Its hi-hat pedal is note 100, which GhHiHatFilter deals with.
+export const GH_DRUM_NOTES = {
   red: 38,
   yellow: 46,
   blue: 48,
@@ -290,6 +293,18 @@ function midiNoteAxis(
   };
 }
 
+// Everything a MIDI device sends, passed on as it is, for a MIDI profile reading a MIDI instrument. Notes and
+// controls mapped on their own later are left out of it, so those can be remapped.
+export function midiPassthroughMapping(
+  deviceid: number,
+  sourceType = proto.MidiInputSourceType.MidiInputSourceType_MIDI
+): proto.IMapping {
+  return {
+    mapping: { midiPassthrough: true },
+    input: { midi: { deviceid, sourceType, midiPassthrough: {} } },
+  };
+}
+
 function midiNoteButton(
   note: number,
   deviceid: number,
@@ -312,7 +327,8 @@ function midiNoteButton(
   };
 }
 
-function midiCcAxis(
+// A control change as a button, held past 40 like the MIDI Pro Adapter reads its overdrive controls
+function midiCcButton(
   cc: number,
   deviceid: number,
   output: proto.IOutput,
@@ -324,15 +340,12 @@ function midiCcAxis(
       midi: {
         deviceid,
         sourceType: proto.MidiInputSourceType.MidiInputSourceType_MIDI,
-        midiControlChange: {
-          cc,
-          channel,
-        },
+        midiControlChange: { cc, channel },
       },
+      digitalTrigger: proto.AnalogToDigitalTriggerType.JoyHigh,
+      // control change values are scaled up by 9 bits
+      digitalTriggerValue: 40 << 9,
     },
-    min: 0,
-    max: 65535,
-    center: 0,
   };
 }
 
@@ -946,16 +959,16 @@ export function getWiiDefaults(
           { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickY },
           32767
         ),
-        wiiDrumNote(WII_DRUM_NOTES.red, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.red, deviceId, {
           rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_RedPad,
         }),
-        wiiDrumNote(WII_DRUM_NOTES.yellow, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.yellow, deviceId, {
           rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_YellowPad,
         }),
-        wiiDrumNote(WII_DRUM_NOTES.blue, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.blue, deviceId, {
           rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_BluePad,
         }),
-        wiiDrumNote(WII_DRUM_NOTES.green, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.green, deviceId, {
           rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_GreenPad,
         }),
         wiiButton(proto.WiiButtonType.WiiButtonClassicLt, deviceId, {
@@ -1013,22 +1026,22 @@ export function getWiiDefaults(
           { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickY },
           32767
         ),
-        wiiDrumNote(WII_DRUM_NOTES.green, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.green, deviceId, {
           ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_GreenPad,
         }),
-        wiiDrumNote(WII_DRUM_NOTES.red, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.red, deviceId, {
           ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_RedPad,
         }),
-        wiiDrumNote(WII_DRUM_NOTES.yellow, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.yellow, deviceId, {
           ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_YellowPad,
         }),
-        wiiDrumNote(WII_DRUM_NOTES.blue, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.blue, deviceId, {
           ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_BluePad,
         }),
-        wiiDrumNote(WII_DRUM_NOTES.orange, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.orange, deviceId, {
           ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_OrangePad,
         }),
-        wiiDrumNote(WII_DRUM_NOTES.kick, deviceId, {
+        wiiDrumNote(GH_DRUM_NOTES.kick, deviceId, {
           ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_KickPedal,
         }),
         wiiButton(proto.WiiButtonType.WiiButtonClassicDPadUp, deviceId, {
@@ -2876,113 +2889,58 @@ export function getProtarNeckDefaults(subType: proto.SubType, deviceId: number):
 // 6. MIDI Drum Defaults (`midiSerial`, `bhDrum`, `worldTourDrum`)
 // ---------------------------------------------------------------------------
 export function getMidiDrumDefaults(subType: proto.SubType, deviceId: number): proto.IMapping[] {
+  if (subType === proto.SubType.Midi) {
+    return [midiPassthroughMapping(deviceId)];
+  }
   if (subType === proto.SubType.RockBandDrums) {
+    // The notes the Rock Band 3 MIDI Pro Adapter (and RPCS3's emulation of it) takes for each pad, on
+    // channel 10. The first of each is the General MIDI one, the rest are other kits' alternatives.
+    const pad = (notes: number[], axis: proto.RockBandDrumsAxisType) =>
+      notes.map((note) => midiNoteAxis(note, deviceId, { rbDrumAxis: axis }));
+    const pedal = (notes: number[], button: proto.RockBandDrumsButtonType) =>
+      notes.map((note) => midiNoteButton(note, deviceId, { rbDrumButton: button }));
+    const axis = proto.RockBandDrumsAxisType;
     return [
-      // Red Pad (Snare - Note 38, Rimshot 40)
-      midiNoteAxis(38, deviceId, { rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_RedPad }),
-      midiNoteAxis(40, deviceId, { rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_RedPad }),
-      // Yellow Pad (High Tom - Note 48, 50)
-      midiNoteAxis(48, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_YellowPad,
-      }),
-      midiNoteAxis(50, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_YellowPad,
-      }),
-      // Yellow Cymbal (Hi-Hat - Note 46 Open, 42 Closed)
-      midiNoteAxis(46, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal,
-      }),
-      midiNoteAxis(42, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal,
-      }),
-      // Blue Pad (Mid Tom - Note 45, 47)
-      midiNoteAxis(45, deviceId, { rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_BluePad }),
-      midiNoteAxis(47, deviceId, { rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_BluePad }),
-      // Blue Cymbal (Ride Cymbal - Note 51, 59)
-      midiNoteAxis(51, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal,
-      }),
-      midiNoteAxis(59, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal,
-      }),
-      // Green Pad (Floor Tom - Note 43, 41)
-      midiNoteAxis(43, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_GreenPad,
-      }),
-      midiNoteAxis(41, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_GreenPad,
-      }),
-      // Green Cymbal (Crash Cymbal - Note 49, 57)
-      midiNoteAxis(49, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal,
-      }),
-      midiNoteAxis(57, deviceId, {
-        rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal,
-      }),
-      // Kick 1 (Bass Drum - Note 36, 35)
-      midiNoteButton(36, deviceId, {
-        rbDrumButton: proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal,
-      }),
-      midiNoteButton(35, deviceId, {
-        rbDrumButton: proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal,
-      }),
-      // Kick 2 (Hi-Hat Pedal / Secondary Kick - Note 44)
-      midiNoteButton(44, deviceId, {
-        rbDrumButton: proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal,
-      }),
+      // Snare, and its rim
+      ...pad([38, 40, 31, 34, 37, 39], axis.RockBandDrums_RedPad),
+      // High tom
+      ...pad([48, 50], axis.RockBandDrums_YellowPad),
+      // Hi-hat, closed and open
+      ...pad([42, 46, 22, 26, 54], axis.RockBandDrums_YellowCymbal),
+      // Low tom
+      ...pad([45, 47], axis.RockBandDrums_BluePad),
+      // Ride
+      ...pad([51, 59, 53, 56], axis.RockBandDrums_BlueCymbal),
+      // Floor tom
+      ...pad([43, 41], axis.RockBandDrums_GreenPad),
+      // Crash
+      ...pad([49, 57, 52, 55], axis.RockBandDrums_GreenCymbal),
+      // Kick
+      ...pedal([36, 35, 33], proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal),
+      // The hi-hat pedal is the second kick, including when it's only part way down
+      ...pedal([44, 23], proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal),
     ];
   }
 
   if (subType === proto.SubType.GuitarHeroDrums) {
+    // A Guitar Hero kit's own notes first, then other kits' General MIDI notes for the same drum, as long as
+    // they aren't another pad's Guitar Hero note
+    const pad = (notes: number[], axis: proto.GuitarHeroDrumsAxisType) =>
+      notes.map((note) => midiNoteAxis(note, deviceId, { ghDrumAxis: axis }));
+    const axis = proto.GuitarHeroDrumsAxisType;
     return [
-      // Red Pad (Snare - Note 38, Rimshot 40)
-      midiNoteAxis(38, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_RedPad,
-      }),
-      midiNoteAxis(40, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_RedPad,
-      }),
-      // Yellow Cymbal (Hi-Hat - Note 46 Open, 42 Closed)
-      midiNoteAxis(46, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_YellowPad,
-      }),
-      midiNoteAxis(42, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_YellowPad,
-      }),
-      // Blue Pad (Tom 1 / Mid Tom - Note 48, 50, 45)
-      midiNoteAxis(48, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_BluePad,
-      }),
-      midiNoteAxis(50, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_BluePad,
-      }),
-      midiNoteAxis(45, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_BluePad,
-      }),
-      // Orange Cymbal (Crash / Ride - Note 49, 51, 57)
-      midiNoteAxis(49, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_OrangePad,
-      }),
-      midiNoteAxis(51, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_OrangePad,
-      }),
-      midiNoteAxis(57, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_OrangePad,
-      }),
-      // Green Pad (Floor Tom - Note 43, 41)
-      midiNoteAxis(43, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_GreenPad,
-      }),
-      midiNoteAxis(41, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_GreenPad,
-      }),
-      // Kick Pedal (Bass Drum - Note 36, 35)
-      midiNoteAxis(36, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_KickPedal,
-      }),
-      midiNoteAxis(35, deviceId, {
-        ghDrumAxis: proto.GuitarHeroDrumsAxisType.GuitarHeroDrums_KickPedal,
-      }),
+      // Snare, and its rim
+      ...pad([GH_DRUM_NOTES.red, 40], axis.GuitarHeroDrums_RedPad),
+      // Hi-hat, open and closed
+      ...pad([GH_DRUM_NOTES.yellow, 42], axis.GuitarHeroDrums_YellowPad),
+      // High tom
+      ...pad([GH_DRUM_NOTES.blue, 50], axis.GuitarHeroDrums_BluePad),
+      // Crash and ride
+      ...pad([GH_DRUM_NOTES.orange, 51, 57], axis.GuitarHeroDrums_OrangePad),
+      // Low and floor toms
+      ...pad([GH_DRUM_NOTES.green, 43, 41], axis.GuitarHeroDrums_GreenPad),
+      // Kick
+      ...pad([GH_DRUM_NOTES.kick, 35], axis.GuitarHeroDrums_KickPedal),
     ];
   }
 
@@ -3009,36 +2967,37 @@ export function getMidiDrumDefaults(subType: proto.SubType, deviceId: number): p
   }
 
   if (subType === proto.SubType.ProKeys) {
+    // Read the way the Rock Band 3 MIDI Pro Adapter (and RPCS3's emulation of it) reads a keyboard, all on
+    // channel 1, which is also what a Pro Keys on the USB port plays through a MIDI passthrough
+    const button = (note: number, output: proto.IOutput) =>
+      midiNoteButton(note, deviceId, output, 1);
+    const gamepad = (note: number, b: proto.GamepadButtonType) =>
+      button(note, { gamepadButton: b });
+    const overdrive = { proKeyboardButton: proto.ProKeyboardButtonType.ProKeyboardOverdrive };
     return [
-      // 25 Keys starting from root MIDI note 48 (C3), Channel 1
-      midiNoteButton(48, deviceId, { proKeyMultiple: 25 }, 1),
-      // Pedal: CC 64 (Sustain) on Channel 1
-      midiCcAxis(64, deviceId, { proKeyboardAxis: proto.ProKeyboardAxisType.ProKeyboardPedal }, 1),
-      // Touch Strip: Pitch Bend on Channel 1
+      // 25 keys from C3 (48)
+      button(48, { proKeyMultiple: 25 }),
+      // The touch strip is a pitch bend, how far it is from the middle being where it's touched
       midiPitchBendAxis(
         deviceId,
         { proKeyboardAxis: proto.ProKeyboardAxisType.ProKeyboardTouchPad },
         1
       ),
-      // Overdrive: Note 116 on Channel 1
-      midiNoteButton(
-        116,
-        deviceId,
-        { proKeyboardButton: proto.ProKeyboardButtonType.ProKeyboardOverdrive },
-        1
-      ),
-      // Gamepad navigation buttons
-      midiNoteButton(0, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_A }, 1),
-      midiNoteButton(1, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_B }, 1),
-      midiNoteButton(2, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_X }, 1),
-      midiNoteButton(3, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_Y }, 1),
-      midiNoteButton(4, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_DpadUp }, 1),
-      midiNoteButton(5, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_DpadDown }, 1),
-      midiNoteButton(6, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_DpadLeft }, 1),
-      midiNoteButton(7, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_DpadRight }, 1),
-      midiNoteButton(8, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_Back }, 1),
-      midiNoteButton(9, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_Start }, 1),
-      midiNoteButton(10, deviceId, { gamepadButton: proto.GamepadButtonType.Gamepad_Guide }, 1),
+      // Overdrive: its own note, or the sustain pedal or mod wheel past 40
+      button(45, overdrive),
+      midiCcButton(64, deviceId, overdrive),
+      midiCcButton(1, deviceId, overdrive),
+      // Buttons are the notes below the keys
+      gamepad(44, proto.GamepadButtonType.Gamepad_A),
+      gamepad(42, proto.GamepadButtonType.Gamepad_B),
+      gamepad(39, proto.GamepadButtonType.Gamepad_X),
+      gamepad(37, proto.GamepadButtonType.Gamepad_Y),
+      gamepad(46, proto.GamepadButtonType.Gamepad_Start),
+      gamepad(36, proto.GamepadButtonType.Gamepad_Back),
+      gamepad(41, proto.GamepadButtonType.Gamepad_DpadUp),
+      gamepad(43, proto.GamepadButtonType.Gamepad_DpadDown),
+      gamepad(38, proto.GamepadButtonType.Gamepad_DpadLeft),
+      gamepad(40, proto.GamepadButtonType.Gamepad_DpadRight),
     ];
   }
 
@@ -3399,6 +3358,14 @@ function getHostDefaults(
     .concat(motion);
 }
 
+// USB devices whose MIDI a MIDI profile can pass straight through
+const MIDI_PASSTHROUGH_HOST_TYPES = [
+  proto.SubType.Midi,
+  proto.SubType.ProKeys,
+  proto.SubType.ProGuitarMustang,
+  proto.SubType.ProGuitarSquier,
+];
+
 export function getUsbHostDefaults(
   subType: proto.SubType,
   deviceId = 0,
@@ -3420,6 +3387,10 @@ export function getUsbHostDefaults(
   if (subType === proto.SubType.Microphone || emulatedType === proto.SubType.Microphone) {
     return [];
   }
+  // A USB MIDI device, or a Pro instrument, which plays what its own MIDI out would
+  if (emulatedType === proto.SubType.Midi && MIDI_PASSTHROUGH_HOST_TYPES.includes(subType)) {
+    return [midiPassthroughMapping(deviceId, proto.MidiInputSourceType.MidiInputSourceType_USB)];
+  }
   return getHostDefaults(subType, emulatedType, (output, analog) =>
     analog
       ? { usbAxis: { deviceid: deviceId, axis: output } }
@@ -3435,6 +3406,11 @@ export function getBluetoothDefaults(
   // Keyboards are only read over USB
   if (subType === proto.SubType.KeyboardMouse) {
     return [];
+  }
+  if (subType === proto.SubType.Midi && emulatedType === proto.SubType.Midi) {
+    return [
+      midiPassthroughMapping(deviceId, proto.MidiInputSourceType.MidiInputSourceType_Bluetooth),
+    ];
   }
   return getHostDefaults(subType, emulatedType, (output, analog) =>
     analog

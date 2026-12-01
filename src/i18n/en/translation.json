@@ -140,6 +140,8 @@
     "note": "Note",
     "control": "Control change (CC)",
     "pitchBend": "Pitch bend",
+    "passthrough": "All MIDI (passthrough)",
+    "passthrough_desc": "Sends everything the MIDI device plays as it is, on its own channels, so nothing needs mapping. A Pro Keys or Pro Guitar on the USB port plays what its own MIDI out would. Notes, CCs and pitch bends you map on their own from a MIDI device are left out of it, so they can be remapped.",
     "channel": "MIDI channel",
     "channel_desc": "1 - 16. Drums go on channel 10",
     "noteNumber": "Note number",
@@ -205,7 +207,8 @@
     "label": {
       "note": "{{name}} (Ch {{channel}})",
       "control": "CC {{control}} (Ch {{channel}})",
-      "pitchBend": "Pitch Bend (Ch {{channel}})"
+      "pitchBend": "Pitch Bend (Ch {{channel}})",
+      "passthrough": "All MIDI"
     }
   },
   "common": {
@@ -2701,6 +2704,7 @@
     "midiChannel": "MIDI Channel",
     "midiControlChange": "MIDI Control Change (CC)",
     "midiPitchBend": "MIDI Pitch Bend",
+    "midiPassthrough": "All MIDI",
     "midiProGuitarButton": {
       "title": "MIDI Pro Guitar Button",
       "ProGuitarMidi_A": "A Button",
