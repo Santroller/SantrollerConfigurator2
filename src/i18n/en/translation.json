@@ -354,6 +354,10 @@
       "label": "Always emulate the Rock Band 4 Wireless Legacy Adapter on Xbox One/Series",
       "description": "Enabled by default for new configurations. On Xbox One/Series, emulates a Wireless Legacy Adapter so players can come and go without authenticating again, including swapping the authentication gamepad for a Guitar Hero Live guitar. Supports Rock Band 4 and Guitar Hero Live, with gamepad navigation outside games. When Xbox One mode is forced by a profile (eg for Fortnite Festival on Windows), it uses the native controller identity instead. Turn this off to use the native identity on consoles too."
     },
+    "xboxOneLegacyAdapterGamepad": {
+      "label": "Include gamepad support on the Wireless Legacy Adapter",
+      "description": "Off by default. Combines the WLA descriptor with a Gamepad one, so that gamepads get working sticks and triggers outside of Rock Band 4. Turn this off for now to play Stage Tour, as it currently doesn't handle the combined descriptor correctly."
+    },
     "selectToDpadLeft": {
       "label": "Map Select to D-pad Left on Xbox One/Series, PS4/5 and Switch",
       "description": "Send Select as D-pad Left instead when plugged into an Xbox One/Series, PS4/5 or Switch.Rock Band 4 and Fortnite Festival can use D-pad Left to activate star power, which can work better than Select."

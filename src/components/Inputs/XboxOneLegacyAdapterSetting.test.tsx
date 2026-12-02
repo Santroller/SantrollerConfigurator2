@@ -25,13 +25,13 @@ vi.mock('@mantine/core', async (importOriginal) => ({
   Switch: vi.fn(() => null),
 }));
 
-function toggle(checked: boolean) {
+function toggle(checked: boolean, switchIndex = 0) {
   renderToStaticMarkup(
     <MantineProvider>
       <XboxOneLegacyAdapterSetting />
     </MantineProvider>
   );
-  const [props] = vi.mocked(Switch).mock.calls[0];
+  const [props] = vi.mocked(Switch).mock.calls[switchIndex];
   const input = document.createElement('input');
   input.checked = checked;
   props.onChange!({ currentTarget: input } as React.ChangeEvent<HTMLInputElement>);
@@ -74,5 +74,31 @@ describe('WLA setting', () => {
     state.config = { profiles: [{ opts, assignments: [{ assignments: [consoleType] }] }] };
     toggle(true);
     expect(state.updateProfiles).not.toHaveBeenCalled();
+  });
+
+  it('defaults WLA gamepad support to disabled and toggles xboxOneLegacyAdapterGamepadSupport', () => {
+    renderToStaticMarkup(
+      <MantineProvider>
+        <XboxOneLegacyAdapterSetting />
+      </MantineProvider>
+    );
+    expect(vi.mocked(Switch).mock.calls[1][0].checked).toBe(false);
+
+    vi.mocked(Switch).mockClear();
+    toggle(true, 1);
+    expect(state.updateConfig).toHaveBeenCalledWith({ xboxOneLegacyAdapterGamepadSupport: true });
+
+    vi.mocked(Switch).mockClear();
+    state.config = { ...state.config, xboxOneLegacyAdapterGamepadSupport: true };
+    renderToStaticMarkup(
+      <MantineProvider>
+        <XboxOneLegacyAdapterSetting />
+      </MantineProvider>
+    );
+    expect(vi.mocked(Switch).mock.calls[1][0].checked).toBe(true);
+
+    vi.mocked(Switch).mockClear();
+    toggle(false, 1);
+    expect(state.updateConfig).toHaveBeenCalledWith({ xboxOneLegacyAdapterGamepadSupport: false });
   });
 });

@@ -27,6 +27,16 @@ describe('new configuration defaults', () => {
     expect(Array.from(proto.Config.encode(config).finish())).toEqual([0x50, 1]);
   });
 
+  it('round-trips xboxOneLegacyAdapterGamepadSupport', () => {
+    const encoded = proto.Config.encode({
+      xboxOneLegacyAdapter: true,
+      xboxOneLegacyAdapterGamepadSupport: true,
+    }).finish();
+    const decoded = proto.Config.decode(encoded);
+    expect(decoded.xboxOneLegacyAdapter).toBe(true);
+    expect(decoded.xboxOneLegacyAdapterGamepadSupport).toBe(true);
+  });
+
   it('enables WLA on factory reset while preserving peripheral boot settings', async () => {
     const peripheralBoot = { i2c: { block: 0, clock: 400000, sda: 0, scl: 1 }, idPin: 2 };
     useConfigStore.setState({

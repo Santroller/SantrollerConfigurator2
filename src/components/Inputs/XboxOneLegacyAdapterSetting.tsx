@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Switch } from '@mantine/core';
+import { Space, Switch } from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 
@@ -7,6 +7,9 @@ import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 export function XboxOneLegacyAdapterSetting() {
   const { t } = useTranslation();
   const legacyAdapter = useConfigStore((state) => state.config.xboxOneLegacyAdapter);
+  const legacyAdapterGamepad = useConfigStore(
+    (state) => state.config.xboxOneLegacyAdapterGamepadSupport
+  );
   const updateConfig = useConfigStore((state) => state.updateConfig);
   const updateProfiles = useConfigStore((state) => state.updateProfiles);
   const setLegacyAdapter = (enabled: boolean) => {
@@ -27,12 +30,23 @@ export function XboxOneLegacyAdapterSetting() {
     updateConfig({ xboxOneLegacyAdapter: enabled });
   };
   return (
-    <Switch
-      label={t('main.xboxOneLegacyAdapter.label')}
-      description={t('main.xboxOneLegacyAdapter.description')}
-      checked={!!legacyAdapter}
-      onChange={(event) => setLegacyAdapter(event.currentTarget.checked)}
-    />
+    <>
+      <Switch
+        label={t('main.xboxOneLegacyAdapter.label')}
+        description={t('main.xboxOneLegacyAdapter.description')}
+        checked={!!legacyAdapter}
+        onChange={(event) => setLegacyAdapter(event.currentTarget.checked)}
+      />
+      <Space h="md" />
+      <Switch
+        label={t('main.xboxOneLegacyAdapterGamepad.label')}
+        description={t('main.xboxOneLegacyAdapterGamepad.description')}
+        checked={!!legacyAdapterGamepad}
+        onChange={(event) =>
+          updateConfig({ xboxOneLegacyAdapterGamepadSupport: event.currentTarget.checked })
+        }
+      />
+    </>
   );
 }
 
