@@ -46,6 +46,7 @@ import {
   getNextLabelId,
   labelInProfile,
 } from '@/components/Labels/labelRegistry';
+import { BuilderDeviceConfig, BuilderToolConfig } from '@/components/Legacy/builderConfig';
 import { importLegacyConfigs } from '@/components/Legacy/importLegacyConfig';
 import { legacyErrorReason, legacyWarning, LegacyWarning } from '@/components/Legacy/warnings';
 import { applyPinPairEvent, PinPairs } from '@/components/PinScanner/pinPairs';
@@ -56,6 +57,17 @@ import { syncEditedCalibrations, unifyCalibrations } from './calibrationSync';
 import { proto } from './config.js';
 import { swapFaceButtonInputs as fixInput } from './faceButtonSwap';
 import { needsUf2BeforeOta, parseVersionReport } from './firmwareVersion';
+import {
+  AUTH_WORKER_BASE,
+  cancelDesktopGithubLogin,
+  checkGithubAccess,
+  encodeBase64Url,
+  isDesktopApp,
+  loginWithGithubDesktop,
+  refreshGithubToken,
+  sha256Base64Url,
+  StoredAuth,
+} from './githubAuth';
 import { KeepaliveTimer, startKeepaliveTimer, stopKeepaliveTimer } from './keepaliveTimer';
 import { migrateLedPatterns } from './ledPatternEffect';
 import { truncateProfileName } from './profileName';
@@ -681,6 +693,8 @@ export interface ConfigState {
   simpleMode: boolean;
   seller: boolean;
   sellerCheck: boolean;
+  loggingIn: boolean;
+  loginError: string | null;
   configModified: boolean;
   bluetoothStates: proto.IBluetoothPairingState[];
   tlvEntries: proto.IBluetoothTlvEntry[];
@@ -758,7 +772,8 @@ export interface Actions {
   firmwareUpdate: () => void;
   // Writes the radio firmware area this tool ships, when the controller's is missing or older
   radioFirmwareUpdate: () => Promise<void>;
-  login: () => void;
+  login: () => Promise<void>;
+  cancelLogin: () => void;
   disconnect: () => void;
   reconnect: (device: HIDDevice) => void;
   bootloader: () => void;
@@ -785,6 +800,8 @@ export interface Actions {
   loadConfig: (file: File | null) => void;
   // Each file becomes a profile of its own
   importLegacyConfig: (files: File[]) => void;
+  // Imports a single device config and its branding from Santroller 1 Builder's config.bin
+  importLegacySellerConfig: (tool: BuilderToolConfig, device: BuilderDeviceConfig) => Promise<void>;
   // Swaps in a whole new config, sent live but not saved to flash until committed
   replaceConfig: (
     config: proto.Config,
@@ -988,6 +1005,8 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
     pinPairs: {},
     seller: false,
     sellerCheck: false,
+    loggingIn: false,
+    loginError: null,
     latest: true,
     firmwareNewer: false,
     detected: -1,
@@ -1079,13 +1098,6 @@ function createDefault(type: string, id: string, parentId?: string) {
   );
 }
 const magic = 0xd2f1e365;
-function encodeBase64Url(message: Uint8Array) {
-  return message.toBase64().replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-}
-async function sha256(message: string) {
-  const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(message));
-  return encodeBase64Url(new Uint8Array(hashBuffer));
-}
 
 // Starts a pin or input detect, for the input at those indices to take the result of
 async function startDetect(
@@ -1129,36 +1141,92 @@ const configStore = create<ConfigState & Actions>()(
     ...initialConfig,
     checkLogin: async () => {
       const auth = localStorage.getItem('auth');
-      if (auth) {
-        let authJson = JSON.parse(auth);
+      if (!auth) {
+        return;
+      }
+      try {
+        let authJson = JSON.parse(auth) as StoredAuth;
+        if (!authJson?.access_token) {
+          localStorage.removeItem('auth');
+          set((state) => {
+            state.sellerCheck = true;
+            state.seller = false;
+          });
+          return;
+        }
         if (Date.now() > authJson.expires_at) {
-          const url = new URL('https://worker.tangentmc.net/github-auth-refresh-token-endpoint');
-          url.searchParams.set('refresh_token', authJson.refresh_token);
-          const data = await fetch(url.href);
-          authJson = await data.json();
-          authJson.expires_at = Date.now() + authJson.expires_in * 1000;
+          if (!authJson.refresh_token) {
+            localStorage.removeItem('auth');
+            set((state) => {
+              state.sellerCheck = true;
+              state.seller = false;
+            });
+            return;
+          }
+          authJson = await refreshGithubToken(authJson.refresh_token);
           localStorage.setItem('auth', JSON.stringify(authJson));
         }
-        const url = new URL('https://worker.tangentmc.net/github-auth-check-access-endpoint');
-        url.searchParams.set('access_token', authJson.access_token);
-        const response = await fetch(url);
+        const hasAccess = await checkGithubAccess(authJson.access_token);
         set((state) => {
           state.sellerCheck = true;
-          state.seller = response.ok;
+          state.seller = hasAccess;
+          state.loginError = null;
+          if (hasAccess) {
+            state.simpleMode = false;
+          }
+        });
+      } catch (e) {
+        console.error('Failed to verify commercial login', e);
+        set((state) => {
+          state.sellerCheck = true;
+          state.seller = false;
+          state.loginError = e instanceof Error ? e.message : String(e);
         });
       }
     },
     login: async () => {
+      set((state) => {
+        state.loginError = null;
+      });
+      if (isDesktopApp()) {
+        set((state) => {
+          state.loggingIn = true;
+        });
+        try {
+          const tokens = await loginWithGithubDesktop();
+          localStorage.setItem('auth', JSON.stringify(tokens));
+          await get().checkLogin();
+        } catch (e) {
+          const message = e instanceof Error ? e.message : String(e);
+          if (message !== 'cancelled') {
+            console.error('GitHub login failed', e);
+            set((state) => {
+              state.loginError = message;
+            });
+          }
+        } finally {
+          set((state) => {
+            state.loggingIn = false;
+          });
+        }
+        return;
+      }
       const login = {
         state: encodeBase64Url(crypto.getRandomValues(new Uint8Array(32))),
         code_challenge: encodeBase64Url(crypto.getRandomValues(new Uint8Array(32))),
       };
       localStorage.setItem('login', JSON.stringify(login));
-      const url = new URL('https://worker.tangentmc.net/github-auth-endpoint');
+      const url = new URL(`${AUTH_WORKER_BASE}/github-auth-endpoint`);
       url.searchParams.set('state', login.state);
-      url.searchParams.set('code_challenge', await sha256(login.code_challenge));
+      url.searchParams.set('code_challenge', await sha256Base64Url(login.code_challenge));
       url.searchParams.set('code_challenge_method', 'S256');
       window.location.href = url.href;
+    },
+    cancelLogin: () => {
+      void cancelDesktopGithubLogin();
+      set((state) => {
+        state.loggingIn = false;
+      });
     },
     setSimpleMode: (mode: boolean) => {
       set((state) => {
@@ -2595,6 +2663,67 @@ const configStore = create<ConfigState & Actions>()(
         legacyImportWarnings: result.warnings,
       });
     },
+    importLegacySellerConfig: async (tool: BuilderToolConfig, device: BuilderDeviceConfig) => {
+      const result = importLegacyConfigs([
+        {
+          data: device.data,
+          name: device.productName || tool.toolName || 'Imported',
+        },
+      ]);
+      const warnings = [...result.warnings];
+      if (device.productName) {
+        result.config.deviceName = truncateProfileName(device.productName);
+      }
+      if (device.vendorName) {
+        result.config.manufacturerName = truncateProfileName(device.vendorName);
+      }
+      const toImageFile = (bytes: Uint8Array, name: string) => {
+        const isJpeg = bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8;
+        return new File([new Uint8Array(bytes)], name, {
+          type: isJpeg ? 'image/jpeg' : 'image/png',
+        });
+      };
+      let logo: Uint8Array = new Uint8Array();
+      if (tool.logo.length > 0) {
+        try {
+          logo = await resizeSellerLogo(toImageFile(tool.logo, 'logo.png'));
+        } catch (e) {
+          console.warn('Failed to resize legacy seller logo', e);
+          warnings.push(legacyWarning('legacyImport.sellerLogoFailed'));
+        }
+      }
+      if (logo.length === 0) {
+        try {
+          const response = await fetch('/icons/logo.png');
+          if (response.ok) {
+            logo = new Uint8Array(await response.arrayBuffer());
+          }
+        } catch {
+          // Keep empty logo if the default asset isn't reachable
+        }
+      }
+      let favicon: Uint8Array | undefined;
+      if (tool.icon.length > 0) {
+        try {
+          favicon = await resizeSellerFavicon(toImageFile(tool.icon, 'favicon.png'));
+        } catch (e) {
+          console.warn('Failed to resize legacy seller favicon', e);
+          warnings.push(legacyWarning('legacyImport.sellerFaviconFailed'));
+        }
+      }
+      const sellerConfig: proto.ISellerConfig = {
+        name: tool.toolName || i18next.t('commercial.defaultToolName'),
+        logo,
+        ...(favicon ? { favicon } : {}),
+      };
+      result.config.guiConfig = [
+        ...(result.config.guiConfig ?? []).filter((x) => !x.seller),
+        proto.GuiConfig.create({ deviceid: 0, seller: sellerConfig }),
+      ];
+      await get().replaceConfig(result.config, result.aux, {
+        legacyImportWarnings: warnings,
+      });
+    },
     replaceConfig: async (config, aux, extra) => {
       stopKeepaliveTimer(get().keepaliveTimeout);
       const timeout = startKeepaliveTimer(() => get().sendKeepAlive(), KEEPALIVE_INTERVAL_MS);
@@ -2602,6 +2731,23 @@ const configStore = create<ConfigState & Actions>()(
         (old) => ({
           ...old,
           ...InitState(config, aux),
+          // Preserve session and board capabilities that don't come from the config itself
+          seller: old.seller,
+          sellerCheck: old.sellerCheck,
+          loggingIn: old.loggingIn,
+          loginError: old.loginError,
+          simpleMode: old.simpleMode,
+          type: old.type,
+          gpioCount: old.gpioCount,
+          latest: old.latest,
+          firmwareNewer: old.firmwareNewer,
+          missingStaticFirmware: old.missingStaticFirmware,
+          radioFirmwareVersion: old.radioFirmwareVersion,
+          bundledRadioFirmwareVersion: old.bundledRadioFirmwareVersion,
+          uf2Required: old.uf2Required,
+          flashTooSmallForOta: old.flashTooSmallForOta,
+          streamedFirmwareUpload: old.streamedFirmwareUpload,
+          rpcs3ModeCommand: old.rpcs3ModeCommand,
           // A save still sending its chunks would interleave with ours, so let it finish first
           writing: old.writing,
           writeTimeout: old.writeTimeout,
@@ -3386,6 +3532,9 @@ const configStore = create<ConfigState & Actions>()(
               ...old,
               ...fresh,
               seller: old.seller,
+              sellerCheck: old.sellerCheck,
+              loggingIn: old.loggingIn,
+              loginError: old.loginError,
               connected: true,
               hung: false,
               hungOnConnect: false,

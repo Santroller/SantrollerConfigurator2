@@ -1,40 +1,63 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router-dom';
+import { Anchor, Stack, Text } from '@mantine/core';
 import { Layout } from '@/components/Layout/Layout';
+import {
+  exchangeGithubCode,
+  parseDesktopCallbackUrl,
+} from '@/components/SettingsContext/githubAuth';
+import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 
 export function AuthPage() {
-  const [searchParams, _] = useSearchParams();
+  const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
   const [done, setDone] = useState(false);
+  const started = useRef(false);
   const code = searchParams.get('code');
   const state = searchParams.get('state');
+  const desktopCallbackUrl = parseDesktopCallbackUrl(searchParams);
+
   useEffect(() => {
-    const t = async () => {
-      const auth = localStorage.getItem('login');
-      if (auth) {
-        const login = JSON.parse(auth);
-        if (state === login.state) {
-          const url = new URL('https://worker.tangentmc.net/github-auth-exchange-endpoint');
-          url.searchParams.set('code_verifier', login.code_challenge);
-          url.searchParams.set('code', code!);
-          const data = await fetch(url.href);
-          const json = await data.json();
-          json.expires_at = Date.now() + json.expires_in * 1000;
-          localStorage.removeItem('login');
-          localStorage.setItem('auth', JSON.stringify(json));
-          setDone(true);
-        }
-      }
+    if (desktopCallbackUrl) {
+      window.location.replace(desktopCallbackUrl);
+      return;
+    }
+    if (started.current) {
+      return;
+    }
+    const auth = localStorage.getItem('login');
+    if (!auth || !code) {
+      return;
+    }
+    const login = JSON.parse(auth) as { state?: string; code_challenge?: string };
+    if (state !== login.state || !login.code_challenge) {
+      return;
+    }
+    started.current = true;
+    localStorage.removeItem('login');
+    const exchange = async () => {
+      const tokens = await exchangeGithubCode(code, login.code_challenge!);
+      localStorage.setItem('auth', JSON.stringify(tokens));
+      await useConfigStore.getState().checkLogin();
+      setDone(true);
     };
-    t().catch(console.error);
-  });
+    exchange().catch(console.error);
+  }, [code, state, desktopCallbackUrl]);
+
   if (done) {
-    return <Navigate to="/" />;
+    return <Navigate to="/commercial-tool" replace />;
   }
   return (
-    <>
-      <Layout>
-        <></>
-      </Layout>
-    </>
+    <Layout>
+      {desktopCallbackUrl && (
+        <Stack gap="xs">
+          <Text size="sm">{t('commercial.returningToApp')}</Text>
+          <Anchor size="sm" href={desktopCallbackUrl}>
+            {t('commercial.openAppManually')}
+          </Anchor>
+        </Stack>
+      )}
+    </Layout>
   );
 }

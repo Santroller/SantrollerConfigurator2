@@ -20,6 +20,7 @@ use tauri::{ipc::{Channel, Request}, AppHandle, Emitter, Manager, State, Url};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
+mod auth;
 mod migrate;
 mod windows_drivers;
 
@@ -675,6 +676,7 @@ pub fn run() {
                 .build(),
         )
         .manage(HidState::default())
+        .manage(auth::AuthState::default())
         .setup(|_| {
             // the exe an update replaced, now that it isn't running
             #[cfg(feature = "portable")]
@@ -702,8 +704,12 @@ pub fn run() {
             migrate::s1_read_config,
             migrate::s1_bootloader,
             migrate::s1_saved_presets,
+            migrate::s1_builder_config,
             migrate::s1_backup_config,
             migrate::flash_uf2,
+            auth::github_login,
+            auth::github_login_cancel,
+            auth::github_auth_request,
         ])
         .run(tauri::generate_context!())
         .expect("failed to run the Santroller Configurator");

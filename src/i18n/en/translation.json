@@ -3414,6 +3414,11 @@
   "commercial": {
     "incorrectAccount": "The account you are logged in with does not have access to this tool. Please check you have subscribed to the correct tier on GitHub to access the tool.",
     "login": "Log in with GitHub",
+    "checkingLogin": "Checking your GitHub account…",
+    "finishInBrowser": "Finish signing in with GitHub in your browser to continue.",
+    "loginErrorTitle": "Unable to sign in",
+    "returningToApp": "Returning to Santroller Configurator…",
+    "openAppManually": "Click here if the app didn't receive the sign-in automatically.",
     "invalid": "Invalid account",
     "notLoggedIn": "This page is for commercial users who are building custom tools for devices they are selling. If you are just a user, please use the normal tool.",
     "requiredDevice": {
@@ -3435,7 +3440,25 @@
     "toolLogoError": "Unable to process this logo. Please choose a valid PNG or JPEG image.",
     "toolFavicon": "Tool Favicon",
     "toolFaviconError": "Unable to process this favicon. Please choose a valid PNG or JPEG image.",
-    "defaultToolName": "Seller Tool"
+    "defaultToolName": "Seller Tool",
+    "importBuilder": {
+      "button": "Import from Santroller 1 Builder",
+      "title": "Import from Santroller 1 Builder",
+      "intro": "Pick a product config from the old Santroller 1 Builder tool to bring its configuration, device identity, and seller branding onto this controller.",
+      "loading": "Reading Santroller 1 Builder's config…",
+      "fileHint": "Pick Santroller 1 Builder's config.bin (or a packaged branding.bin). Builder keeps its config.bin here:",
+      "notFound": "Santroller 1 Builder's config.bin wasn't found automatically. Pick it below if you have it saved elsewhere; Builder normally keeps it here:",
+      "pickFile": "Pick Builder's config.bin",
+      "pickOtherFile": "Pick a different file",
+      "searchPlaceholder": "Filter by tool, section, product, or vendor…",
+      "noConfigs": "No seller configs were found in that file.",
+      "noMatches": "No seller configs match that filter.",
+      "unnamed": "(Unnamed product)",
+      "replaces": "Importing replaces the current config, device name, manufacturer name, and seller branding on the connected controller.",
+      "import": "Import",
+      "readError": "Couldn't read that Builder config: {{error}}",
+      "importError": "Couldn't import that config: {{error}}"
+    }
   },
   "matrixScanner": {
     "title": "Matrix Scanner",
@@ -7569,7 +7592,9 @@
     "withFile": "{{file}}: {{message}}",
     "sharedTimeouts": "The sleep and LED timeouts are shared by every profile, so the ones from {{file}} were kept.",
     "readFailed_one": "This file couldn't be read as a Santroller 1 config: {{error}}",
-    "readFailed_other": "These files couldn't be read as a Santroller 1 config: {{error}}"
+    "readFailed_other": "These files couldn't be read as a Santroller 1 config: {{error}}",
+    "sellerLogoFailed": "The tool logo from Santroller 1 Builder couldn't be converted, so the default logo was kept.",
+    "sellerFaviconFailed": "The tool icon from Santroller 1 Builder couldn't be converted, so no favicon was set."
   },
   "profileDefaults": {
     "name": "Device",

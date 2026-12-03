@@ -289,6 +289,25 @@ pub fn s1_saved_presets(app: AppHandle) -> Result<Option<Vec<u8>>, String> {
     }
 }
 
+// Santroller 1 Builder's config.bin, which holds saved seller tools and their device configs.
+// Sent as raw bytes (rather than JSON) because Builder/config.bin embeds UF2 blocks and can be
+// tens of megabytes.
+#[tauri::command]
+pub fn s1_builder_config(app: AppHandle) -> Result<tauri::ipc::Response, String> {
+    let Some(path) = s1_app_data(&app).map(|dir| dir.join("Builder").join("config.bin")) else {
+        return Ok(tauri::ipc::Response::new(
+            tauri::ipc::InvokeResponseBody::Json("null".to_owned()),
+        ));
+    };
+    match std::fs::read(&path) {
+        Ok(data) => Ok(tauri::ipc::Response::new(data)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(tauri::ipc::Response::new(
+            tauri::ipc::InvokeResponseBody::Json("null".to_owned()),
+        )),
+        Err(e) => Err(format!("Couldn't read {}: {e}", path.display())),
+    }
+}
+
 // Keeps a copy of the config read off a Santroller 1 controller before it's flashed over, as an
 // exported file the configurator can import again. The body is the config, and x-file-name what to
 // call it.
