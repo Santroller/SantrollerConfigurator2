@@ -4908,7 +4908,7 @@
       "steps": {
         "hub-intro": {
           "shortTitle": "Overview",
-          "title": "1. What the USB Hub Does",
+          "title": "What the USB Hub Does",
           "badge": "Overview",
           "description": "Where the hub is used, and what you need to build it.",
           "intro": "Without the hub, a Santroller is one USB device, so most consoles only see one controller from it. With the hub, the console sees a USB hub with up to four controllers plugged into it, one for each USB profile. Each one is its own player, and on a PS4 each one passes authentication on its own.",
@@ -4916,26 +4916,33 @@
           "consoles": [
             "PS3, PS4 (and PS4 instruments on a PS5), Switch, Wii and the original Xbox: each USB profile is its own controller behind the hub.",
             "Xbox 360 and Xbox One / Series: the hub isn't used. The 360 already takes several controllers from one device, and Xbox One uses the wireless legacy adapter mode.",
-            "PC, and PS5 mode: the hub isn't used, and the profiles share the Pico's normal USB port as they do without it."
+            "PC: the hub isn't needed, and the profiles share the Pico's normal USB port as they do without it.",
+            "PS5 mode: the hub isn't used, as a PS5 auth dongle can't be shared between several controllers the way a PS4 one can. PS4 instruments still go through the hub on a PS5."
           ],
           "supplies": [
             "A Raspberry Pi Pico running Santroller, with a PIO block nothing else is using",
             "Two free GPIO pins next to each other, for D+ and D-",
             "Wired onto the Pico's USB port: two short wires and a soldering iron, to reach the test pads under the Pico",
-            "Or its own cable: a USB cable to cut up, and a 1.5kΩ resistor",
-            "For PS4 controllers: a secondary Pico with a PS4 controller or auth dongle on its USB host port"
+            "Or its own cable: a USB cable to cut up, and a 1.5kΩ resistor"
           ],
+          "suppliesHost": [
+            "A second Raspberry Pi Pico, and four wires to connect it to the first",
+            "A USB socket for it: a USB-A breakout board, or a cut USB extension cable (keep the socket end)"
+          ],
+          "hostSelectLabel": "Plug USB devices in (USB host)",
+          "hostNo": "No",
+          "hostYes": "Yes, on a secondary Pico",
+          "hostHelp": "For controllers or receivers to read, such as an Xbox 360 wireless receiver with several instruments on it, or for PS4 auth. The hub and a USB host can't share a Pico, so the guide sets up a secondary Pico for it.",
           "howTitle": "How It Works",
           "how": [
             "The Pico starts as a normal controller, and works out which console it's plugged into.",
             "On a console that uses the hub, it reloads as a USB hub instead.",
             "Each USB profile that's active goes on its own port, up to {{ports}}, in the order the profiles are listed."
-          ],
-          "authBody": "A USB host on the same Pico can't be used alongside the hub, as they both need PIO USB. Anything that has to be plugged in, such as a PS4 auth source, goes on a secondary Pico instead."
+          ]
         },
         "hub-wiring": {
           "shortTitle": "Wiring",
-          "title": "2. Wire the Hub",
+          "title": "Wire the Hub",
           "badge": "Wiring",
           "description": "Wire two GPIOs onto the Pico's own USB port, or give the hub a USB cable of its own.",
           "methodNative": "Onto the Pico's USB port",
@@ -4960,15 +4967,50 @@
           "driverAddedBadge": "Hub added: D+ {{dp}}, D- {{dm}}",
           "addDriverBtn": "Add the USB hub output"
         },
+        "periph-flash": {
+          "shortTitle": "Flash 2nd Pico",
+          "title": "Flash the Secondary Pico",
+          "description": "Download the peripheral UF2 and copy it onto the secondary Pico."
+        },
+        "periph-wiring": {
+          "shortTitle": "Wire 2nd Pico",
+          "title": "Wire the Picos Together",
+          "description": "Connect SDA, SCL, GND and power, then add the peripheral to the main Pico."
+        },
+        "hub-usb-host": {
+          "shortTitle": "USB Host",
+          "title": "Add a USB Host to the Secondary Pico",
+          "badge": "USB Host",
+          "description": "Wire a USB socket to the secondary Pico and add a USB host to it.",
+          "intro": "The main Pico can't have a USB host of its own alongside the hub, as they both need PIO USB, so anything you want to plug in goes into a USB socket on the secondary Pico instead.",
+          "wiringSteps": [
+            "Power (Red): Solder the socket's 5V wire to VSYS (Pin 39) on the secondary Pico, which the main Pico already powers.",
+            "Ground (Black): Solder the socket's GND wire to GND (Pin 38) on the secondary Pico.",
+            "D+ (Green): Connect the socket's D+ wire straight to {{dp}} on the secondary Pico.",
+            "D- (White): Connect the socket's D- wire straight to {{dm}} on the secondary Pico. If D- ends up on the lower pin, change the pin order in the USB host's settings."
+          ],
+          "usesTitle": "What to Plug In",
+          "usesBody": "Controllers and receivers to read, such as an Xbox 360 wireless receiver: each controller on it can drive its own profile, and so its own port on the hub. Add a USB slot to each of those profiles on the Inputs page.",
+          "driverTitle": "USB Host on the Secondary Pico",
+          "driverDesc": "Adds a USB host to the secondary Pico. Its pins can be changed below, and the wiring steps follow them.",
+          "noPeripheral": "Add the secondary Pico on the previous step first.",
+          "driverAddedBadge": "USB host added: D+ {{dp}}, D- {{dm}}",
+          "addDriverBtn": "Add a USB host to the secondary Pico",
+          "statusTitle": "Secondary Pico",
+          "sourcePlugged_one": "{{count}} USB device plugged in",
+          "sourcePlugged_other": "{{count}} USB devices plugged in",
+          "sourceWaiting": "Nothing plugged into its USB host yet",
+          "statusHint": "Save to check the secondary Pico is found and sees what's plugged into it."
+        },
         "hub-ports": {
           "shortTitle": "Ports",
-          "title": "3. Profiles, Auth & Save",
+          "title": "Profiles & Save",
           "badge": "Ports",
           "description": "Check which profile goes on which port, set up PS4 auth, and save.",
           "intro": "Each active USB profile goes on its own port, up to {{ports}}, in the order the profiles are listed. The hub is used on {{modes}}.",
           "authTitle": "PS4 Authentication",
           "authBody": "On a PS4, and for PS4 instruments on a PS5, every controller behind the hub has to pass authentication. Set up a secondary Pico, add a USB host to it, and plug in a DualShock 4 or a PS4 auth dongle. The hub shares it between all of its controllers. Other consoles don't need this.",
-          "peripheralGuideLink": "Secondary Pico guide",
+          "authBodyPicked": "On a PS4, and for PS4 instruments on a PS5, every controller behind the hub passes authentication through a DualShock 4 or auth dongle plugged into the secondary Pico's USB host, which the hub shares between them. Keep it plugged in while playing, as the PS4 checks again every so often. Other consoles don't need this.",
           "consoleTitle": "Trying It on a Console",
           "consoleSteps": [
             "Save, then plug the Pico into the console.",
@@ -4992,6 +5034,7 @@
           "noProfiles": "No profiles are set up for USB yet. Add a USB profile for each controller the console should see.",
           "authStatusTitle": "PS4 Auth Source",
           "authReady": "Secondary Pico USB host found",
+          "authNotAdded": "No USB host on the secondary Pico yet",
           "authMissing": "Not set up (PS4 only)",
           "btnSave": "Save Configuration"
         }
@@ -5681,7 +5724,7 @@
       "steps": {
         "periph-intro": {
           "shortTitle": "Overview",
-          "title": "1. What a Secondary Pico Does",
+          "title": "What a Secondary Pico Does",
           "badge": "Peripheral",
           "description": "A second Pico that reads inputs and devices for the main one.",
           "intro": "A secondary Pico (shown as a Peripheral in the configurator) is a second Pico that the main one talks to over I2C. Buttons, analog inputs and devices wired to the secondary Pico show up on the main Pico, and are mapped in its profiles like anything else. The main Pico is still the only one plugged into the console or PC.",
@@ -5707,7 +5750,7 @@
         },
         "periph-flash": {
           "shortTitle": "Flash",
-          "title": "2. Flash the Secondary Pico",
+          "title": "Flash the Secondary Pico",
           "badge": "Secondary Pico",
           "description": "Download the peripheral UF2 and copy it onto the secondary Pico.",
           "intro": "The secondary Pico needs to know which pins to listen on before it can be reached, so those go into the UF2 you flash it with. Pick them on the right, then:",
@@ -5728,7 +5771,7 @@
         },
         "periph-wiring": {
           "shortTitle": "Wiring",
-          "title": "3. Wire the Picos Together",
+          "title": "Wire the Picos Together",
           "badge": "I2C",
           "description": "Connect SDA, SCL, GND and power, then add the peripheral to the main Pico.",
           "wiringSteps": [
@@ -5753,7 +5796,7 @@
         },
         "periph-test": {
           "shortTitle": "Test",
-          "title": "4. Save and Check the Connection",
+          "title": "Save and Check the Connection",
           "badge": "Verification",
           "description": "Save, then check that the main Pico finds the secondary one.",
           "saveText": "The main Pico only starts talking to the secondary Pico once the peripheral is saved to it. Save, then watch the status on the right.",

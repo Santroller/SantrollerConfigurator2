@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getDevicePins } from '@/components/Devices/deviceRegistry';
+import type { PeripheralBootPins } from '@/components/Devices/peripheralUf2';
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { findDeviceStatus } from '../guideConfig';
@@ -107,9 +108,54 @@ export function hasLocalUsbHost(state: ConfigState): boolean {
   return Object.values(state.deviceStatus).some((x) => x.type === 'usbHost' && !x.parentId);
 }
 
-// A USB host on a secondary Pico, where PS4 auth for the hub's controllers comes from
+// A USB host on a secondary Pico. The main one can't have one alongside the hub, so controllers
+// and receivers to read, and PS4 auth for the hub's controllers, are plugged in there.
+export function findPeripheralUsbHost(state: ConfigState) {
+  return Object.values(state.deviceStatus).find((x) => x.type === 'usbHost' && !!x.parentId);
+}
+
 export function hasPeripheralUsbHost(state: ConfigState): boolean {
-  return Object.values(state.deviceStatus).some((x) => x.type === 'usbHost' && !!x.parentId);
+  return findPeripheralUsbHost(state) !== undefined;
+}
+
+// Whether the guide sets up a secondary Pico with a USB host
+export const HOST_CHOICE = 'usb-hub.usbHost';
+export type HubHostChoice = 'yes' | 'no';
+
+// D+ candidates on the secondary Pico, D- is the next pin
+const SECONDARY_DP_CANDIDATES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 26];
+
+/** The first pair of pins on the secondary Pico that its I2C bus, ID pin and devices don't use */
+export function pickSecondaryUsbHostPin(
+  state: ConfigState,
+  peripheralId: string,
+  boot: PeripheralBootPins
+) {
+  const taken = new Set([
+    boot.sda,
+    boot.scl,
+    boot.idPin,
+    ...Object.values(state.deviceStatus)
+      .filter((status) => status.parentId === peripheralId)
+      .flatMap((status) => getDevicePins(status.device)),
+  ]);
+  return SECONDARY_DP_CANDIDATES.find((pin) => !taken.has(pin) && !taken.has(pin + 1)) ?? 2;
+}
+
+/** Adds a USB host to the secondary Pico unless one is already on it */
+export function ensurePeripheralUsbHost(peripheralId: string, boot: PeripheralBootPins): string {
+  const store = useConfigStore.getState();
+  const existing = Object.values(store.deviceStatus).find(
+    (status) => status.type === 'usbHost' && status.parentId === peripheralId
+  );
+  if (existing) {
+    return existing.id;
+  }
+  const firstPin = pickSecondaryUsbHostPin(store, peripheralId, boot);
+  return store.addDevice('usbHost', peripheralId, (device) => {
+    device.usbHost!.firstPin = firstPin;
+    device.usbHost!.dmFirst = false;
+  });
 }
 
 export interface HubProfile {

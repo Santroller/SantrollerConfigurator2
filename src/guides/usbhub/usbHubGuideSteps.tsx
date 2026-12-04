@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   IconAlertTriangle,
-  IconArrowRight,
   IconCheck,
   IconDeviceFloppy,
+  IconPlugConnected,
   IconSitemap,
+  IconUsb,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import {
   Alert,
   Badge,
@@ -25,18 +25,27 @@ import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
 import { StepWorkbench } from '../components/StepWorkbench';
+import { useGuideChoice } from '../guideChoices';
+import { PeripheralStatus } from '../peripheral/peripheralGuideSteps';
+import { findPeripheral, usePeripheralBootPins } from '../peripheral/peripheralSetup';
 import { GuideStepProps } from '../types';
 import { gpPin, pinWithLabel } from '../wiringText';
 import {
   ensureHubDevice,
+  ensurePeripheralUsbHost,
   findHub,
+  findPeripheralUsbHost,
   forcesNonHubMode,
   hasLocalUsbHost,
   hasPeripheralUsbHost,
+  HOST_CHOICE,
   HUB_MODES,
   HUB_PORTS,
+  HubHostChoice,
+  hubPins,
   hubProfiles,
   HubWiring,
+  pickSecondaryUsbHostPin,
   useHubPins,
   useHubWiring,
 } from './usbHubSetup';
@@ -44,6 +53,49 @@ import {
 const P = 'guides.usb-hub.steps';
 
 const pinText = (pin: number) => (pin >= 0 ? gpPin(pin) : '-');
+
+/** Whether the guide sets up a USB host on a secondary Pico. Unless it's been picked, it's on when
+ *  there's already a USB host on one. */
+export function useHubHostChoice(): [HubHostChoice, (value: HubHostChoice) => void] {
+  const existing = useConfigStore(hasPeripheralUsbHost);
+  const [choice, setChoice, made] = useGuideChoice<HubHostChoice>(
+    HOST_CHOICE,
+    existing ? 'yes' : 'no'
+  );
+  // Saved straight away, as the steps it adds are picked from what's saved
+  useEffect(() => {
+    if (!made && existing) {
+      setChoice('yes');
+    }
+  }, [made, existing]);
+  return [choice, setChoice];
+}
+
+function HostPicker() {
+  const { t } = useTranslation();
+  const [host, setHost] = useHubHostChoice();
+  return (
+    <Stack gap={4}>
+      <Text size="xs" fw={700} c="dimmed">
+        {t(`${P}.hub-intro.hostSelectLabel`)}
+      </Text>
+      <SegmentedControl
+        data-guide-choice
+        orientation="vertical"
+        fullWidth
+        value={host}
+        onChange={(value) => setHost(value as HubHostChoice)}
+        data={[
+          { label: t(`${P}.hub-intro.hostNo`), value: 'no' },
+          { label: t(`${P}.hub-intro.hostYes`), value: 'yes' },
+        ]}
+      />
+      <Text size="xs" c="dimmed">
+        {t(`${P}.hub-intro.hostHelp`)}
+      </Text>
+    </Stack>
+  );
+}
 
 function WiringPicker({
   wiring,
@@ -69,16 +121,21 @@ function WiringPicker({
 // Step 1: what the hub does, where it's used, and what's needed
 export function UsbHubIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
+  const [host] = useHubHostChoice();
+  const list = (key: string) => t(`${P}.hub-intro.${key}`, { returnObjects: true }) as string[];
+  const supplies = [...list('supplies'), ...(host === 'yes' ? list('suppliesHost') : [])];
 
   const guideContent = (
     <Stack gap="md">
       <Text size="sm">{t(`${P}.hub-intro.intro`)}</Text>
+      {/* In the guide's own column, so it can be picked without a controller connected */}
+      <HostPicker />
 
       <Title order={4}>{t(`${P}.hub-intro.consolesTitle`)}</Title>
       <GuideList iconColor="blue" items={t(`${P}.hub-intro.consoles`, { returnObjects: true })} />
 
       <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList iconColor="teal" items={t(`${P}.hub-intro.supplies`, { returnObjects: true })} />
+      <GuideList iconColor="teal" items={supplies} />
     </Stack>
   );
 
@@ -95,9 +152,6 @@ export function UsbHubIntroStep(props: GuideStepProps) {
           />
         </Stack>
       </Card>
-      <Alert color="blue" variant="light" icon={<IconSitemap size={16} />}>
-        <Text size="sm">{t(`${P}.hub-intro.authBody`)}</Text>
-      </Alert>
     </Stack>
   );
 
@@ -208,6 +262,145 @@ export function UsbHubWiringStep(props: GuideStepProps) {
   );
 }
 
+// With a USB host picked, after the secondary Pico's own steps: the USB host on it, for controllers,
+// receivers and PS4 auth
+export function UsbHubHostStep(props: GuideStepProps) {
+  const { t } = useTranslation();
+  const connected = useConfigStore((state) => state.connected);
+  const commitConfig = useConfigStore((state) => state.commitConfig);
+  const peripheral = useConfigStore(findPeripheral);
+  const usbHost = useConfigStore(findPeripheralUsbHost);
+  const boot = usePeripheralBootPins((state) => state.pins);
+  const preview = useConfigStore((state) =>
+    pickSecondaryUsbHostPin(state, peripheral?.id ?? '', boot)
+  );
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const pins = hubPins(usbHost?.device.usbHost ?? { firstPin: preview, dmFirst: false });
+  const pinValues = { dp: pinText(pins.dp), dm: pinText(pins.dm) };
+  const plugged = Object.keys(usbHost?.usbDevices ?? {}).length;
+  const add = () => peripheral && ensurePeripheralUsbHost(peripheral.id, boot);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await commitConfig();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 4000);
+    } catch {
+      //
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const guideContent = (
+    <Stack gap="md">
+      <Text size="sm">{t(`${P}.hub-usb-host.intro`)}</Text>
+      <Title order={4}>{t('guides.common.wiringTitle')}</Title>
+      <GuideList
+        type="ordered"
+        items={t(`${P}.hub-usb-host.wiringSteps`, { returnObjects: true, ...pinValues })}
+      />
+      <Title order={4}>{t(`${P}.hub-usb-host.usesTitle`)}</Title>
+      <Text size="sm">{t(`${P}.hub-usb-host.usesBody`)}</Text>
+    </Stack>
+  );
+
+  const workbenchContent = (
+    <Stack gap="md">
+      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
+        <Stack gap="xs">
+          <Text fw={700} size="sm">
+            {t(`${P}.hub-usb-host.driverTitle`)}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {t(`${P}.hub-usb-host.driverDesc`)}
+          </Text>
+          {!peripheral && (
+            <Text size="xs" c="yellow">
+              {t(`${P}.hub-usb-host.noPeripheral`)}
+            </Text>
+          )}
+          {usbHost ? (
+            <Badge color="teal" size="md" variant="filled" leftSection={<IconCheck size={14} />}>
+              {t(`${P}.hub-usb-host.driverAddedBadge`, pinValues)}
+            </Badge>
+          ) : (
+            <Button
+              size="sm"
+              color="teal"
+              leftSection={<IconUsb size={16} />}
+              onClick={add}
+              disabled={!connected || !peripheral}
+            >
+              {t(`${P}.hub-usb-host.addDriverBtn`)}
+            </Button>
+          )}
+        </Stack>
+      </Card>
+      {peripheral && <GuideDeviceEditor kind="usbHost" parentId={peripheral.id} />}
+      <Paper withBorder p="md" radius="md" bg="var(--mantine-color-body)">
+        <Stack gap="xs">
+          <Text size="xs" fw={600} c="dimmed">
+            {t(`${P}.hub-usb-host.statusTitle`)}
+          </Text>
+          <PeripheralStatus />
+          {usbHost && (
+            <Badge
+              size="lg"
+              variant="light"
+              color={plugged ? 'teal' : 'yellow'}
+              tt="none"
+              leftSection={plugged ? <IconPlugConnected size={16} /> : <IconUsb size={16} />}
+            >
+              {plugged
+                ? t(`${P}.hub-usb-host.sourcePlugged`, { count: plugged })
+                : t(`${P}.hub-usb-host.sourceWaiting`)}
+            </Badge>
+          )}
+          <Text size="xs" c="dimmed">
+            {t(`${P}.hub-usb-host.statusHint`)}
+          </Text>
+        </Stack>
+      </Paper>
+      {!props.nested && (
+        <Button
+          size="md"
+          color="teal"
+          disabled={!connected}
+          loading={saving}
+          leftSection={<IconDeviceFloppy size={18} />}
+          onClick={handleSave}
+        >
+          {saved ? t('guides.common.btnSaved') : t(`${P}.hub-ports.btnSave`)}
+        </Button>
+      )}
+    </Stack>
+  );
+
+  return (
+    <StepWorkbench
+      title={t(`${P}.hub-usb-host.title`)}
+      badge={t(`${P}.hub-usb-host.badge`)}
+      badgeColor="grape"
+      description={t(`${P}.hub-usb-host.description`)}
+      guideContent={guideContent}
+      workbenchContent={workbenchContent}
+      isFirstStep={props.isFirstStep}
+      isLastStep={props.isLastStep}
+      // Moving on adds it too, so it isn't missed by not pressing the button
+      onNext={() => {
+        if (connected && !usbHost) {
+          add();
+        }
+        props.onNext?.();
+      }}
+      onPrevious={props.onPrevious}
+    />
+  );
+}
+
 // Each USB profile and the port it goes on, with what keeps it from working
 function HubPortsTable() {
   const { t } = useTranslation();
@@ -265,12 +458,13 @@ function HubPortsTable() {
   );
 }
 
-// Step 3: the profiles on its ports, PS4 auth, and saving
+// Last step: the profiles on its ports, PS4 auth, and saving
 export function UsbHubPortsStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const connected = useConfigStore((state) => state.connected);
   const commitConfig = useConfigStore((state) => state.commitConfig);
   const authReady = useConfigStore(hasPeripheralUsbHost);
+  const [host] = useHubHostChoice();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const modes = HUB_MODES.map((mode) => t(`consoleMode.${proto.ConsoleMode[mode]}`)).join(', ');
@@ -292,17 +486,7 @@ export function UsbHubPortsStep(props: GuideStepProps) {
     <Stack gap="md">
       <Text size="sm">{t(`${P}.hub-ports.intro`, { ports: HUB_PORTS, modes })}</Text>
       <Title order={4}>{t(`${P}.hub-ports.authTitle`)}</Title>
-      <Text size="sm">{t(`${P}.hub-ports.authBody`)}</Text>
-      <Button
-        size="xs"
-        variant="light"
-        component={Link}
-        to="/guides/peripheral-pico"
-        rightSection={<IconArrowRight size={14} />}
-        style={{ alignSelf: 'flex-start' }}
-      >
-        {t(`${P}.hub-ports.peripheralGuideLink`)}
-      </Button>
+      <Text size="sm">{t(`${P}.hub-ports.${host === 'yes' ? 'authBodyPicked' : 'authBody'}`)}</Text>
       <Title order={4}>{t(`${P}.hub-ports.consoleTitle`)}</Title>
       <GuideList type="ordered" items={t(`${P}.hub-ports.consoleSteps`, { returnObjects: true })} />
       <Title order={4}>{t(`${P}.hub-ports.troubleTitle`)}</Title>
@@ -328,11 +512,13 @@ export function UsbHubPortsStep(props: GuideStepProps) {
           <Badge
             size="lg"
             variant="light"
-            color={authReady ? 'teal' : 'gray'}
+            color={authReady ? 'teal' : host === 'yes' ? 'yellow' : 'gray'}
             tt="none"
             leftSection={authReady ? <IconCheck size={16} /> : <IconSitemap size={16} />}
           >
-            {t(`${P}.hub-ports.${authReady ? 'authReady' : 'authMissing'}`)}
+            {t(
+              `${P}.hub-ports.${authReady ? 'authReady' : host === 'yes' ? 'authNotAdded' : 'authMissing'}`
+            )}
           </Badge>
         </Stack>
       </Paper>

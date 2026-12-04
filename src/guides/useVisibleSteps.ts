@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
+import { useGuideChoices } from './guideChoices';
 import { useGuitarFamily } from './guitar/guitarMappingUtils';
 import { GuideDefinition } from './types';
 
@@ -15,9 +16,10 @@ export function useVisibleSteps(
   const guitarFamily = useGuitarFamily();
   const deviceConnected = useConfigStore((state) => state.connected);
   const connected = !requireDevice || deviceConnected;
+  const choices = useGuideChoices((state) => state.choices);
   return useMemo(() => {
-    const context = { guitarFamily, connected };
+    const context = { guitarFamily, connected, choices };
     const steps = guide.steps.filter((step) => step.visible?.(context) ?? true);
     return steps.length === guide.steps.length ? guide : { ...guide, steps };
-  }, [guide, guitarFamily, connected]);
+  }, [guide, guitarFamily, connected, choices]);
 }

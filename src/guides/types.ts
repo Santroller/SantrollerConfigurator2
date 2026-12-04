@@ -28,6 +28,8 @@ export interface GuideContext {
   // False only on a build guide opened without a controller, where steps that do nothing but use
   // one are left out. The setup guide connects partway through, so it always counts as true.
   connected: boolean;
+  // Choices made on the guide's own steps, by key (see guideChoices)
+  choices: Readonly<Record<string, string>>;
 }
 
 export interface GuideStep extends GuideStepSource {

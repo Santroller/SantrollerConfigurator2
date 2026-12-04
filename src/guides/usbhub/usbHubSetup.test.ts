@@ -1,6 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { proto } from '@/components/SettingsContext/config';
-import { forcesNonHubMode, hubPins, hubProfiles } from './usbHubSetup';
+import { ConfigState } from '@/components/SettingsContext/SettingsContext';
+import { GuideContext } from '../types';
+import { USB_HUB_GUIDE } from './usbHubGuide';
+import {
+  forcesNonHubMode,
+  HOST_CHOICE,
+  hubPins,
+  hubProfiles,
+  pickSecondaryUsbHostPin,
+} from './usbHubSetup';
+
+vi.hoisted(() => {
+  vi.stubGlobal('localStorage', { getItem: () => null });
+});
 
 const profile = (
   name: string,
@@ -44,5 +57,41 @@ describe('usb hub guide', () => {
     expect(forcesNonHubMode(ps3)).toBe(false);
     expect(forcesNonHubMode(x360)).toBe(true);
     expect(forcesNonHubMode(auto)).toBe(false);
+  });
+
+  it('only adds the secondary Pico steps when a USB host is picked', () => {
+    const steps = (choices: Record<string, string>) => {
+      const context: GuideContext = { guitarFamily: 'gh', connected: true, choices };
+      return USB_HUB_GUIDE.steps
+        .filter((step) => step.visible?.(context) ?? true)
+        .map((step) => step.id);
+    };
+    expect(steps({})).toEqual(['hub-intro', 'hub-wiring', 'hub-ports']);
+    expect(steps({ [HOST_CHOICE]: 'yes' })).toEqual([
+      'hub-intro',
+      'hub-wiring',
+      'periph-flash',
+      'periph-wiring',
+      'hub-usb-host',
+      'hub-ports',
+    ]);
+  });
+
+  it("keeps the secondary Pico's USB host off its bus, ID pin and devices", () => {
+    const state = {
+      deviceStatus: {
+        main: { id: 'main', type: 'usbHubOutput', device: { usbHubOutput: { firstPin: 2 } } },
+        sub: {
+          id: 'sub',
+          type: 'ws2812',
+          parentId: 'periph',
+          device: { ws2812: { pin: 4 } },
+        },
+      },
+    } as unknown as ConfigState;
+    const boot = { sda: 0, scl: 1, idPin: 2, pico2: false };
+    // GP2 is the ID pin and GP4 has a device on it, and the main Pico's own pins don't count
+    expect(pickSecondaryUsbHostPin(state, 'periph', boot)).toBe(6);
+    expect(pickSecondaryUsbHostPin(state, 'periph', { ...boot, idPin: 22 })).toBe(2);
   });
 });
