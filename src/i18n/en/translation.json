@@ -4900,6 +4900,103 @@
         "title": "USB port"
       }
     },
+    "usb-hub": {
+      "title": "USB Hub Output (Several Controllers on One Port)",
+      "subtitle": "Plug one Santroller into a console as several separate controllers",
+      "description": "Show the console a USB hub, with each USB profile as its own controller plugged into it. One Pico can then be a guitar and a set of drums, or several players, on PS3, PS4, Switch, Wii and the original Xbox.",
+      "estimatedTime": "15 - 30 mins",
+      "steps": {
+        "hub-intro": {
+          "shortTitle": "Overview",
+          "title": "1. What the USB Hub Does",
+          "badge": "Overview",
+          "description": "Where the hub is used, and what you need to build it.",
+          "intro": "Without the hub, a Santroller is one USB device, so most consoles only see one controller from it. With the hub, the console sees a USB hub with up to four controllers plugged into it, one for each USB profile. Each one is its own player, and on a PS4 each one passes authentication on its own.",
+          "consolesTitle": "Where It's Used",
+          "consoles": [
+            "PS3, PS4 (and PS4 instruments on a PS5), Switch, Wii and the original Xbox: each USB profile is its own controller behind the hub.",
+            "Xbox 360 and Xbox One / Series: the hub isn't used. The 360 already takes several controllers from one device, and Xbox One uses the wireless legacy adapter mode.",
+            "PC, and PS5 mode: the hub isn't used, and the profiles share the Pico's normal USB port as they do without it."
+          ],
+          "supplies": [
+            "A Raspberry Pi Pico running Santroller, with a PIO block nothing else is using",
+            "Two free GPIO pins next to each other, for D+ and D-",
+            "Wired onto the Pico's USB port: two short wires and a soldering iron, to reach the test pads under the Pico",
+            "Or its own cable: a USB cable to cut up, and a 1.5kΩ resistor",
+            "For PS4 controllers: a secondary Pico with a PS4 controller or auth dongle on its USB host port"
+          ],
+          "howTitle": "How It Works",
+          "how": [
+            "The Pico starts as a normal controller, and works out which console it's plugged into.",
+            "On a console that uses the hub, it reloads as a USB hub instead.",
+            "Each USB profile that's active goes on its own port, up to {{ports}}, in the order the profiles are listed."
+          ],
+          "authBody": "A USB host on the same Pico can't be used alongside the hub, as they both need PIO USB. Anything that has to be plugged in, such as a PS4 auth source, goes on a secondary Pico instead."
+        },
+        "hub-wiring": {
+          "shortTitle": "Wiring",
+          "title": "2. Wire the Hub",
+          "badge": "Wiring",
+          "description": "Wire two GPIOs onto the Pico's own USB port, or give the hub a USB cable of its own.",
+          "methodNative": "Onto the Pico's USB port",
+          "methodCable": "Its own USB cable",
+          "nativeIntro": "Recommended. Two GPIOs are wired to the D+ and D- of the Pico's own USB port, so the console needs just the normal cable. The Pico works out which console it's on through that port, and uses the hub only where it should. On a Raspberry Pi Pico, D+ and D- are the TP3 and TP2 test pads on the underside.",
+          "nativeSteps": [
+            "D+: Solder a short wire from {{dp}} to TP3 (USB D+) under the Pico.",
+            "D-: Solder a short wire from {{dm}} to TP2 (USB D-) under the Pico.",
+            "Nothing else: the Pico's own D+ pull-up announces the hub, so no resistor is needed. Keep the wires short."
+          ],
+          "cableIntro": "The hub gets a USB cable of its own, cut from a spare cable with the plug for the console. The Pico can't find out which console this cable is plugged into, so each profile has to force a console mode.",
+          "cableSteps": [
+            "Power (Red): Solder the cable's 5V wire to VBUS (Pin 40), to power the Pico from the console. Don't plug the Pico's own USB port into anything at the same time.",
+            "Ground (Black): Solder the cable's GND wire to GND (Pin 38).",
+            "D+ (Green): Solder the cable's D+ wire to {{dp}}.",
+            "D- (White): Solder the cable's D- wire to {{dm}}.",
+            "Pull-up: Solder a 1.5kΩ resistor from D+ to {{pullup}}. A pull-up pin lets the Pico connect and disconnect the hub itself; set it in the hub's settings."
+          ],
+          "cableModeWarning": "With its own cable, set each USB profile to force the console's mode (PlayStation 3, PlayStation 4, Switch, Wii Rock Band or OG Xbox) on the Inputs page, or the hub never starts.",
+          "driverTitle": "Hub Output",
+          "driverDesc": "Adds the hub to this Pico. Its pins can be changed below, and the wiring steps follow them.",
+          "driverAddedBadge": "Hub added: D+ {{dp}}, D- {{dm}}",
+          "addDriverBtn": "Add the USB hub output"
+        },
+        "hub-ports": {
+          "shortTitle": "Ports",
+          "title": "3. Profiles, Auth & Save",
+          "badge": "Ports",
+          "description": "Check which profile goes on which port, set up PS4 auth, and save.",
+          "intro": "Each active USB profile goes on its own port, up to {{ports}}, in the order the profiles are listed. The hub is used on {{modes}}.",
+          "authTitle": "PS4 Authentication",
+          "authBody": "On a PS4, and for PS4 instruments on a PS5, every controller behind the hub has to pass authentication. Set up a secondary Pico, add a USB host to it, and plug in a DualShock 4 or a PS4 auth dongle. The hub shares it between all of its controllers. Other consoles don't need this.",
+          "peripheralGuideLink": "Secondary Pico guide",
+          "consoleTitle": "Trying It on a Console",
+          "consoleSteps": [
+            "Save, then plug the Pico into the console.",
+            "Give it a few seconds to work out which console it's on and reload as a hub.",
+            "Press a button on each profile's inputs. Some consoles, such as the Switch, only show a controller once it's been used."
+          ],
+          "troubleTitle": "Troubleshooting",
+          "trouble": [
+            "Only one controller shows up: check the hub isn't stopped by a USB host on the same Pico, and that the profiles don't force a mode the hub isn't used in.",
+            "Nothing shows up at all: check the D+ and D- wires aren't swapped, or switch the pin order in the hub's settings.",
+            "PS4 controllers show up but don't work in games: the secondary Pico's auth source isn't plugged in or isn't recognised."
+          ],
+          "portsTitle": "Hub Ports",
+          "thPort": "Port",
+          "thProfile": "Profile",
+          "thNote": "Status",
+          "noteOk": "Ready",
+          "noteNoPort": "No port left, the hub has {{ports}}",
+          "noteForcedElsewhere": "Forces {{mode}}, which doesn't use the hub",
+          "noteNeedsForcedMode": "Needs a forced console mode with its own cable",
+          "noProfiles": "No profiles are set up for USB yet. Add a USB profile for each controller the console should see.",
+          "authStatusTitle": "PS4 Auth Source",
+          "authReady": "Secondary Pico USB host found",
+          "authMissing": "Not set up (PS4 only)",
+          "btnSave": "Save Configuration"
+        }
+      }
+    },
     "bt-receiver": {
       "title": "Bluetooth Receiver",
       "subtitle": "Connect PlayStation, Switch, Xbox and Wii controllers and instruments to a Pico over Bluetooth",

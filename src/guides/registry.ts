@@ -16,6 +16,7 @@ import { PERIPHERAL_PICO_GUIDE } from './peripheral/peripheralGuide';
 import { DJ_TURNTABLE_GUIDE } from './turntable/turntableGuide';
 import { GuideCategory, GuideDefinition, GuideSource } from './types';
 import { USB_HOST_GUIDE } from './usb/usbHostGuide';
+import { USB_HUB_GUIDE } from './usbhub/usbHubGuide';
 import { WIRELESS_GUIDE } from './wireless/wirelessGuide';
 import { WT_DRUM_GUIDE } from './wtdrums/wtDrumGuide';
 import { XBOX360_RF_GUIDE } from './xbox360rf/xbox360RfGuide';
@@ -31,6 +32,7 @@ export const GUIDE_REGISTRY: Record<string, GuideSource> = {
   [MIDI_DIN_GUIDE.id]: MIDI_DIN_GUIDE,
   [DJ_TURNTABLE_GUIDE.id]: DJ_TURNTABLE_GUIDE,
   [USB_HOST_GUIDE.id]: USB_HOST_GUIDE,
+  [USB_HUB_GUIDE.id]: USB_HUB_GUIDE,
   [BT_RECEIVER_GUIDE.id]: BT_RECEIVER_GUIDE,
   [CONSOLE_OUTPUT_GUIDE.id]: CONSOLE_OUTPUT_GUIDE,
   [RGB_LED_GUIDE.id]: RGB_LED_GUIDE,
