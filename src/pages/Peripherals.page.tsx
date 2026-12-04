@@ -23,7 +23,12 @@ import {
 } from '@mantine/core';
 import { useDisclosure, useMounted } from '@mantine/hooks';
 import { AddDevicePicker } from '@/components/Devices/AddDevicePicker';
-import { canAddDeviceKind, DeviceKind, deviceKinds } from '@/components/Devices/deviceRegistry';
+import {
+  canAddDeviceKind,
+  DeviceKind,
+  deviceKinds,
+  isMainChipOnlyDeviceKind,
+} from '@/components/Devices/deviceRegistry';
 import { downloadPeripheralUf2, peripheralBootValid } from '@/components/Devices/peripheralUf2';
 import { DeviceContext } from '@/components/Devices/Pins';
 import { Layout } from '@/components/Layout/Layout';
@@ -32,7 +37,9 @@ import { IdSelectionContext, SelectionBar } from '@/components/Selection/Selecti
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { deviceEditors } from '@/pages/Devices.page';
 
-const subDeviceKinds: DeviceKind[] = deviceKinds.filter((k) => k !== 'peripheral');
+const subDeviceKinds: DeviceKind[] = deviceKinds.filter(
+  (k) => k !== 'peripheral' && !isMainChipOnlyDeviceKind(k)
+);
 
 export function PeripheralsPage() {
   const [searchParams] = useSearchParams();
@@ -43,9 +50,19 @@ export function PeripheralsPage() {
     () => new Set(Object.values(deviceStatus).map((x) => x.type)),
     [deviceStatus]
   );
+  // The ones already on this secondary pico
+  const peripheralTypes = useMemo(
+    () =>
+      new Set(
+        Object.values(deviceStatus)
+          .filter((x) => x.parentId === id)
+          .map((x) => x.type)
+      ),
+    [deviceStatus, id]
+  );
   const availableSubDeviceKinds = useMemo(
-    () => subDeviceKinds.filter((kind) => canAddDeviceKind(kind, existingTypes)),
-    [existingTypes]
+    () => subDeviceKinds.filter((kind) => canAddDeviceKind(kind, existingTypes, peripheralTypes)),
+    [existingTypes, peripheralTypes]
   );
   const [opened, { open, close }] = useDisclosure(false);
   const [uf2Opened, { open: openUf2, close: closeUf2 }] = useDisclosure(false);

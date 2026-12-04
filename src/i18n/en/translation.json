@@ -39,6 +39,7 @@
     "bhDrum": "Band Hero Drum Body",
     "worldTourDrum": "World Tour Drum Body",
     "usbHost": "USB Host",
+    "usbHubOutput": "USB Hub Output (multiple controllers on one console port)",
     "max1704x": "MAX1704X",
     "xboxOneAuth": "Xbox One Auth Chip",
     "multiplexer": "74HC Style Multiplexer",
@@ -1982,6 +1983,19 @@
     "empty": "Empty voltage",
     "full": "Full voltage",
     "full_description": "The level goes in a straight line between these. 3300 to 4200 mV suits a single LiPo cell."
+  },
+  "usbHubOutput": {
+    "description": "Shows the console a USB hub, with every USB profile as its own controller plugged into it, so one Santroller can be several players. It's used on PS3, PS4, Switch, Wii and the original Xbox. On other consoles and PCs, and while the console is still being detected, the profiles share the normal USB port instead.",
+    "usb_host_conflict": "This Pico also has a USB host, and both need PIO USB, so the hub won't start. Move the USB host to a secondary Pico, or remove one of them.",
+    "sharesNativePins": {
+      "label": "Wired onto the normal USB port",
+      "description": "Turn this on if these pins are wired to the D+ and D- of the Pico's own USB port, so the console only needs one cable. The Pico takes its own USB off the bus while the hub runs, and its built in pull-up announces the hub, so no pull-up pin or resistor is needed."
+    },
+    "pullupPin": {
+      "label": "D+ Pull-up Pin",
+      "description": "D+ needs a 1.5k resistor to 3.3V. Wire it to a pin here so the Pico can connect and disconnect the hub, or straight to 3.3V and leave this unset."
+    },
+    "ps4_auth": "On a PS4 or PS5, every controller behind the hub has to pass PS4 auth. Plug something that can sign it, such as a PS4 controller or auth dongle, into the USB host of a secondary Pico, and the hub shares it between them."
   },
   "powerManagement": {
     "description": "Controls a battery module (eg a TP4056 charger with a boost converter) based on how long it has been since the last button press.",

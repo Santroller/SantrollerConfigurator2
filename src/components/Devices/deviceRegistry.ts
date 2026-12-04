@@ -143,6 +143,17 @@ const deviceRegistry: DeviceDefinitions = {
         ? i18next.t('connected', 'Connected')
         : i18next.t('disconnected', 'Disconnected'),
   },
+  // A hub on GPIOs for a console, with each USB profile as its own device behind it
+  usbHubOutput: {
+    category: 'output',
+    create: () => ({ firstPin: -1, dmFirst: false, pullupPin: -1, sharesNativePins: false }),
+    pins: ({ firstPin, pullupPin, sharesNativePins }) => [
+      ...(firstPin >= 0 ? [firstPin, firstPin + 1] : []),
+      // Sharing the native port uses its own D+ pull-up, so a pull-up pin set before is ignored
+      ...(!sharesNativePins && pullupPin != null && pullupPin >= 0 ? [pullupPin] : []),
+    ],
+    formatStatus: () => '',
+  },
   multiplexer: {
     category: 'inputs',
     create: () => ({
@@ -435,6 +446,7 @@ export const deviceKinds = Object.keys(deviceRegistry) as DeviceKind[];
 // Kinds whose cover art is another kind's: console outputs look like the controllers they stand in for
 const SHARED_COVERS: Partial<Record<DeviceKind, string>> = {
   bt: 'bluetooth',
+  usbHubOutput: 'usbHost',
   wiiEmulation: 'wii',
   psxEmulation: 'psx',
   snesEmulation: 'snes',
@@ -479,6 +491,7 @@ const nonInputDeviceKinds = new Set<DeviceKind>([
   'powerManagement',
   'adcBattery',
   'max1704x',
+  'usbHubOutput',
 ]);
 const ledDeviceKinds = new Set<DeviceKind>([
   'ws2812',
@@ -521,13 +534,50 @@ export function hasDefaultMappings(value: string): boolean {
   return isDeviceKind(value) && defaultMappingDeviceKinds.has(value);
 }
 
-const singletonDeviceKinds = new Set<DeviceKind>(['bt', 'usbHost']);
+const singletonDeviceKinds = new Set<DeviceKind>(['bt', 'usbHost', 'usbHubOutput']);
+
+// Kinds that can't be on the same pico as each other: a USB host and the USB hub output both need
+// PIO-USB, which can only be one of them. One on a secondary pico doesn't count.
+const sameChipConflicts: Partial<Record<DeviceKind, DeviceKind[]>> = {
+  usbHost: ['usbHubOutput'],
+  usbHubOutput: ['usbHost'],
+};
+
+// Kinds that only make sense on the main pico, not on a secondary pico (a peripheral)
+const mainChipOnlyDeviceKinds = new Set<DeviceKind>(['usbHubOutput']);
+
+export function isMainChipOnlyDeviceKind(kind: DeviceKind): boolean {
+  return mainChipOnlyDeviceKinds.has(kind);
+}
+
+// The kind on this pico that keeps `kind` from being added to it, if there is one
+export function conflictingDeviceKind(
+  kind: DeviceKind,
+  sameChipKinds: Iterable<string>
+): DeviceKind | undefined {
+  const conflicts = sameChipConflicts[kind] ?? [];
+  for (const existing of sameChipKinds) {
+    const match = conflicts.find((conflict) => conflict === existing);
+    if (match) {
+      return match;
+    }
+  }
+  return undefined;
+}
 
 export function isSingletonDeviceKind(value: string): boolean {
   return isDeviceKind(value) && singletonDeviceKinds.has(value);
 }
 
-export function canAddDeviceKind(kind: DeviceKind, existingKinds: Iterable<string>): boolean {
+// existingKinds is every device, sameChipKinds just the ones on the pico it would be added to
+export function canAddDeviceKind(
+  kind: DeviceKind,
+  existingKinds: Iterable<string>,
+  sameChipKinds: Iterable<string> = existingKinds
+): boolean {
+  if (conflictingDeviceKind(kind, sameChipKinds)) {
+    return false;
+  }
   if (!isSingletonDeviceKind(kind)) {
     return true;
   }

@@ -6,6 +6,7 @@ import { proto } from '@/components/SettingsContext/config';
 import en from '@/i18n/en/translation.json';
 import {
   canAddDeviceKind,
+  conflictingDeviceKind,
   createDeviceConfig,
   DEVICE_CATEGORIES,
   deviceCover,
@@ -17,6 +18,7 @@ import {
   getGroupedDevices,
   hasPinConfiguration,
   isInputDeviceKind,
+  isMainChipOnlyDeviceKind,
   isSingletonDeviceKind,
 } from './deviceRegistry';
 
@@ -109,6 +111,28 @@ describe('singleton devices', () => {
     // Non-singleton devices can always be added even if existing
     expect(canAddDeviceKind('ws2812', ['ws2812'])).toBe(true);
     expect(canAddDeviceKind('multiplexer', ['multiplexer'])).toBe(true);
+  });
+
+  it('keeps a USB host and the USB hub output off the same pico', () => {
+    expect(canAddDeviceKind('usbHubOutput', [])).toBe(true);
+    expect(canAddDeviceKind('usbHubOutput', ['usbHubOutput'])).toBe(false);
+    expect(canAddDeviceKind('usbHubOutput', ['usbHost'])).toBe(false);
+    expect(canAddDeviceKind('usbHost', ['usbHubOutput'])).toBe(false);
+    // A USB host on a secondary pico is fine, it's where the hub's PS4 auth comes from
+    expect(canAddDeviceKind('usbHubOutput', ['usbHost'], [])).toBe(true);
+    expect(conflictingDeviceKind('usbHubOutput', ['peripheral', 'usbHost'])).toBe('usbHost');
+    expect(isMainChipOnlyDeviceKind('usbHubOutput')).toBe(true);
+    expect(isMainChipOnlyDeviceKind('usbHost')).toBe(false);
+  });
+
+  it('uses the hub pull-up pin only when not sharing the native port', () => {
+    const hub = (changes: object) => ({
+      deviceid: 1,
+      usbHubOutput: { firstPin: 14, dmFirst: false, pullupPin: 16, ...changes },
+    });
+    expect(getDevicePins(hub({}))).toEqual([14, 15, 16]);
+    expect(getDevicePins(hub({ sharesNativePins: true }))).toEqual([14, 15]);
+    expect(getDevicePins(hub({ pullupPin: -1 }))).toEqual([14, 15]);
   });
 });
 

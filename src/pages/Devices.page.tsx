@@ -3108,6 +3108,88 @@ function USBHostDevice({ id }: { id: string }) {
     </DeviceCard>
   );
 }
+function USBHubOutputDevice({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const status = useConfigStore((state) => state.deviceStatus[id]);
+  const updateDevice = useConfigStore((state) => state.updateDevice);
+  const deleteDevice = useConfigStore((state) => state.deleteDevice);
+  // PIO-USB can be a host or the hub, so a USB host on this pico (not a secondary one) stops it
+  const hasLocalUsbHost = useConfigStore((state) =>
+    Object.values(state.deviceStatus).some((x) => x.type === 'usbHost' && !x.parentId)
+  );
+  const device = status.device;
+  if (!device.usbHubOutput) {
+    throw new Error('device null!');
+  }
+  const hub = device.usbHubOutput;
+  const update = (changes: Partial<proto.IUsbHubOutputDevice>) =>
+    updateDevice(
+      {
+        deviceid: parseInt(id, 10),
+        usbHubOutput: { ...hub, ...changes } as proto.IUsbHubOutputDevice,
+      },
+      id
+    );
+  return (
+    <DeviceCard
+      connected={status.connected}
+      title="devices.usbHubOutput"
+      image="covers/devices/usbHost.svg"
+      deleteDevice={() => deleteDevice(id)}
+    >
+      <Text size="sm" c="dimmed" mt="xs">
+        {t('usbHubOutput.description')}
+      </Text>
+      {hasLocalUsbHost && (
+        <Text size="sm" c="yellow" mt="xs">
+          {t('usbHubOutput.usb_host_conflict')}
+        </Text>
+      )}
+      <PinBox
+        label={hub.dmFirst ? 'usb.dm.label' : 'usb.dp.label'}
+        pin={hub.firstPin}
+        valid={usbHostValidPins}
+        dispatch={(pin) => update({ firstPin: pin })}
+      />
+      <PinBox
+        label={hub.dmFirst ? 'usb.dp.label' : 'usb.dm.label'}
+        pin={hub.firstPin + 1}
+        valid={AllPinsNamed}
+      />
+      <LabeledSegmentedControl
+        data={usbHostData}
+        value={hub.dmFirst.toString()}
+        dispatch={(val) => update({ dmFirst: val === 'true' })}
+        label="usb.selector.label"
+        description="usb.selector.description"
+      />
+      <Switch
+        mt="md"
+        label={t('usbHubOutput.sharesNativePins.label')}
+        description={t('usbHubOutput.sharesNativePins.description')}
+        checked={hub.sharesNativePins ?? false}
+        onChange={(e) => update({ sharesNativePins: e.target.checked })}
+      />
+      {!hub.sharesNativePins && (
+        <>
+          <PinBox
+            label="usbHubOutput.pullupPin.label"
+            pin={hub.pullupPin ?? -1}
+            valid={AllPinsNamed}
+            optional
+            dispatch={(pin) => update({ pullupPin: pin })}
+          />
+          <Text size="xs" c="dimmed">
+            {t('usbHubOutput.pullupPin.description')}
+          </Text>
+        </>
+      )}
+      <Text size="sm" c="dimmed" mt="md">
+        {t('usbHubOutput.ps4_auth')}
+      </Text>
+    </DeviceCard>
+  );
+}
 function WiiEmulationDevice({ id }: { id: string }) {
   const status = useConfigStore((state) => state.deviceStatus[id]);
   const updateDevice = useConfigStore((state) => state.updateDevice);
@@ -3921,6 +4003,7 @@ export const deviceEditors: Record<DeviceKind, React.FunctionComponent<{ id: str
   crkdDrum: CrkdDrumDevice,
   protarNeck: ProtarNeckDevice,
   usbHost: USBHostDevice,
+  usbHubOutput: USBHubOutputDevice,
   multiplexer: MultiplexerDevice,
   psx: PSXDevice,
   snes: SNESDevice,
@@ -3956,9 +4039,19 @@ export function DevicesPage() {
     () => new Set(Object.values(deviceStatus).map((x) => x.type)),
     [deviceStatus]
   );
+  // The ones on this pico, not on a secondary pico
+  const mainChipTypes = useMemo(
+    () =>
+      new Set(
+        Object.values(deviceStatus)
+          .filter((x) => !x.parentId)
+          .map((x) => x.type)
+      ),
+    [deviceStatus]
+  );
   const availableDeviceKinds = useMemo(
-    () => deviceKinds.filter((kind) => canAddDeviceKind(kind, existingTypes)),
-    [existingTypes]
+    () => deviceKinds.filter((kind) => canAddDeviceKind(kind, existingTypes, mainChipTypes)),
+    [existingTypes, mainChipTypes]
   );
   const [opened, { open, close }] = useDisclosure(false);
   const config = useConfigStore(
