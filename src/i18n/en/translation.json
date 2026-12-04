@@ -2048,6 +2048,12 @@
       "dmFirst": "D- First",
       "dpFirst": "D+ First",
       "description": "D+ and D- need to be next to each other, but you can choose if D+ is first or D- is first."
+    },
+    "secondPort": {
+      "label": "Second USB port",
+      "description": "Adds a second USB port on two more pins, so two devices can be plugged in without a hub. Both ports share the same PIO and take turns each frame, so they have the same bandwidth as one port with a hub.",
+      "dp": "Second Port D+ Pin",
+      "dm": "Second Port D- Pin"
     }
   },
   "peripheral": {

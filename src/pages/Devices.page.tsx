@@ -2992,6 +2992,9 @@ function USBHostDevice({ id }: { id: string }) {
     throw new Error('device null!');
   }
   const usbHost = device.usbHost;
+  // Unset is no second port. -1 is a second port whose pins haven't been picked yet
+  const secondPort = usbHost.secondFirstPin != null;
+  const secondPin = usbHost.secondFirstPin ?? -1;
   const usbDevices = Object.values(status.usbDevices);
   // A Bluetooth adapter on the host port does nothing until a Bluetooth device is configured
   const needsBluetoothDevice = usbDevices.some((x) => x.bluetoothAdapter) && !hasBluetoothDevice;
@@ -3093,6 +3096,60 @@ function USBHostDevice({ id }: { id: string }) {
         label="usb.selector.label"
         description="usb.selector.description"
       />
+      <Switch
+        mt="md"
+        label={t('usb.secondPort.label')}
+        description={t('usb.secondPort.description')}
+        checked={secondPort}
+        onChange={(e) =>
+          updateDevice(
+            {
+              deviceid: parseInt(id, 10),
+              usbHost: {
+                ...usbHost,
+                secondFirstPin: e.target.checked ? -1 : null,
+                secondDmFirst: e.target.checked ? false : null,
+              },
+            },
+            id
+          )
+        }
+      />
+      {secondPort && (
+        <>
+          <PinBox
+            label={usbHost.secondDmFirst ? 'usb.secondPort.dm' : 'usb.secondPort.dp'}
+            pin={secondPin}
+            valid={usbHostValidPins}
+            dispatch={(pin) =>
+              updateDevice(
+                { deviceid: parseInt(id, 10), usbHost: { ...usbHost, secondFirstPin: pin } },
+                id
+              )
+            }
+          />
+          <PinBox
+            label={usbHost.secondDmFirst ? 'usb.secondPort.dp' : 'usb.secondPort.dm'}
+            pin={secondPin < 0 ? -1 : secondPin + 1}
+            valid={AllPinsNamed}
+          />
+          <LabeledSegmentedControl
+            data={usbHostData}
+            value={(usbHost.secondDmFirst ?? false).toString()}
+            dispatch={(val) =>
+              updateDevice(
+                {
+                  deviceid: parseInt(id, 10),
+                  usbHost: { ...usbHost, secondDmFirst: val === 'true' },
+                },
+                id
+              )
+            }
+            label="usb.selector.label"
+            description="usb.selector.description"
+          />
+        </>
+      )}
       <Switch
         mt="md"
         label={t('usb.hostPower.label')}

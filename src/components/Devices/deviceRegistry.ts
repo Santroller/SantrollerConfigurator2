@@ -137,7 +137,12 @@ const deviceRegistry: DeviceDefinitions = {
       dmFirst: false,
       mappingMode: proto.MappingMode.PerInput,
     }),
-    pins: ({ firstPin }) => (firstPin >= 0 ? [firstPin, firstPin + 1] : []),
+    pins: ({ firstPin, secondFirstPin }) => [
+      ...(firstPin >= 0 ? [firstPin, firstPin + 1] : []),
+      ...(secondFirstPin != null && secondFirstPin >= 0
+        ? [secondFirstPin, secondFirstPin + 1]
+        : []),
+    ],
     formatStatus: (status) =>
       Object.values(status.usbDevices).length
         ? i18next.t('connected', 'Connected')

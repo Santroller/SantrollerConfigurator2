@@ -167,6 +167,16 @@ describe('device pins', () => {
     dmx.dmx!.pin = 12;
     expect(getDevicePins(dmx)).toEqual([12]);
   });
+
+  it("includes a USB host's second port only once its pins are picked", () => {
+    const usbHost = createDeviceConfig('usbHost', 0);
+    usbHost.usbHost!.firstPin = 10;
+    usbHost.usbHost!.secondFirstPin = -1;
+    expect(getDevicePins(usbHost)).toEqual([10, 11]);
+
+    usbHost.usbHost!.secondFirstPin = 14;
+    expect(getDevicePins(usbHost)).toEqual([10, 11, 14, 15]);
+  });
 });
 
 describe('device status labels', () => {
