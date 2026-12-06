@@ -3556,6 +3556,18 @@
       "clear": "Clear logs",
       "copy": "Copy logs",
       "copied": "Copied"
+    },
+    "auth": {
+      "title": "Last console auth",
+      "description": "Saved by the device after a console authenticates it, as there are no logs while it's plugged into a console. Plug into the console and try to play, then plug back in here and copy this into your report.",
+      "none": "Nothing saved yet.",
+      "copy": "Copy auth trace",
+      "ps4Signed": "Signed {{signed}} of {{challenges}} PS4 challenges.",
+      "ps4NoSource": "The console asked for PS4 auth with nothing plugged in to sign it.",
+      "ps4Failed": "The signer failed {{count}} requests, the first was report {{report}} {{ms}}ms into a challenge.",
+      "xboxAuthenticated": "The Xbox One console finished authenticating.",
+      "xboxNoSigner": "The Xbox One console sent {{count}} auth packets with no controller to sign them.",
+      "xboxPending": "The Xbox One console sent {{sent}} auth packets to the signer, which replied {{replies}} times, without finishing."
     }
   },
   "guides": {

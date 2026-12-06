@@ -240,7 +240,8 @@ function hexBytes(bytes: Uint8Array): string {
 // Bond keys only work with the radio they were made on, so they're left out of anything that can be
 // shared or flashed onto another device
 function withoutPairings(aux: proto.IAuxConfigBlock): proto.IAuxConfigBlock {
-  return { ...aux, bluetoothStates: [], tlvEntries: [] };
+  // The auth trace is about this device's last console session, not something to share either
+  return { ...aux, bluetoothStates: [], tlvEntries: [], authTrace: null };
 }
 
 function delay(ms: number) {
@@ -700,6 +701,8 @@ export interface ConfigState {
   tlvEntries: proto.IBluetoothTlvEntry[];
   // Guitar Hero Arcade cabinet side the device saved for itself, written back untouched
   ghArcadeSide: number | null;
+  // What a console did the last time it authenticated, as the firmware saved it
+  authTrace: proto.IAuthTrace | null;
   missingStaticFirmware: boolean;
   // Content version of the controller's radio firmware area (Xbox adapter, CYW43), 0 when it's missing or
   // predates versioning. Null from firmware without the radio area, which uf2Required already covers
@@ -1033,6 +1036,7 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
     bluetoothStates: aux.bluetoothStates ?? [],
     tlvEntries: aux.tlvEntries ?? [],
     ghArcadeSide: aux.ghArcadeSide ?? null,
+    authTrace: aux.authTrace ?? null,
     missingStaticFirmware: false,
     radioFirmwareVersion: null,
     bundledRadioFirmwareVersion: null,
@@ -1298,6 +1302,7 @@ const configStore = create<ConfigState & Actions>()(
           guiDevices: fresh.guiDevices,
           toolInfo: fresh.toolInfo,
           ghArcadeSide: fresh.ghArcadeSide,
+          authTrace: fresh.authTrace,
           config,
           savedConfig: data.slice(0, info.mainSize),
           // A profile added since the last save is gone now
@@ -3056,6 +3061,7 @@ const configStore = create<ConfigState & Actions>()(
         bluetoothStates: state.bluetoothStates,
         tlvEntries: state.tlvEntries,
         ghArcadeSide: state.ghArcadeSide,
+        authTrace: state.authTrace,
       };
       const bufferMain = proto.Config.encode(config).finish();
       const bufferAux = proto.AuxConfigBlock.encode(aux).finish();
@@ -3218,6 +3224,7 @@ const configStore = create<ConfigState & Actions>()(
           state.bluetoothStates = aux.bluetoothStates ?? [];
           state.tlvEntries = aux.tlvEntries ?? [];
           state.ghArcadeSide = aux.ghArcadeSide ?? null;
+          state.authTrace = aux.authTrace ?? null;
         });
       } catch (e) {
         console.error('Failed to refresh bluetooth pairings', e);

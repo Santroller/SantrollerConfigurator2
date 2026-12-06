@@ -15,6 +15,7 @@ import {
 import { useMounted } from '@mantine/hooks';
 import { Layout } from '@/components/Layout/Layout';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
+import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { midiNoteDisplayName } from '@/devices/midi';
 
@@ -140,6 +141,101 @@ function MidiRow({ data, sinceLast }: { data: number[]; sinceLast?: number }) {
   );
 }
 
+const hex = (value: number, digits: number) => value.toString(16).padStart(digits, '0');
+
+// The trace as text for a report: every field, so nothing is lost if the summary misreads it
+function authTraceText(trace: proto.IAuthTrace): string {
+  const mode = proto.ConsoleMode[trace.mode ?? 0] ?? `${trace.mode}`;
+  const source = ['none', 'usb', 'secondary'][trace.source ?? 0] ?? `${trace.source}`;
+  const lines = [
+    `mode=${mode} start=${trace.startMs}ms`,
+    `source=${source} ${hex(trace.sourceVid ?? 0, 4)}:${hex(trace.sourcePid ?? 0, 4)} changes=${trace.sourceChanges}`,
+    `ps4 challenges=${trace.challenges} pages=${trace.challengePages} noSource=${trace.noSource} waiting=${trace.waitingStatuses}`,
+    `ps4 status signing=${trace.statusSigning} ready=${trace.statusReady} other=${trace.statusOther}`,
+    `ps4 response pages=${trace.responsePages} last=0x${hex(trace.lastResponsePage ?? 0, 2)} signed=${trace.signedCount} in ${trace.signMs}ms`,
+    `ps4 failures=${trace.failures} first=0x${hex(trace.firstFailReport ?? 0, 3)} at ${trace.firstFailMs}ms`,
+    `xb1 toSigner=${trace.xboxToSigner} noSigner=${trace.xboxNoSigner} replies=${trace.xboxResponses} signerChanges=${trace.xboxSignerChanges} authenticated=${!!trace.consoleAuthenticated}`,
+  ];
+  return lines.join('\n');
+}
+
+function authTraceSummary(trace: proto.IAuthTrace, t: TFunction): string[] {
+  const summary: string[] = [];
+  if (trace.challenges) {
+    summary.push(
+      t('debug.auth.ps4Signed', { signed: trace.signedCount, challenges: trace.challenges })
+    );
+  }
+  if (trace.noSource) {
+    summary.push(t('debug.auth.ps4NoSource'));
+  }
+  if (trace.failures) {
+    summary.push(
+      t('debug.auth.ps4Failed', {
+        count: trace.failures,
+        report: `0x${hex((trace.firstFailReport ?? 0) & 0xff, 2)}`,
+        ms: trace.firstFailMs,
+      })
+    );
+  }
+  if (trace.consoleAuthenticated) {
+    summary.push(t('debug.auth.xboxAuthenticated'));
+  } else if (trace.xboxNoSigner && !trace.xboxToSigner) {
+    summary.push(t('debug.auth.xboxNoSigner', { count: trace.xboxNoSigner }));
+  } else if (trace.xboxToSigner) {
+    summary.push(
+      t('debug.auth.xboxPending', { sent: trace.xboxToSigner, replies: trace.xboxResponses })
+    );
+  }
+  return summary;
+}
+
+function AuthTraceSection() {
+  const authTrace = useConfigStore((state) => state.authTrace);
+  const { t } = useTranslation();
+  const text = authTrace ? authTraceText(authTrace) : '';
+  return (
+    <>
+      <Group gap="xs" mt="md">
+        <Title order={4}>{t('debug.auth.title')}</Title>
+        <CopyButton value={text}>
+          {({ copied, copy }) => (
+            <Tooltip label={copied ? t('debug.logs.copied') : t('debug.auth.copy')} withArrow>
+              <ActionIcon
+                color={copied ? 'teal' : undefined}
+                onClick={copy}
+                disabled={!text}
+                aria-label={t('debug.auth.copy')}
+              >
+                {copied ? (
+                  <IconCheck style={{ width: '70%', height: '70%' }} />
+                ) : (
+                  <IconCopy style={{ width: '70%', height: '70%' }} />
+                )}
+              </ActionIcon>
+            </Tooltip>
+          )}
+        </CopyButton>
+      </Group>
+      <Text size="sm" c="dimmed">
+        {t('debug.auth.description')}
+      </Text>
+      {authTrace ? (
+        <>
+          {authTraceSummary(authTrace, t).map((line) => (
+            <Text key={line} size="sm">
+              {line}
+            </Text>
+          ))}
+          <Code block>{text}</Code>
+        </>
+      ) : (
+        <Text size="sm">{t('debug.auth.none')}</Text>
+      )}
+    </>
+  );
+}
+
 export function DebugPage() {
   const midiData = useConfigStore((state) => state.midiData);
   const midiTimes = useConfigStore((state) => state.midiTimes);
@@ -182,6 +278,7 @@ export function DebugPage() {
             </Tooltip>
           </Group>
           <Code block>{consoleData}</Code>
+          <AuthTraceSection />
           <Group gap="xs" mt="md">
             <Title order={4}>{t('debug.midi.title')}</Title>
             <Tooltip label={t('debug.midi.clear')} withArrow>
