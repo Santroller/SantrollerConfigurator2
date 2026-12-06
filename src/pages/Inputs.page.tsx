@@ -3494,7 +3494,9 @@ function SantrollerInput({
           <SantrollerInput
             axis={!!axis}
             button={!!button}
-            digital
+            // An analog primary input makes the whole shifted input analog, so its trigger is set
+            // on the mapping. Only show its own if an older config set one.
+            digital={hasOwnTrigger(input.shifted.input)}
             mode={mode}
             legendMode={legendMode}
             type={type}
@@ -4391,6 +4393,13 @@ function SantrollerInput({
 }
 function isAnalog(input: proto.IInput) {
   return isAnalogInput(input);
+}
+function hasOwnTrigger(input: proto.IInput | null | undefined) {
+  return (
+    input?.digitalTrigger != null ||
+    input?.digitalTriggerValue != null ||
+    input?.digitalMaxTriggerValue != null
+  );
 }
 // Pro keys keys are read as buttons, the firmware only decodes them from button inputs
 function isProKeyOutput(output: proto.IOutput) {

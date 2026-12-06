@@ -7,6 +7,7 @@ import {
   CopyButton,
   Group,
   Loader,
+  Switch,
   Table,
   Text,
   Title,
@@ -200,6 +201,8 @@ function authTraceSummary(trace: proto.IAuthTrace, t: TFunction): string[] {
 
 function AuthTraceSection() {
   const authTrace = useConfigStore((state) => state.authTrace);
+  const saveAuthTrace = useConfigStore((state) => state.config.saveAuthTrace);
+  const updateConfig = useConfigStore((state) => state.updateConfig);
   const { t } = useTranslation();
   const text = authTrace ? authTraceText(authTrace) : '';
   return (
@@ -225,9 +228,13 @@ function AuthTraceSection() {
           )}
         </CopyButton>
       </Group>
-      <Text size="sm" c="dimmed">
-        {t('debug.auth.description')}
-      </Text>
+      <Switch
+        my="xs"
+        label={t('debug.auth.save.label')}
+        description={t('debug.auth.save.description')}
+        checked={!!saveAuthTrace}
+        onChange={(event) => updateConfig({ saveAuthTrace: event.currentTarget.checked })}
+      />
       {authTrace ? (
         <>
           {authTraceSummary(authTrace, t).map((line) => (

@@ -141,6 +141,16 @@ describe('isDrumInput', () => {
     expect(isDrumInput({ midi: { midiNote: { note: 38, channel: 10 }, deviceid: 0 } })).toBe(true);
     expect(isDrumInput({ midi: { midiNote: { note: 38, channel: 1 }, deviceid: 0 } })).toBe(false);
   });
+
+  it('reads a shifted input as its primary input', () => {
+    const pedal: proto.IInput = { gpio: { pin: 27, pinMode: proto.PinMode.Floating, analog: true } };
+    const cymbal: proto.IInput = { midi: { midiNote: { note: 49, channel: 10 }, deviceid: 0 } };
+    expect(isDrumInput({ shifted: { input: cymbal, shift: pedal } })).toBe(true);
+    expect(isAnalogInput({ shifted: { input: cymbal, shift: pedal } })).toBe(true);
+    const fret: proto.IInput = { gpio: { pin: 2, pinMode: proto.PinMode.PullUp, analog: false } };
+    expect(isDrumInput({ shifted: { input: fret, shift: pedal } })).toBe(false);
+    expect(isAnalogInput({ shifted: { input: fret, shift: pedal } })).toBe(false);
+  });
 });
 
 describe('mapped input trigger metadata', () => {

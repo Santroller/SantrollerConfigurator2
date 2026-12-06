@@ -342,7 +342,9 @@ const inputRegistry: Record<InputKind, InputDefinition> = {
       input.toggle?.deviceid === deviceid ||
       (!!input.toggle?.input && inputUsesDevice(input.toggle.input, deviceid)),
   },
+  // Reads as its primary input, so an analog cymbal keeps its hit strength and trigger settings
   shifted: {
+    isAnalog: (input) => !!input.shifted?.input && isAnalogInput(input.shifted.input),
     usesDevice: (input, deviceid) =>
       (!!input.shifted?.input && inputUsesDevice(input.shifted.input, deviceid)) ||
       (!!input.shifted?.shift && inputUsesDevice(input.shifted.shift, deviceid)),
@@ -1271,6 +1273,9 @@ export function isAnalogInput(input: proto.IInput) {
 export function isDrumInput(input: proto.IInput): boolean {
   if (input.crkdDrum || input.drumKit) {
     return true;
+  }
+  if (input.shifted?.input) {
+    return isDrumInput(input.shifted.input);
   }
   const midi = input.midi;
   return [midi?.midiNote, midi?.midiControlChange, midi?.midiPitchBend].some(

@@ -3559,7 +3559,10 @@
     },
     "auth": {
       "title": "Last console auth",
-      "description": "Saved by the device after a console authenticates it, as there are no logs while it's plugged into a console. Plug into the console and try to play, then plug back in here and copy this into your report.",
+      "save": {
+        "label": "Save console auth traces",
+        "description": "There are no logs while plugged into a console, so the device can save what the console did while authenticating instead. Turn this on, plug into the console and try to play, then plug back in here and copy this into your report. Off by default, as it writes to the device's flash."
+      },
       "none": "Nothing saved yet.",
       "copy": "Copy auth trace",
       "ps4Signed": "Signed {{signed}} of {{challenges}} PS4 challenges.",
