@@ -3564,6 +3564,7 @@
       "copy": "Copy auth trace",
       "ps4Signed": "Signed {{signed}} of {{challenges}} PS4 challenges.",
       "ps4NoSource": "The console asked for PS4 auth with nothing plugged in to sign it.",
+      "ps4OtherStatus": "The signer said it couldn't sign {{count}} times (status {{status}}). A wireless signer, like a CRKD instrument or a guitar dongle, answers like this while its instrument is off or not connected to it, so turn it on before plugging into the console.",
       "ps4Failed": "The signer failed {{count}} requests, the first was report {{report}} {{ms}}ms into a challenge.",
       "xboxAuthenticated": "The Xbox One console finished authenticating.",
       "xboxNoSigner": "The Xbox One console sent {{count}} auth packets with no controller to sign them.",

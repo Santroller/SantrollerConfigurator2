@@ -151,7 +151,7 @@ function authTraceText(trace: proto.IAuthTrace): string {
     `mode=${mode} start=${trace.startMs}ms`,
     `source=${source} ${hex(trace.sourceVid ?? 0, 4)}:${hex(trace.sourcePid ?? 0, 4)} changes=${trace.sourceChanges}`,
     `ps4 challenges=${trace.challenges} pages=${trace.challengePages} noSource=${trace.noSource} waiting=${trace.waitingStatuses}`,
-    `ps4 status signing=${trace.statusSigning} ready=${trace.statusReady} other=${trace.statusOther}`,
+    `ps4 status signing=${trace.statusSigning} ready=${trace.statusReady} other=${trace.statusOther} lastOther=0x${hex(trace.lastOtherStatus ?? 0, 2)} firstReady=${trace.readyMs ?? '?'}ms`,
     `ps4 response pages=${trace.responsePages} last=0x${hex(trace.lastResponsePage ?? 0, 2)} signed=${trace.signedCount} in ${trace.signMs}ms`,
     `ps4 failures=${trace.failures} first=0x${hex(trace.firstFailReport ?? 0, 3)} at ${trace.firstFailMs}ms`,
     `xb1 toSigner=${trace.xboxToSigner} noSigner=${trace.xboxNoSigner} replies=${trace.xboxResponses} signerChanges=${trace.xboxSignerChanges} authenticated=${!!trace.consoleAuthenticated}`,
@@ -175,6 +175,14 @@ function authTraceSummary(trace: proto.IAuthTrace, t: TFunction): string[] {
         count: trace.failures,
         report: `0x${hex((trace.firstFailReport ?? 0) & 0xff, 2)}`,
         ms: trace.firstFailMs,
+      })
+    );
+  }
+  if (trace.statusOther) {
+    summary.push(
+      t('debug.auth.ps4OtherStatus', {
+        count: trace.statusOther,
+        status: `0x${hex(trace.lastOtherStatus ?? 0, 2)}`,
       })
     );
   }
