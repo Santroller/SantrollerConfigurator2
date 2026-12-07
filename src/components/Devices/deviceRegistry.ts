@@ -281,6 +281,8 @@ const deviceRegistry: DeviceDefinitions = {
     category: 'inputs',
     create: () => ({ dataPin: -1 }),
     pins: ({ dataPin }) => (dataPin >= 0 ? [dataPin, dataPin + 1] : []),
+    // A quadrature encoder has no way to tell if anything is wired to it
+    formatStatus: () => '',
   },
   debug: {
     category: 'other',

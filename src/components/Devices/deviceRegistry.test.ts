@@ -236,6 +236,9 @@ describe('device status labels', () => {
         })
       )
     ).toBe('GP1, GP2, GP3, GP4');
+    expect(getDeviceStatusLabel(status({ encoder: { dataPin: 18 } }, false))).toBe(
+      'GP18, GP19'
+    );
   });
 });
 
