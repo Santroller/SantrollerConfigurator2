@@ -148,13 +148,15 @@ const hex = (value: number, digits: number) => value.toString(16).padStart(digit
 function authTraceText(trace: proto.IAuthTrace): string {
   const mode = proto.ConsoleMode[trace.mode ?? 0] ?? `${trace.mode}`;
   const source = ['none', 'usb', 'secondary'][trace.source ?? 0] ?? `${trace.source}`;
+  // PS5 mode fills the same fields as PS4, and sets authenticated when its final check passes
+  const ps = trace.mode === proto.ConsoleMode.ModePs5 ? 'ps5' : 'ps4';
   const lines = [
     `mode=${mode} start=${trace.startMs}ms`,
     `source=${source} ${hex(trace.sourceVid ?? 0, 4)}:${hex(trace.sourcePid ?? 0, 4)} changes=${trace.sourceChanges}`,
-    `ps4 challenges=${trace.challenges} pages=${trace.challengePages} noSource=${trace.noSource} waiting=${trace.waitingStatuses}`,
-    `ps4 status signing=${trace.statusSigning} ready=${trace.statusReady} other=${trace.statusOther} lastOther=0x${hex(trace.lastOtherStatus ?? 0, 2)} firstReady=${trace.readyMs ?? '?'}ms`,
-    `ps4 response pages=${trace.responsePages} last=0x${hex(trace.lastResponsePage ?? 0, 2)} signed=${trace.signedCount} in ${trace.signMs}ms`,
-    `ps4 failures=${trace.failures} first=0x${hex(trace.firstFailReport ?? 0, 3)} at ${trace.firstFailMs}ms`,
+    `${ps} challenges=${trace.challenges} pages=${trace.challengePages} noSource=${trace.noSource} waiting=${trace.waitingStatuses}`,
+    `${ps} status signing=${trace.statusSigning} ready=${trace.statusReady} other=${trace.statusOther} lastOther=0x${hex(trace.lastOtherStatus ?? 0, 2)} firstReady=${trace.readyMs ?? '?'}ms`,
+    `${ps} response pages=${trace.responsePages} last=0x${hex(trace.lastResponsePage ?? 0, 2)} signed=${trace.signedCount} in ${trace.signMs}ms`,
+    `${ps} failures=${trace.failures} first=0x${hex(trace.firstFailReport ?? 0, 3)} at ${trace.firstFailMs}ms`,
     `xb1 toSigner=${trace.xboxToSigner} noSigner=${trace.xboxNoSigner} replies=${trace.xboxResponses} signerChanges=${trace.xboxSignerChanges} authenticated=${!!trace.consoleAuthenticated}`,
   ];
   return lines.join('\n');
@@ -162,13 +164,19 @@ function authTraceText(trace: proto.IAuthTrace): string {
 
 function authTraceSummary(trace: proto.IAuthTrace, t: TFunction): string[] {
   const summary: string[] = [];
+  const ps5 = trace.mode === proto.ConsoleMode.ModePs5;
   if (trace.challenges) {
     summary.push(
-      t('debug.auth.ps4Signed', { signed: trace.signedCount, challenges: trace.challenges })
+      t(ps5 ? 'debug.auth.ps5Signed' : 'debug.auth.ps4Signed', {
+        signed: trace.signedCount,
+        challenges: trace.challenges,
+      })
     );
+  } else if (ps5 && !trace.noSource) {
+    summary.push(t('debug.auth.ps5NoChallenge'));
   }
   if (trace.noSource) {
-    summary.push(t('debug.auth.ps4NoSource'));
+    summary.push(t(ps5 ? 'debug.auth.ps5NoSource' : 'debug.auth.ps4NoSource'));
   }
   if (trace.failures) {
     summary.push(
@@ -181,13 +189,17 @@ function authTraceSummary(trace: proto.IAuthTrace, t: TFunction): string[] {
   }
   if (trace.statusOther) {
     summary.push(
-      t('debug.auth.ps4OtherStatus', {
+      t(ps5 ? 'debug.auth.ps5OtherStatus' : 'debug.auth.ps4OtherStatus', {
         count: trace.statusOther,
         status: `0x${hex(trace.lastOtherStatus ?? 0, 2)}`,
       })
     );
   }
-  if (trace.consoleAuthenticated) {
+  if (ps5) {
+    if (trace.consoleAuthenticated) {
+      summary.push(t('debug.auth.ps5Authenticated'));
+    }
+  } else if (trace.consoleAuthenticated) {
     summary.push(t('debug.auth.xboxAuthenticated'));
   } else if (trace.xboxNoSigner && !trace.xboxToSigner) {
     summary.push(t('debug.auth.xboxNoSigner', { count: trace.xboxNoSigner }));
