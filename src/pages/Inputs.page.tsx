@@ -7831,7 +7831,7 @@ function RuleShadowAlert({
     >
       <Text size="xs">
         {desc}{' '}
-        <Anchor component={Link} to="/profiles-explained" size="xs">
+        <Anchor component={Link} to="/guides/using-santroller?step=order" size="xs">
           {t('nav.profilesExplained')}
         </Anchor>
       </Text>
@@ -7857,7 +7857,7 @@ function GhostRuleAlert() {
     >
       <Text size="xs">
         {t('assignments.ghost.desc')}{' '}
-        <Anchor component={Link} to="/profiles-explained" size="xs">
+        <Anchor component={Link} to="/guides/using-santroller?step=order" size="xs">
           {t('nav.profilesExplained')}
         </Anchor>
       </Text>
@@ -12259,7 +12259,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                     </Group>
                     <Group gap="md" align="center">
                       <ExpandCollapseAll cards={ruleCards} />
-                      <Anchor component={Link} to="/setup?step=assignments" size="sm">
+                      <Anchor component={Link} to="/guides/using-santroller?step=assignments" size="sm">
                         {t('assignments.learnMore')}
                       </Anchor>
                     </Group>

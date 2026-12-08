@@ -20,8 +20,16 @@ export function GuidePage() {
     useGuideById(guideId) ?? getLocalizedGuide(DIRECT_PICO_GUITAR_GUIDE, t),
     { requireDevice: true }
   );
+  // The basics guides are opened from the docs menu, so lead back to the main page. The other
+  // unlisted guides are opened from the Profiles page.
+  const basics = guide.category === 'basics';
   const contextual = guide.id in CONTEXTUAL_GUIDE_REGISTRY;
-  const returnPath = contextual ? '/profiles' : '/guides';
+  const returnPath = basics ? '/' : contextual ? '/profiles' : '/guides';
+  const returnLabel = basics
+    ? 'guides.backHome'
+    : contextual
+      ? 'guides.backToProfiles'
+      : 'guides.backToCatalog';
 
   // Finishing starts the guide over next time and returns to its entry point
   const { activeStep, currentStep, setStep, stepProps } = useGuideSteps(guide, () => {
@@ -45,7 +53,7 @@ export function GuidePage() {
               leftSection={<IconArrowLeft size={14} />}
               px={0}
             >
-              {t(contextual ? 'guides.backToProfiles' : 'guides.backToCatalog')}
+              {t(returnLabel)}
             </Button>
 
             <Text size="xs" c="dimmed">
@@ -66,7 +74,8 @@ export function GuidePage() {
           </div>
         </Stack>
 
-        <OldFirmwareAlert guide mb="md" />
+        {/* The basics guides only explain the configurator, so need no controller */}
+        {!basics && <OldFirmwareAlert guide mb="md" />}
 
         {/* Step Chapters Navigation */}
         <GuideStepNav

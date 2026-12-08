@@ -12,7 +12,6 @@ import { InputsPage } from './pages/Inputs.page';
 import { LabelsPage } from './pages/Labels.page';
 import { MatrixScannerPage } from './pages/MatrixScanner.page';
 import { PeripheralsPage } from './pages/Peripherals.page';
-import { ProfilesExplainedPage } from './pages/ProfilesExplained.page';
 import { SetupPage } from './pages/Setup.page';
 import { SupportedHardwarePage } from './pages/SupportedHardware.page';
 
@@ -63,13 +62,14 @@ const router = createBrowserRouter([
     element: <FirmwareDifferencesPage />,
   },
   {
+    // How profiles work is now a step of the Using Santroller 2 guide
     path: '/profiles-explained',
-    element: <ProfilesExplainedPage />,
+    element: <Navigate to="/guides/using-santroller?step=order" replace />,
   },
   {
-    // How Assignments Work is now a step of the setup guide
+    // How Assignments Work is now a step of the Using Santroller 2 guide
     path: '/assignments',
-    element: <Navigate to="/setup?step=assignments" replace />,
+    element: <Navigate to="/guides/using-santroller?step=assignments" replace />,
   },
   {
     path: '/devices',

@@ -219,7 +219,7 @@
     "cancel": "Cancel"
   },
   "nav": {
-    "profilesExplained": "How profiles work",
+    "profilesExplained": "Which profile wins",
     "main": "Main",
     "setup": "Set up a new device",
     "devices": "Devices",
@@ -236,7 +236,8 @@
     "peripherals": "Peripherals",
     "peripheralAddress": "Peripheral ({{address}})",
     "documentation": "Documentation",
-    "gettingStarted": "Getting Started"
+    "gettingStarted": "Getting Started",
+    "usingSantroller": "Using Santroller 2"
   },
   "colorScheme": {
     "light": "Light",
@@ -1403,7 +1404,7 @@
         },
         "add": {
           "title": "Add device",
-          "body": "Adds a card for more hardware. The build you pick later adds the ones it needs for you, so you'll rarely need this."
+          "body": "Adds a card for more hardware. The setup and build guides add the ones they need for you, so you'll rarely need this."
         }
       },
       "shared": {
@@ -1447,7 +1448,7 @@
         },
         "docs": {
           "title": "Documentation",
-          "body": "This guide, the build guides, supported hardware and console compatibility. These work without a controller connected."
+          "body": "The setup guide, this guide, the build guides, supported hardware and console compatibility. These work without a controller connected."
         }
       },
       "keyIdea": {
@@ -1457,10 +1458,7 @@
     }
   },
   "profilesExplained": {
-    "title": "How profiles work",
-    "intro": "A <strong>profile</strong> is one complete setup for your controller: its buttons, LEDs and how it connects. Each profile has <strong>rules</strong> that say when to use it, like \"plugged in over USB\" or \"Green held at startup\".",
     "order": {
-      "title": "Order matters",
       "body": "Profiles are checked <strong>from the top of the sidebar down</strong>. Put the more specific profile first.",
       "example": {
         "festival": {
@@ -1488,8 +1486,7 @@
         "problem": "Two controllers show up at once",
         "fix": "Two profiles both match over USB. Give one a button or a connected controller in its rule so only one matches."
       }
-    },
-    "more": "Want the details? See <guideLink>How assignments work</guideLink> in the setup guide."
+    }
   },
   "assignmentsGuide": {
     "openProfiles": "Go to Profiles",
@@ -2638,7 +2635,6 @@
       "other": "Other"
     }
   },
-
   "assignmentType": {
     "wiiExt": "Wii Extension Host",
     "ps2Cnt": "PS1/2 Controller Host",
@@ -3604,6 +3600,7 @@
     "startGuide": "Open Guide",
     "backToCatalog": "Guides",
     "backToProfiles": "Profiles",
+    "backHome": "Home",
     "stepCount": "{{count}} Steps",
     "stepOf": "Step {{current}} of {{total}}",
     "markAsDone": "Mark as Done",
@@ -5948,6 +5945,39 @@
       "wiringTitle": "Wiring Steps",
       "tipsTitle": "If Nothing Registers"
     },
+    "using-santroller": {
+      "title": "Using Santroller 2",
+      "subtitle": "A tour of the configurator: devices, profiles and how they're picked",
+      "description": "Where everything lives, what the Devices page and a profile hold, how a profile's rules pick it, and what to do when the wrong one is used. No controller needed.",
+      "estimatedTime": "5 - 10 mins",
+      "steps": {
+        "layout": {
+          "title": "Find your way around",
+          "shortTitle": "Layout",
+          "description": "Where everything lives in the configurator."
+        },
+        "devices": {
+          "title": "What's attached to the board",
+          "shortTitle": "Devices",
+          "description": "The Devices page lists the hardware wired to the board, which every profile shares."
+        },
+        "profiles": {
+          "title": "Inside a profile",
+          "shortTitle": "Profiles",
+          "description": "A profile is what the controller acts as. Each one is a single page with four sections."
+        },
+        "assignments": {
+          "title": "How profiles are picked",
+          "shortTitle": "Assignments",
+          "description": "Each profile has rules that say when it's used. The setup and build guides make them for you, so this is what they mean."
+        },
+        "order": {
+          "title": "Which profile wins",
+          "shortTitle": "Order",
+          "description": "When more than one profile's rules match, the one highest in the sidebar is used."
+        }
+      }
+    },
     "setup": {
       "title": "Getting Started with Santroller",
       "subtitle": "Everything you need to set up a new controller",
@@ -5958,11 +5988,6 @@
           "title": "Before you start",
           "shortTitle": "Overview",
           "description": "How the firmware, devices, profiles and assignments fit together."
-        },
-        "layout": {
-          "title": "Find your way around",
-          "shortTitle": "Layout",
-          "description": "Where everything lives in the configurator."
         },
         "export": {
           "title": "Save your Santroller 1 settings",
@@ -6003,21 +6028,6 @@
           "title": "Set up a profile",
           "shortTitle": "Set up profile",
           "description": "Pick a controller type, then map your inputs and LEDs."
-        },
-        "devicesIntro": {
-          "title": "What's attached to the board",
-          "shortTitle": "Devices",
-          "description": "The Devices page lists the hardware wired to the board, which every profile shares."
-        },
-        "profilesIntro": {
-          "title": "Inside a profile",
-          "shortTitle": "Profiles",
-          "description": "A profile is what the controller acts as. Each one is a single page with four sections."
-        },
-        "assignments": {
-          "title": "How profiles are picked",
-          "shortTitle": "Assignments",
-          "description": "Each profile has rules that say when it's used. The guide sets them up for you, so this is just what they mean."
         },
         "yourProfiles": {
           "title": "Your profiles",
@@ -6121,6 +6131,11 @@
         "connected": "It was set up by a seller, so everything is already configured and mapped. There's nothing you need to do in this guide; the steps are here if you want to change something.",
         "connectedNamed": "It was set up by {{name}}, so everything is already configured and mapped. There's nothing you need to do in this guide; the steps are here if you want to change something.",
         "goToMain": "Go to the main page"
+      },
+      "tour": {
+        "title": "New to Santroller 2?",
+        "body": "The Using Santroller 2 guide shows where everything is, what devices and profiles are, and how a profile gets picked. It's a few minutes of reading, and works without a controller.",
+        "button": "Open Using Santroller 2"
       }
     },
     "finish": {

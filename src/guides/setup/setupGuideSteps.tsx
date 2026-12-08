@@ -173,11 +173,12 @@ export function Santroller1Note({ step }: { step: string }) {
   );
 }
 
-export function useStepText(id: string) {
+// A step's title and description, from the setup guide unless another guide is named
+export function useStepText(id: string, guideId = 'setup') {
   const { t } = useTranslation();
   return {
-    title: t(`guides.setup.steps.${id}.title`),
-    description: t(`guides.setup.steps.${id}.description`),
+    title: t(`guides.${guideId}.steps.${id}.title`),
+    description: t(`guides.${guideId}.steps.${id}.description`),
   };
 }
 
@@ -285,6 +286,27 @@ export function SetupOverviewStep(props: GuideStepProps) {
           </Card>
         ))}
       </SimpleGrid>
+      {/* The layout, devices, profiles and assignments are explained in a guide of their own */}
+      <Alert
+        variant="light"
+        color="violet"
+        title={t('guides.setup.tour.title')}
+        icon={<IconBook size={18} />}
+      >
+        <Stack gap="xs" align="flex-start">
+          <Text size="sm">{t('guides.setup.tour.body')}</Text>
+          <Button
+            component={Link}
+            to="/guides/using-santroller"
+            variant="light"
+            color="violet"
+            size="xs"
+            leftSection={<IconBook size={14} />}
+          >
+            {t('guides.setup.tour.button')}
+          </Button>
+        </Stack>
+      </Alert>
       {fromSantroller1 && (
         <Button
           component={Link}
@@ -609,7 +631,13 @@ export function SetupLayoutStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return <StepWorkbench {...props} {...useStepText('layout')} guideContent={guideContent} />;
+  return (
+    <StepWorkbench
+      {...props}
+      {...useStepText('layout', 'using-santroller')}
+      guideContent={guideContent}
+    />
+  );
 }
 
 const DEVICE_PARTS = ['status', 'pins', 'add'] as const;
@@ -727,7 +755,13 @@ export function SetupDevicesIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return <StepWorkbench {...props} {...useStepText('devicesIntro')} guideContent={guideContent} />;
+  return (
+    <StepWorkbench
+      {...props}
+      {...useStepText('devices', 'using-santroller')}
+      guideContent={guideContent}
+    />
+  );
 }
 
 // What's inside a profile, from top to bottom, ending on the assignments the next step explains
@@ -748,7 +782,13 @@ export function SetupProfilesIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return <StepWorkbench {...props} {...useStepText('profilesIntro')} guideContent={guideContent} />;
+  return (
+    <StepWorkbench
+      {...props}
+      {...useStepText('profiles', 'using-santroller')}
+      guideContent={guideContent}
+    />
+  );
 }
 
 export function SetupFlashStep(props: GuideStepProps) {

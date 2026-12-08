@@ -129,27 +129,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
     )
   );
 
-  // When connected, the setup guide is reached through the Getting Started docs entry
-  const isDocPage =
-    (connected && location.pathname === '/setup') ||
-    location.pathname.startsWith('/guides') ||
-    location.pathname === '/guide' ||
-    location.pathname === '/supported-hardware' ||
-    location.pathname === '/hardware' ||
-    location.pathname === '/compatibility' ||
-    location.pathname === '/emulation-modes' ||
-    location.pathname === '/differences' ||
-    location.pathname === '/firmware-differences' ||
-    location.pathname === '/profiles-explained';
-
-  const [docsOpened, setDocsOpened] = useState(isDocPage);
-
-  useEffect(() => {
-    if (isDocPage) {
-      setDocsOpened(true);
-    }
-  }, [isDocPage]);
-
   const [navbarWidth, setNavbarWidth] = useState<number>(() => {
     try {
       const saved = localStorage.getItem(NAVBAR_WIDTH_STORAGE_KEY);
@@ -788,14 +767,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 leftSection={<IconBuildingStore size={16} stroke={1.5} />}
               />
             )}
+            {/* Listed in the open under a heading rather than in a collapsed group, where they went
+                unseen */}
             {!simpleMode && (
-              <NavLink
-                href="#documentation"
-                label={t('nav.documentation', 'Documentation')}
-                leftSection={<IconBook size={16} stroke={1.5} />}
-                opened={docsOpened}
-                onChange={setDocsOpened}
-              >
+              <>
+                <Group gap={6} px="sm" pt="md" pb={4} c="dimmed">
+                  <IconBook size={14} stroke={1.5} />
+                  <Text size="xs" fw={700} tt="uppercase">
+                    {t('nav.documentation', 'Documentation')}
+                  </Text>
+                </Group>
                 {connected && (
                   <NavLink
                     component={RouterNavLink}
@@ -812,11 +793,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <NavLink
                   component={RouterNavLink}
                   to="/guides"
+                  // The router would mark every guide as this page, Using Santroller 2 included, and
+                  // Mantine highlights that too, so only the active check below decides
+                  end
                   onClick={() => {
                     pollInputs(false);
                     nav('/guides');
                   }}
-                  active={location.pathname.startsWith('/guide')}
+                  active={
+                    location.pathname.startsWith('/guide') &&
+                    location.pathname !== '/guides/using-santroller'
+                  }
                   label={t('guides.navTitle', 'Build Guides & Docs')}
                   leftSection={<IconGuitarPick size={16} stroke={1.5} />}
                 />
@@ -849,13 +836,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 />
                 <NavLink
                   component={RouterNavLink}
-                  to="/profiles-explained"
+                  to="/guides/using-santroller"
                   onClick={() => {
                     pollInputs(false);
-                    nav('/profiles-explained');
+                    nav('/guides/using-santroller');
                   }}
-                  active={location.pathname === '/profiles-explained'}
-                  label={t('nav.profilesExplained', 'How profiles work')}
+                  active={location.pathname === '/guides/using-santroller'}
+                  label={t('nav.usingSantroller', 'Using Santroller 2')}
                   leftSection={<IconStack2 size={16} stroke={1.5} />}
                 />
                 <NavLink
@@ -872,7 +859,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   label={t('nav.differences', 'Firmware Differences')}
                   leftSection={<IconGitCompare size={16} stroke={1.5} />}
                 />
-              </NavLink>
+              </>
             )}
           </Box>
           <Box

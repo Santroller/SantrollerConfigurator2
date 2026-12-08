@@ -3,6 +3,7 @@ import i18next, { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { PS2_ADAPTER_GUIDE } from './adapters/ps2AdapterGuide';
 import { WII_ADAPTER_GUITAR_GUIDE } from './adapters/wiiAdapterGuide';
+import { USING_SANTROLLER_GUIDE } from './basics/usingSantrollerGuide';
 import { BH_DRUM_GUIDE } from './bhdrums/bhDrumGuide';
 import { BT_RECEIVER_GUIDE } from './btreceiver/btReceiverGuide';
 import { CONSOLE_OUTPUT_GUIDE } from './consoleout/consoleOutputGuide';
@@ -43,7 +44,9 @@ export const GUIDE_REGISTRY: Record<string, GuideSource> = {
   [XBOX_AUTH_GUIDE.id]: XBOX_AUTH_GUIDE,
 };
 
+// Guides opened from elsewhere in the app rather than listed in the build guide catalog
 export const CONTEXTUAL_GUIDE_REGISTRY: Record<string, GuideSource> = {
+  [USING_SANTROLLER_GUIDE.id]: USING_SANTROLLER_GUIDE,
   [INPUT_BEHAVIOR_GUIDE.id]: INPUT_BEHAVIOR_GUIDE,
 };
 

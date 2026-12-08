@@ -239,8 +239,8 @@ function YourProfiles() {
   );
 }
 
-// What assignments are, as one sentence. Shown before the build, as the guide makes the rules itself
-// and they only need understanding, not setting up.
+// What assignments are, as one sentence. Part of the Using Santroller 2 guide: the setup and build
+// guides make the rules themselves, so they only need understanding, not setting up.
 export function AssignmentsBasicsStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const fromSantroller1 = useSetupPath((state) => state.path) === 'santroller1';
@@ -336,7 +336,13 @@ export function AssignmentsBasicsStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return <StepWorkbench {...props} {...useStepText('assignments')} guideContent={guideContent} />;
+  return (
+    <StepWorkbench
+      {...props}
+      {...useStepText('assignments', 'using-santroller')}
+      guideContent={guideContent}
+    />
+  );
 }
 
 // Once everything is set up: the rules the guide and any import made, live, the setups that could

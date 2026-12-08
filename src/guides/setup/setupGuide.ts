@@ -1,18 +1,15 @@
 import { TestStep } from '../finish/testStep';
 import { finishTextKey } from '../finish/text';
 import { GuideDefinition, GuideSource, GuideStep, GuideStepSource } from '../types';
-import { AssignmentsBasicsStep, YourProfilesStep } from './assignmentsSteps';
+import { YourProfilesStep } from './assignmentsSteps';
 import {
   SetupBuildStep,
   SetupConnectStep,
-  SetupDevicesIntroStep,
   SetupDevicesStep,
   SetupExportStep,
   SetupFlashStep,
   SetupImportStep,
-  SetupLayoutStep,
   SetupOverviewStep,
-  SetupProfilesIntroStep,
   SetupProfileStep,
   SetupSaveStep,
   SetupStandbyStep,
@@ -23,9 +20,6 @@ import { OTHER_BUILD, SetupBuild, SetupPath } from './setupPath';
 // The setup guide's steps, by id. Their text is under guides.setup.steps.<id>
 const STEPS: Record<string, GuideStepSource> = {
   overview: { id: 'overview', render: SetupOverviewStep },
-  layout: { id: 'layout', render: SetupLayoutStep },
-  devicesIntro: { id: 'devicesIntro', render: SetupDevicesIntroStep },
-  profilesIntro: { id: 'profilesIntro', render: SetupProfilesIntroStep },
   build: { id: 'build', render: SetupBuildStep },
   export: { id: 'export', render: SetupExportStep },
   flash: { id: 'flash', render: SetupFlashStep },
@@ -36,14 +30,13 @@ const STEPS: Record<string, GuideStepSource> = {
   profile: { id: 'profile', render: SetupProfileStep },
   // The same test step the build guides end with, for controllers set up without one
   test: { id: 'test', textKey: finishTextKey('test'), render: TestStep },
-  assignments: { id: 'assignments', render: AssignmentsBasicsStep },
   yourProfiles: { id: 'yourProfiles', render: YourProfilesStep },
   standby: { id: 'standby', render: SetupStandbyStep },
   save: { id: 'save', render: SetupSaveStep },
 };
 
-// The layout, devices, profiles and how profiles are picked are explained up front, as the guide
-// sets them all up itself.
+// The layout, devices, profiles and how profiles are picked are explained in the Using Santroller 2
+// guide, which the overview points to.
 // A controller coming from Santroller 1 is already wired, and its devices and profiles come from
 // the import rather than being set up by hand. A fresh one connects first, so a build guide can
 // test as it goes, and only wires up and adds devices by hand when it isn't one of the builds.
@@ -51,10 +44,6 @@ function pathSteps(path: SetupPath, build: SetupBuild | null): string[] {
   if (path === 'santroller1') {
     return [
       'overview',
-      'layout',
-      'devicesIntro',
-      'profilesIntro',
-      'assignments',
       'export',
       'flash',
       'connect',
@@ -68,10 +57,6 @@ function pathSteps(path: SetupPath, build: SetupBuild | null): string[] {
   const guided = build != null && build !== OTHER_BUILD;
   return [
     'overview',
-    'layout',
-    'devicesIntro',
-    'profilesIntro',
-    'assignments',
     'flash',
     'connect',
     'build',
