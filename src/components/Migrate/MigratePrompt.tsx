@@ -40,15 +40,15 @@ const SETUP_URL = '/setup?step=overview';
 
 // Offers to put Santroller 2 on Picos: ones waiting in their bootloader, and ones still running
 // Santroller 1, bringing their config over. Takes them to the setup guide after. The desktop app
-// finds them itself; the website (over WebUSB) has to be shown them first.
-export function MigratePrompt() {
+// finds them itself; the website (over WebUSB) has to be shown them first. The setup guide leaves
+// out the alert for picking one, and shows it on its flash step instead.
+export function MigratePrompt({ chooser = true }: { chooser?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const backend = useMigrate((state) => state.backend);
   const scan = useMigrate((state) => state.scan);
   const flow = useMigrate((state) => state.flow);
   const watch = useMigrate((state) => state.watch);
-  const request = useMigrate((state) => state.request);
   const chooseSantroller1 = useMigrate((state) => state.chooseSantroller1);
   const installBootsel = useMigrate((state) => state.installBootsel);
   const connected = useConfigStore((state) => state.connected);
@@ -63,26 +63,11 @@ export function MigratePrompt() {
   }
   const busy = flow.step !== 'idle';
   const toSetup = () => navigate(SETUP_URL);
-  const found = !!scan && scan.bootsel.length + scan.santroller1.length > 0;
 
   return (
     <>
       <MigrateModal />
-      {/* Where WebUSB is used for Santroller 2 too, the connect button's chooser covers this */}
-      {!backend.seesEverything && !found && !WebUsbConfigDevice.isSupported() && (
-        <Alert
-          variant="light"
-          color="blue"
-          mb="md"
-          title={t('migrate.web.title')}
-          icon={<IconUsb />}
-        >
-          <Text size="sm">{t('migrate.web.body')}</Text>
-          <Button size="xs" mt="sm" disabled={busy} onClick={() => void request()}>
-            {t('migrate.web.choose')}
-          </Button>
-        </Alert>
-      )}
+      {chooser && <MigrateChooser />}
       {scan?.bootsel.map((pico, i) => (
         <Alert
           key={`bootsel-${i}`}
@@ -112,6 +97,50 @@ export function MigratePrompt() {
         />
       ))}
     </>
+  );
+}
+
+// Asks for a Pico to install Santroller 2 on, where it can't be found without being shown. Where
+// WebUSB is used for Santroller 2 too, the connect button's chooser covers this. Needs a
+// MigratePrompt on the page, which watches for the Picos. As an alternative, it follows the setup
+// guide's UF2 downloads, as another way to do the same.
+export function MigrateChooser({ alternative = false }: { alternative?: boolean }) {
+  const { t } = useTranslation();
+  const backend = useMigrate((state) => state.backend);
+  const scan = useMigrate((state) => state.scan);
+  const busy = useMigrate((state) => state.flow.step !== 'idle');
+  const request = useMigrate((state) => state.request);
+  const connected = useConfigStore((state) => state.connected);
+  const found = !!scan && scan.bootsel.length + scan.santroller1.length > 0;
+
+  if (
+    !backend ||
+    connected ||
+    backend.seesEverything ||
+    found ||
+    WebUsbConfigDevice.isSupported()
+  ) {
+    return null;
+  }
+  return (
+    <Alert
+      variant="light"
+      color="blue"
+      mb={alternative ? 0 : 'md'}
+      title={t(alternative ? 'migrate.web.alternativeTitle' : 'migrate.web.title')}
+      icon={<IconUsb />}
+    >
+      <Text size="sm">{t(alternative ? 'migrate.web.alternativeBody' : 'migrate.web.body')}</Text>
+      {/* Windows gives a Pico 1's bootloader no driver the browser can use, so it needs the UF2 */}
+      {!backend.canFlash('rp2040') && (
+        <Text size="sm" mt="xs">
+          {t(alternative ? 'migrate.web.noPico1Here' : 'migrate.web.noPico1')}
+        </Text>
+      )}
+      <Button size="xs" mt="sm" disabled={busy} onClick={() => void request()}>
+        {t('migrate.web.choose')}
+      </Button>
+    </Alert>
   );
 }
 

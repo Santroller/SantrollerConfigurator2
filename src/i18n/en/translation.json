@@ -3156,7 +3156,11 @@
     "web": {
       "title": "Install Santroller 2 on a Pico",
       "body": "Plug in a Pico while holding its BOOTSEL button, or a controller running Santroller 1, and choose it to install Santroller 2 on it.",
-      "choose": "Choose a Pico"
+      "choose": "Choose a Pico",
+      "noPico1": "On Windows this only works with a Pico 2 (RP2350). A Pico 1 (RP2040) has to be set up by copying the UF2 onto it.",
+      "alternativeTitle": "Or install it from here",
+      "alternativeBody": "Instead of copying the UF2 yourself, plug in the Pico while holding BOOTSEL, or a controller running Santroller 1, and choose it to have Santroller 2 installed for you.",
+      "noPico1Here": "On Windows this only works with a Pico 2 (RP2350). For a Pico 1 (RP2040), use the UF2 download above."
     },
     "santroller1": {
       "title": "Santroller 1 controller found",

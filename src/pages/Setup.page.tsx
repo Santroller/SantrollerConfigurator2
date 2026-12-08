@@ -91,7 +91,8 @@ export function SetupPage() {
           </Group>
         </Stack>
 
-        <MigratePrompt />
+        {/* The flash step has the alert for picking a Pico */}
+        <MigratePrompt chooser={false} />
 
         {fromSeller && (
           <Alert

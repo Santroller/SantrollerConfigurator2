@@ -57,6 +57,7 @@ import {
 import { getProfileSlotLabel, getRuleSummaryParts } from '@/components/Inputs/inputRegistry';
 import { LEGACY_CONFIG_ACCEPT } from '@/components/Legacy/importLegacyConfig';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
+import { MigrateChooser } from '@/components/Migrate/MigratePrompt';
 import { proto } from '@/components/SettingsContext/config';
 import { truncateProfileName } from '@/components/SettingsContext/profileName';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
@@ -837,6 +838,8 @@ export function SetupFlashStep(props: GuideStepProps) {
           {t('connect.downloadPico2')}
         </Button>
       </Group>
+      {/* Another way to the same, after the downloads the text above explains */}
+      <MigrateChooser alternative />
     </Stack>
   );
 
