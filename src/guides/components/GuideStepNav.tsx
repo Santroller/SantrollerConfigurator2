@@ -22,12 +22,14 @@ function StepButton({
   label,
   isActive,
   isPassed,
+  disabled,
   onClick,
 }: {
   number: React.ReactNode;
   label: React.ReactNode;
   isActive: boolean;
   isPassed: boolean;
+  disabled: boolean;
   onClick: () => void;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -42,6 +44,7 @@ function StepButton({
     <UnstyledButton
       ref={ref}
       onClick={onClick}
+      disabled={disabled}
       style={(theme) => ({
         display: 'inline-flex',
         alignItems: 'center',
@@ -50,7 +53,7 @@ function StepButton({
         borderRadius: theme.radius.sm,
         fontSize: theme.fontSizes.xs,
         fontWeight: isActive ? 600 : 500,
-        cursor: 'pointer',
+        cursor: disabled ? 'default' : 'pointer',
         transition: 'all 0.15s ease',
         backgroundColor: isActive
           ? 'var(--mantine-color-blue-filled)'
@@ -65,7 +68,7 @@ function StepButton({
         border: isActive
           ? '1px solid transparent'
           : '1px solid var(--mantine-color-default-border)',
-        '&:hover': {
+        '&:hover:not(:disabled)': {
           backgroundColor: isActive
             ? 'var(--mantine-color-blue-filled-hover)'
             : 'var(--mantine-color-default-hover)',
@@ -117,6 +120,8 @@ export function topLevelPosition(steps: GuideStep[], activeStep: number) {
   return { current, total: starts.length };
 }
 
+// Steps ahead can't be clicked, only gone back to: Next is what runs a step's setup (like adding the
+// Wii adapter's driver), so jumping past it would leave later steps without it
 export function GuideStepNav({ guideId, steps, activeStep, onStepClick }: GuideStepNavProps) {
   const { t } = useTranslation();
   const label = (step: GuideStep) =>
@@ -148,6 +153,7 @@ export function GuideStepNav({ guideId, steps, activeStep, onStepClick }: GuideS
                 label={label(steps[item])}
                 isActive={item === activeStep}
                 isPassed={item < activeStep}
+                disabled={item > activeStep}
                 onClick={() => onStepClick(item)}
               />
             );
@@ -162,6 +168,7 @@ export function GuideStepNav({ guideId, steps, activeStep, onStepClick }: GuideS
               label={`${item.label} ${done}/${item.indices.length}`}
               isActive={item === activeGroup}
               isPassed={last < activeStep}
+              disabled={first > activeStep}
               // Picks up where the nested guide was left, or starts it
               onClick={() => onStepClick(item === activeGroup ? activeStep : first)}
             />
@@ -184,6 +191,7 @@ export function GuideStepNav({ guideId, steps, activeStep, onStepClick }: GuideS
                   label={label(steps[idx])}
                   isActive={idx === activeStep}
                   isPassed={idx < activeStep}
+                  disabled={idx > activeStep}
                   onClick={() => onStepClick(idx)}
                 />
               ))}

@@ -3883,21 +3883,67 @@ async function onBluetoothDisconnect(device: BluetoothConfigDevice) {
   }
 }
 
-const disconnect = (e: any) => {
+// A reload the controller started itself, like a profile loading when a Wii guitar is plugged in, can
+// re-enumerate it while nobody is clicking anything. Not every WebHID says when it comes back (the
+// Firefox polyfill can miss the connect), so while waiting for it look for it ourselves as well
+const HID_RECONNECT_POLL_MS = 500;
+let hidReconnectTimer: ReturnType<typeof setTimeout> | undefined;
+// The event and the poll can both find it, and only one of them gets to open it
+let hidReconnecting = false;
+
+async function tryHidReconnect(device: HIDDevice) {
+  const state = useConfigStore.getState();
+  if (
+    hidReconnecting ||
+    !state.waitingForReload ||
+    state.hidDevice ||
+    device.collections[0]?.usagePage !== 0xff00
+  ) {
+    return false;
+  }
+  hidReconnecting = true;
+  try {
+    await useConfigStore.getState().reconnect(device);
+    return true;
+  } catch (err) {
+    // not ready yet, try again on the next poll
+    console.log('WebHID reconnect failed', err);
+    return false;
+  } finally {
+    hidReconnecting = false;
+  }
+}
+
+function pollHidReconnect() {
+  if (hidReconnectTimer) {
+    clearTimeout(hidReconnectTimer);
+  }
+  hidReconnectTimer = setTimeout(async () => {
+    hidReconnectTimer = undefined;
+    const state = useConfigStore.getState();
+    // back, or the reload gave up on it
+    if (!state.waitingForReload || state.hidDevice || !navigator.hid) {
+      return;
+    }
+    for (const device of await navigator.hid.getDevices()) {
+      if (!device.opened && (await tryHidReconnect(device))) {
+        return;
+      }
+    }
+    pollHidReconnect();
+  }, HID_RECONNECT_POLL_MS);
+}
+
+const disconnect = async (e: any) => {
   if (useConfigStore.getState().hidDevice === e.device) {
-    useConfigStore.getState().disconnect();
+    await useConfigStore.getState().disconnect();
+    if (useConfigStore.getState().waitingForReload) {
+      pollHidReconnect();
+    }
   }
 };
 const connect = (e: any) => {
-  if (!useConfigStore.getState().waitingForReload) {
-    return;
-  }
-  if (e.device.collections[0].usagePage !== 0xff00) {
-    return;
-  }
-  if (!useConfigStore.getState().hidDevice) {
-    useConfigStore.getState().reconnect(e.device);
-  }
+  void tryHidReconnect(e.device);
 };
 if (navigator.hid) {
   navigator.hid.addEventListener('disconnect', disconnect);
@@ -3995,6 +4041,9 @@ if (import.meta.hot) {
     navigator.usb?.removeEventListener('connect', usbConnect);
     if (webUsbReconnectTimer) {
       clearTimeout(webUsbReconnectTimer);
+    }
+    if (hidReconnectTimer) {
+      clearTimeout(hidReconnectTimer);
     }
   });
 }
