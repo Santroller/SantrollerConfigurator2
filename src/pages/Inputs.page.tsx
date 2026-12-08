@@ -175,6 +175,7 @@ import {
   deviceLedCount,
   hasSeveralLeds,
   supportedLedEffects,
+  xbox360RfLedName,
   withSupportedOptions,
 } from '@/components/Inputs/ledEffects';
 import { ledOverlaps, pwmChannelShares } from '@/components/Inputs/ledOverlap';
@@ -5854,6 +5855,8 @@ function SantrollerLed({
     deviceId = led.device.stp16.deviceId;
   } else if (led.device.gpioGroup) {
     deviceId = led.device.gpioGroup.deviceId;
+  } else if (led.device.xbox360Rf) {
+    deviceId = led.device.xbox360Rf.deviceId;
   } else if (led.device.vtechExpander) {
     deviceId = led.device.vtechExpander.deviceId;
   } else if (led.device.mpr121) {
@@ -5938,10 +5941,19 @@ function SantrollerLed({
     }
     return '';
   };
-  // A GPIO group's LEDs go by their pins, as that's what they're wired to
+  // A GPIO group's LEDs go by their pins, as that's what they're wired to, and an RF module's by
+  // colour and quadrant
   const groupPins = device?.device.gpioLedGroup?.pins;
-  const ledPinName = (n: number) =>
-    groupPins && groupPins[n] != null && groupPins[n] >= 0 ? `GP${groupPins[n]}` : `${n}`;
+  const ledPinName = (n: number) => {
+    if (device?.device.xbox360Rf) {
+      return xbox360RfLedName(
+        n,
+        t,
+        device.device.xbox360Rf.type === proto.Xbox360RfModuleType.Xbox360RfSlim
+      );
+    }
+    return groupPins && groupPins[n] != null && groupPins[n] >= 0 ? `GP${groupPins[n]}` : `${n}`;
+  };
   let deviceValue = <></>;
   if (led.device.gpio) {
     deviceValue = (
@@ -6354,6 +6366,17 @@ function SantrollerLed({
                               },
                             });
                             break;
+                          case 'xbox360Rf':
+                            dispatch({
+                              ...led,
+                              device: {
+                                xbox360Rf: {
+                                  activeLed: [],
+                                  deviceId: parseInt(val, 10),
+                                },
+                              },
+                            });
+                            break;
                           case 'gpioLedGroup':
                             dispatch({
                               ...led,
@@ -6555,28 +6578,37 @@ function SantrollerLed({
                     }
                   />
                 )}
-                {(led.device.stp16 || led.device.gpioGroup) && (
+                {(led.device.stp16 || led.device.gpioGroup || led.device.xbox360Rf) && (
                   <MultiSelect
                     label={t('leds.label')}
-                    value={(led.device.stp16 ?? led.device.gpioGroup)!.activeLed?.map((x) =>
-                      x.toString()
-                    )}
-                    data={Array.from({ length: deviceLedCount(device?.device) }, (_, x) => ({
-                      value: x.toString(),
-                      label:
-                        (led.device.gpioGroup ? `${x} (${ledPinName(x)})` : x.toString()) +
-                        getLedLabel(x),
-                    }))}
+                    description={led.device.xbox360Rf ? t('xbox360Rf.led.description') : undefined}
+                    value={(
+                      led.device.stp16 ??
+                      led.device.gpioGroup ??
+                      led.device.xbox360Rf
+                    )!.activeLed?.map((x) => x.toString())}
+                    data={Array.from({ length: deviceLedCount(device?.device) }, (_, x) => {
+                      let name = x.toString();
+                      if (led.device.gpioGroup) {
+                        name = `${x} (${ledPinName(x)})`;
+                      } else if (led.device.xbox360Rf) {
+                        name = ledPinName(x);
+                      }
+                      return { value: x.toString(), label: name + getLedLabel(x) };
+                    })}
                     clearable
-                    maxValues={led.device.gpioGroup ? 32 : 255}
+                    maxValues={led.device.gpioGroup ? 32 : led.device.xbox360Rf ? 8 : 255}
                     onChange={(val) => {
                       const activeLed = val.map((x) => parseInt(x, 10));
-                      dispatch({
-                        ...led,
-                        device: led.device.stp16
-                          ? { stp16: { ...led.device.stp16, activeLed } }
-                          : { gpioGroup: { ...led.device.gpioGroup!, activeLed } },
-                      });
+                      let changed: proto.ILedDevice;
+                      if (led.device.stp16) {
+                        changed = { stp16: { ...led.device.stp16, activeLed } };
+                      } else if (led.device.xbox360Rf) {
+                        changed = { xbox360Rf: { ...led.device.xbox360Rf, activeLed } };
+                      } else {
+                        changed = { gpioGroup: { ...led.device.gpioGroup!, activeLed } };
+                      }
+                      dispatch({ ...led, device: changed });
                     }}
                     searchable
                   />

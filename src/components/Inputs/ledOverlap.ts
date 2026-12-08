@@ -16,6 +16,9 @@ function physicalLeds(device: proto.ILedDevice, devices: proto.IDevice[]): strin
   if (device.stp16) {
     return (device.stp16.activeLed ?? []).map((i) => `${device.stp16!.deviceId}:${i}`);
   }
+  if (device.xbox360Rf) {
+    return (device.xbox360Rf.activeLed ?? []).map((i) => `${device.xbox360Rf!.deviceId}:${i}`);
+  }
   if (device.vtechExpander) {
     const leds: string[] = [];
     for (let bit = 0; bit < 8; bit++) {

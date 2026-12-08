@@ -508,6 +508,7 @@ const ledDeviceKinds = new Set<DeviceKind>([
   'gpioLedGroup',
   'dmx',
   'display',
+  'xbox360Rf',
 ]);
 const defaultMappingDeviceKinds = new Set<DeviceKind>([
   'crkdDrum',

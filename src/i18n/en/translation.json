@@ -2020,7 +2020,7 @@
     }
   },
   "xbox360Rf": {
-    "description": "Sets up an Xbox 360 RF module (the console's wireless receiver board) and lets you sync controllers to it. Wire its USB lines to a USB Host device to receive the controller inputs.",
+    "description": "Sets up an Xbox 360 RF module (the console's wireless receiver board) and lets you sync controllers to it. Wire its USB lines to a USB Host device to receive the controller inputs. LED mappings can light its ring of light.",
     "type": {
       "label": "Module Type",
       "description": "The original (fat) console module, or the 360 Slim module",
@@ -2030,7 +2030,17 @@
     "data_pin": "Data Pin",
     "clock_pin": "Clock Pin",
     "sync_pin": "Sync Button Pin (optional)",
-    "sync": "Sync Controller"
+    "sync": "Sync Controller",
+    "led": {
+      "green": "Green {{quadrant}}",
+      "red": "Red {{quadrant}}",
+      "top_left": "top left",
+      "top_right": "top right",
+      "bottom_left": "bottom left",
+      "bottom_right": "bottom right",
+      "power_red": "Power LED red",
+      "description": "Quadrants of the module's ring of light. Pick a quadrant's green and red together to light it amber. Slim modules only have green quadrants, but can light their power LED red."
+    }
   },
   "usb": {
     "hostPower": {

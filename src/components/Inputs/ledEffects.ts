@@ -1,4 +1,19 @@
+import { TFunction } from 'i18next';
 import { proto } from '@/components/SettingsContext/config';
+
+// The quadrants of an Xbox 360 RF module's ring, in the order the firmware numbers its LEDs
+const RF_QUADRANTS = ['top_left', 'top_right', 'bottom_left', 'bottom_right'];
+
+// An Xbox 360 RF module's LED by number: 0 - 3 are green and 4 - 7 red, each in RF_QUADRANTS order. A slim
+// module has no red quadrants, its 4 is the power LED lit red.
+export function xbox360RfLedName(led: number, t: TFunction, slim: boolean): string {
+  if (slim && led >= 4) {
+    return t('xbox360Rf.led.power_red');
+  }
+  return t(led < 4 ? 'xbox360Rf.led.green' : 'xbox360Rf.led.red', {
+    quadrant: t(`xbox360Rf.led.${RF_QUADRANTS[led % 4]}`),
+  });
+}
 
 // The GPIO LED group an LED is from, undefined for other LEDs or when the group is missing. devices is
 // the config's devices.
@@ -21,6 +36,12 @@ export function deviceLedCount(device: proto.IDevice | undefined): number {
     device?.apa102?.count ||
     device?.stp16cpc?.count ||
     device?.gpioLedGroup?.pins?.length ||
+    // The slim module only has the green quadrants, and its power LED can be lit red
+    (device?.xbox360Rf
+      ? device.xbox360Rf.type === proto.Xbox360RfModuleType.Xbox360RfSlim
+        ? 5
+        : 8
+      : 0) ||
     0
   );
 }
@@ -46,6 +67,7 @@ export function supportedLedEffects(
     device.gpio ||
     device.gpioGroup ||
     device.stp16 ||
+    device.xbox360Rf ||
     device.vtechExpander ||
     device.mpr121 ||
     device.display
@@ -57,7 +79,13 @@ export function supportedLedEffects(
 
 // Devices with more than one LED, which a player LED mapping can show the whole player number on
 export function hasSeveralLeds(device: proto.ILedDevice): boolean {
-  return !!(device.rgb || device.stp16 || device.vtechExpander || device.gpioGroup);
+  return !!(
+    device.rgb ||
+    device.stp16 ||
+    device.xbox360Rf ||
+    device.vtechExpander ||
+    device.gpioGroup
+  );
 }
 
 // Drops what the LED's device can't show, eg an effect or player LED style after switching an RGB LED

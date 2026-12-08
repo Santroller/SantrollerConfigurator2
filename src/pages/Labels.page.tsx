@@ -35,7 +35,7 @@ import { matrixHasPin } from '@/components/Devices/matrixPins';
 import { PinBox } from '@/components/Devices/Pins';
 import { isLed } from '@/components/Devices/pinUtils';
 import { HidKeyPicker } from '@/components/Inputs/HidKeyPicker';
-import { deviceLedCount } from '@/components/Inputs/ledEffects';
+import { deviceLedCount, xbox360RfLedName } from '@/components/Inputs/ledEffects';
 import { getLabelKind, LabelKind } from '@/components/Labels/labelRegistry';
 import {
   selectableCardStyle,
@@ -307,10 +307,15 @@ function LedLabel({ id, label, deleteLabel, selected, onSelect }: LabelEditorPro
             value={label.ledLabel!.activeLed?.map((x) => x.toString())}
             data={Array.from({ length: deviceLedCount(device?.device) }, (_, x) => {
               const pin = device?.device.gpioLedGroup?.pins?.[x];
-              return {
-                value: x.toString(),
-                label: pin != null && pin >= 0 ? `${x} (GP${pin})` : `${x}`,
-              };
+              let name = pin != null && pin >= 0 ? `${x} (GP${pin})` : `${x}`;
+              if (device?.device.xbox360Rf) {
+                name = xbox360RfLedName(
+                  x,
+                  t,
+                  device.device.xbox360Rf.type === proto.Xbox360RfModuleType.Xbox360RfSlim
+                );
+              }
+              return { value: x.toString(), label: name };
             })}
             clearable
             maxValues={255}
