@@ -7,7 +7,6 @@ import {
   IconBuildingStore,
   IconCheck,
   IconChevronDown,
-  IconChevronRight,
   IconChevronUp,
   IconCopy,
   IconCpu,
@@ -535,7 +534,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   nav('/setup');
                 }}
                 label={t('nav.setup', 'Setup a new device')}
-                leftSection={<IconChevronRight size={16} stroke={1.5} />}
+                leftSection={<IconRocket size={16} stroke={1.5} />}
               />
             )}
             {connected && (
