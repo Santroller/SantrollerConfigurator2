@@ -47,9 +47,15 @@ function same(a: unknown, b: unknown) {
   return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 }
 
+// The input that is calibrated: a shifted input is its primary input in whichever layer, so it shares the
+// calibration of everything else on that input
+function calibratedInput(input: proto.IInput | null | undefined): proto.IInput | null | undefined {
+  return input?.shifted ? calibratedInput(input.shifted.input) : input;
+}
+
 // What identifies an input, leaving out its trigger (which is calibration)
 function inputIdentity(input: proto.IInput | null | undefined): string {
-  const rest: Record<string, unknown> = { ...(input ?? {}) };
+  const rest: Record<string, unknown> = { ...(calibratedInput(input) ?? {}) };
   TRIGGER_FIELDS.forEach((field) => delete rest[field]);
   return JSON.stringify(canonical(rest));
 }
@@ -89,8 +95,9 @@ function hitPoint(mapping: proto.IMapping): number | null | undefined {
 // (USB, bluetooth, Wii...) don't name the device, so any device of that kind syncing counts.
 export function syncsCalibration(
   devices: proto.IDevice[] | null | undefined,
-  input: proto.IInput | null | undefined
+  shiftedOrInput: proto.IInput | null | undefined
 ): boolean {
+  const input = calibratedInput(shiftedOrInput);
   if (!input || !devices) {
     return false;
   }

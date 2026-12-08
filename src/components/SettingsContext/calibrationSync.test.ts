@@ -192,3 +192,46 @@ describe('LEDs lit by a synced input', () => {
     expect(syncEditedCalibrations(devices(false), before[0], after, 0)).toBe(after);
   });
 });
+
+describe('shifted inputs', () => {
+  // A cymbal on channel 0 swapped to another mapping by a pedal on channel 1
+  const shifted = (mapping: proto.IMapping, invertShift: boolean): proto.IMapping => ({
+    ...mapping,
+    input: {
+      shifted: { input: mapping.input, shift: channel(1), invertShift },
+      digitalTrigger: mapping.input?.digitalTrigger,
+      digitalTriggerValue: mapping.input?.digitalTriggerValue,
+    },
+  });
+
+  it('sync with their primary input', () => {
+    expect(syncsCalibration(devices(true), shifted(whammy(0, 0), false).input)).toBe(true);
+    expect(syncsCalibration(devices(false), shifted(whammy(0, 0), false).input)).toBe(false);
+  });
+
+  it('share calibration with both layers and the plain input', () => {
+    const before: proto.IProfile = {
+      opts,
+      mappings: [shifted(whammyButton(10000), true), shifted(whammyButton(10000), false)],
+    };
+    const plain = { opts, mappings: [whammy(0, 100)] };
+    const after = [
+      { opts, mappings: [shifted(whammyButton(30000), true), before.mappings![1]] },
+      plain,
+    ];
+    const edited = { ...after[0].mappings[0], min: 2000, max: 50000 };
+    after[0].mappings[0] = edited;
+    const synced = syncEditedCalibrations(devices(true), before, after, 0);
+    expect(synced[0].mappings![1]).toMatchObject({ min: 2000, max: 50000 });
+    expect(synced[0].mappings![1].input?.digitalTriggerValue).toBe(30000);
+    expect(synced[0].mappings![1].input?.shifted?.invertShift).toBe(false);
+    expect(synced[1].mappings![0]).toMatchObject({ min: 2000, max: 50000 });
+  });
+
+  it('do not share with a shift on a different primary input', () => {
+    const other = { ...whammy(0, 100), input: channel(3) };
+    const before: proto.IProfile = { opts, mappings: [whammy(1000, 60000), shifted(other, false)] };
+    const after = [{ opts, mappings: [whammy(2000, 50000), before.mappings![1]] }];
+    expect(syncEditedCalibrations(devices(true), before, after, 0)).toBe(after);
+  });
+});
