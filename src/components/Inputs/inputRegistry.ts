@@ -335,7 +335,8 @@ const inputRegistry: Record<InputKind, InputDefinition> = {
     usesDevice: (input, deviceid) =>
       input.cycle?.deviceid === deviceid ||
       (!!input.cycle?.input && inputUsesDevice(input.cycle.input, deviceid)) ||
-      (!!input.cycle?.inputReverse && inputUsesDevice(input.cycle.inputReverse, deviceid)),
+      (!!input.cycle?.inputReverse && inputUsesDevice(input.cycle.inputReverse, deviceid)) ||
+      (input.cycle?.inputDirect?.some((direct) => inputUsesDevice(direct, deviceid)) ?? false),
   },
   toggle: {
     usesDevice: (input, deviceid) =>
@@ -1227,6 +1228,7 @@ export function withSlotMidiChannel(
         inputReverse: input.cycle.inputReverse
           ? withSlotMidiChannel(input.cycle.inputReverse, channels, slots)
           : undefined,
+        inputDirect: input.cycle.inputDirect?.map((x) => withSlotMidiChannel(x, channels, slots)),
       },
     };
   }

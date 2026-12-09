@@ -104,6 +104,7 @@ import { matrixHasPin } from '@/components/Devices/matrixPins';
 import { PinBox } from '@/components/Devices/Pins';
 import {
   getCycleSlotLabel,
+  getCycleValueLabels,
   getKeyboardKeyLabel,
   getLabel,
   getMatrixLabel,
@@ -3038,6 +3039,22 @@ function SantrollerInput({
   const toggleState = useConfigStore((state) =>
     input.toggle ? state.deviceStatus[input.toggle.deviceid]?.toggleState : undefined
   );
+  const cycleDevice = useConfigStore((state) =>
+    input.cycle ? state.deviceStatus[input.cycle.deviceid]?.device.cycle : undefined
+  );
+  const cycleGuiDevices = useConfigStore((state) => (input.cycle ? state.guiDevices : undefined));
+  const cycleValueLabels = useMemo(
+    () =>
+      input.cycle && cycleDevice
+        ? getCycleValueLabels(
+            t,
+            Object.values(cycleGuiDevices ?? {}),
+            input.cycle.deviceid,
+            cycleDevice
+          )
+        : [],
+    [t, input.cycle, cycleDevice, cycleGuiDevices]
+  );
   // Prefer the controller types the slot is assigned to, fall back to whatever is plugged in
   const ps2InputFilters = useMemo(() => {
     const slotTypes = (matchingSlot?.items ?? [])
@@ -3622,6 +3639,73 @@ function SantrollerInput({
                 )}
               </Accordion.Panel>
             </Accordion.Item>
+            {cycleValueLabels.length > 0 && (
+              <Accordion.Item value="direct">
+                <Accordion.Control>{t('cycle.direct_section')}</Accordion.Control>
+                <Accordion.Panel>
+                  <Stack gap="xs">
+                    <Text size="xs" c="dimmed">
+                      {t('cycle.direct_description')}
+                    </Text>
+                    {cycleValueLabels.map((label, idx) => {
+                      const direct = input.cycle!.inputDirect?.[idx];
+                      const hasDirect =
+                        !!direct && Object.values(direct).some((value) => value != null);
+                      // Positions keep their place in the list, so one without an input holds
+                      // an empty Input, and trailing empty ones are dropped
+                      const setDirect = (changed: proto.IInput | null) => {
+                        const list = Array.from(
+                          { length: Math.max(cycleValueLabels.length, idx + 1) },
+                          (_, i) => (i === idx ? changed : input.cycle!.inputDirect?.[i]) ?? {}
+                        );
+                        while (
+                          list.length &&
+                          !Object.values(list[list.length - 1]).some((value) => value != null)
+                        ) {
+                          list.pop();
+                        }
+                        dispatch({ cycle: { ...input.cycle!, inputDirect: list } });
+                      };
+                      return (
+                        <Fragment key={idx}>
+                          <Switch
+                            label={t('cycle.direct_input', { value: label })}
+                            checked={hasDirect}
+                            onChange={(event) =>
+                              setDirect(
+                                event.currentTarget.checked
+                                  ? {
+                                      gpio: {
+                                        pin: -1,
+                                        analog: false,
+                                        pinMode: proto.PinMode.PullUp,
+                                      },
+                                    }
+                                  : null
+                              )
+                            }
+                          />
+                          {hasDirect && (
+                            <SantrollerInput
+                              axis={!!axis}
+                              button={!!button}
+                              digital
+                              mode={mode}
+                              legendMode={legendMode}
+                              type={type}
+                              input={direct!}
+                              dispatch={setDirect}
+                              mappingIdx={mappingIdx}
+                              innerIdx={2 + idx}
+                            />
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </Stack>
+                </Accordion.Panel>
+              </Accordion.Item>
+            )}
           </Accordion>
         </>
       )}

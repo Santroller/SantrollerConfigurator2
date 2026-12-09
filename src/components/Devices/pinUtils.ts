@@ -1,5 +1,6 @@
 import { TFunction } from 'i18next';
-import { DeviceStatus, proto } from '../SettingsContext/SettingsContext';
+import { proto } from '../SettingsContext/config';
+import { DeviceStatus } from '../SettingsContext/SettingsContext';
 import { hasDefaultMappings, isLedDeviceKind } from './deviceRegistry';
 
 export function getLabel(
@@ -107,6 +108,24 @@ export function getCycleSlotLabel(
     )
     .map((x) => x.cycleSlotLabel?.label)
     .join(', ');
+}
+
+// What each position of a Virtual Selector Switch is called, in order
+export function getCycleValueLabels(
+  t: TFunction<'translation', undefined>,
+  guiDevices: proto.IGuiConfig[],
+  deviceid: number,
+  cycle: proto.ICycleDevice
+): string[] {
+  return (cycle.values ?? []).map((value, i) => {
+    if (cycle.type === proto.CycleType.pickup) {
+      return t(`pickup.notch.${i}`);
+    }
+    if (cycle.type === proto.CycleType.slots) {
+      return getCycleSlotLabel(guiDevices, deviceid, value, false) || value.toString();
+    }
+    return value.toString();
+  });
 }
 
 export function isLed(deviceStatus: DeviceStatus) {

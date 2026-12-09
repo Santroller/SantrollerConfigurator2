@@ -87,6 +87,7 @@ function migrateInputTrigger(input: proto.IInput): boolean {
   migrateChild(input.shifted?.shift);
   migrateChild(input.cycle?.input);
   migrateChild(input.cycle?.inputReverse);
+  input.cycle?.inputDirect?.forEach(migrateChild);
 
   const cycle = input.cycle;
   if (

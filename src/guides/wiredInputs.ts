@@ -92,6 +92,7 @@ export function singleInputIds(input: proto.IInput | null | undefined): number[]
     ...singleInputIds(input.toggle?.input),
     ...singleInputIds(input.cycle?.input),
     ...singleInputIds(input.cycle?.inputReverse),
+    ...(input.cycle?.inputDirect ?? []).flatMap(singleInputIds),
     ...singleInputIds(input.shifted?.input),
     ...singleInputIds(input.shifted?.shift),
   ];

@@ -115,6 +115,7 @@ export function remapSlotInputs(
         ...input.cycle,
         input: child(input.cycle.input),
         inputReverse: child(input.cycle.inputReverse),
+        inputDirect: input.cycle.inputDirect?.map((x) => remapSlotInputs(x, remap)),
       },
     };
   }

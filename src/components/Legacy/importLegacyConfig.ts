@@ -61,6 +61,10 @@ function readsLocalInput(input: proto.IInput | null | undefined): boolean {
     input.shifted?.shift,
     input.cycle?.input,
     input.cycle?.inputReverse,
+    // A position without a direct input holds an empty Input, which reads nothing
+    ...(input.cycle?.inputDirect ?? []).filter((x) =>
+      Object.values(x).some((value) => value != null)
+    ),
     input.toggle?.input,
   ];
   if (input.held || input.shifted || input.cycle || input.toggle) {
@@ -311,8 +315,10 @@ function remapDeviceIds(input: proto.IInput, remap: (id: number) => number): pro
       value[field] = remapDeviceIds(value[field] as proto.IInput, remap);
     }
   }
-  if (Array.isArray(value.inputs)) {
-    value.inputs = (value.inputs as proto.IInput[]).map((x) => remapDeviceIds(x, remap));
+  for (const field of ['inputs', 'inputDirect'] as const) {
+    if (Array.isArray(value[field])) {
+      value[field] = (value[field] as proto.IInput[]).map((x) => remapDeviceIds(x, remap));
+    }
   }
   return { [kind]: value };
 }

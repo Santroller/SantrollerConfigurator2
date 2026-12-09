@@ -12,6 +12,7 @@ import {
   getPS2InputFilters,
   getSelectedInput,
   getSNESInputFilters,
+  inputUsesDevice,
   isAnalogInput,
   isDrumInput,
   isSelectablePS2Axis,
@@ -486,5 +487,23 @@ describe('MIDI slots', () => {
     expect(withSlotMidiChannel(input, channels, getProfileSlots(profileWithCollidingSlots))).toBe(
       input
     );
+  });
+});
+
+describe('cycle direct inputs', () => {
+  // Issue 441: a Virtual Selector Switch position picked by its own combination
+  const input: proto.IInput = {
+    cycle: {
+      deviceid: 1,
+      inputDirect: [
+        {},
+        { shortcut: { inputs: [{ matrix: { deviceid: 4, pin: 2, outputPin: 3 } }] } },
+      ],
+    },
+  };
+
+  it('counts the devices a direct input reads as used', () => {
+    expect(inputUsesDevice(input, 4)).toBe(true);
+    expect(inputUsesDevice(input, 5)).toBe(false);
   });
 });
