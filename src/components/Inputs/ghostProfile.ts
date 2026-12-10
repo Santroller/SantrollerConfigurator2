@@ -1,5 +1,6 @@
 import { isTarget } from '@/components/SettingsContext/assignmentTargets';
 import { proto } from '@/components/SettingsContext/config';
+import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { getInputSlotKind } from './slotRemap';
 
 // What makes a rule wait for a controller to be connected
@@ -46,7 +47,7 @@ const isConfiguredLocalInput = (input: proto.IInput) =>
  */
 export function isGhostProfile(profiles: proto.IProfile[], profileIdx: number): boolean {
   const profile = profiles[profileIdx];
-  if (!profile || profile.opts?.standbyLighting) {
+  if (!profile || isPinnedProfile(profile)) {
     return false;
   }
   const lists = profile.assignments ?? [];
@@ -60,7 +61,7 @@ export function isGhostProfile(profiles: proto.IProfile[], profileIdx: number): 
   ) {
     return false;
   }
-  const others = profiles.filter((other, i) => i !== profileIdx && !other.opts?.standbyLighting);
+  const others = profiles.filter((other, i) => i !== profileIdx && !isPinnedProfile(other));
   return others.length >= 2 && others.every(isAdapterProfile);
 }
 

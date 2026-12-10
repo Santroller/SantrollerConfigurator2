@@ -82,7 +82,7 @@ export function ledOverlaps(leds: proto.ILed[], devices: proto.IDevice[] = []): 
       return overlap;
     }
     leds.forEach((other, otherIdx) => {
-      if (otherIdx === idx || physical[otherIdx].intersection(physical[idx]).size === 0) {
+      if (otherIdx === idx || ![...physical[otherIdx]].some((x) => physical[idx].has(x))) {
         return;
       }
       if (!drivenByController(other)) {

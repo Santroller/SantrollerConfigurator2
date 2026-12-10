@@ -4,6 +4,7 @@ import i18next from 'i18next';
 import { immerable } from 'immer';
 import { create, useStore, type StoreApi } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
+import { isPinnedProfile, profileInsertIndex } from '@/components/SettingsContext/pinnedProfiles';
 
 import type {} from '@redux-devtools/extension';
 
@@ -760,6 +761,7 @@ export interface Actions {
   addProfile: () => void;
   // The profile whose LEDs run while no other profile is active. There's only ever one
   addStandbyProfile: () => void;
+  addGlobalProfile: () => void;
   cloneProfile: (id: number) => void;
   deleteProfile: (id: number) => void;
   moveProfile: (from: number, to: number) => void;
@@ -851,11 +853,36 @@ export interface Actions {
   clearPinPairs: () => void;
 }
 
-// Standby lighting is only used once no other profile matched, so it's kept below them all, and other
-// profiles go in above it
-export function profileInsertIndex(profiles: proto.IProfile[] | null | undefined): number {
-  const standbyIdx = profiles?.findIndex((x) => x.opts?.standbyLighting) ?? -1;
-  return standbyIdx === -1 ? (profiles?.length ?? 0) : standbyIdx;
+export { isPinnedProfile, profileInsertIndex };
+
+// Adds standby lighting or the global profile at newIdx, which has no rules, and opens it
+function insertPinnedProfile(
+  state: ConfigState,
+  newIdx: number,
+  opts: Pick<proto.IProfileOpts, 'name' | 'standbyLighting' | 'globalProfile'>
+) {
+  const profiles = [...(state.config.profiles || [])];
+  profiles.splice(newIdx, 0, {
+    opts: {
+      faceButtonMappingMode: proto.FaceButtonMappingMode.LegendBased,
+      deviceToEmulate: proto.SubType.Gamepad,
+      deviceSlotIdVersion: SLOT_ID_VERSION_LATEST,
+      uid: Math.max(0, ...(state.config.profiles?.map((x) => x.opts.uid) || [])) + 1,
+      ...opts,
+    },
+    assignments: [],
+    mappings: [],
+    leds: [],
+  });
+  state.config = { ...state.config, profiles };
+  if (state.lastProfile >= newIdx) {
+    state.lastProfile += 1;
+  }
+  state.currentProfile = newIdx;
+  state.mappingStatus.splice(newIdx, 0, []);
+  state.activationStatus.splice(newIdx, 0, {});
+  state.activationListStatus.splice(newIdx, 0, {});
+  state.ledStatus.splice(newIdx, 0, []);
 }
 
 // Version 2 profiles are moved to the latest slot numbering without asking, as it only splits MIDI
@@ -885,8 +912,9 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
   const migratedSlotIds = migrateVersion2SlotIds(config);
   // The firmware doesn't care where it is, so this isn't a change that needs saving
   config.profiles = [
-    ...(config.profiles ?? []).filter((x) => !x.opts?.standbyLighting),
+    ...(config.profiles ?? []).filter((x) => !isPinnedProfile(x)),
     ...(config.profiles ?? []).filter((x) => x.opts?.standbyLighting),
+    ...(config.profiles ?? []).filter((x) => x.opts?.globalProfile && !x.opts?.standbyLighting),
   ];
   const centeredTilt = centerTilt(config);
   const fixedDeadzones = fixAbsoluteTriggerDeadzones(config);
@@ -1788,8 +1816,8 @@ const configStore = create<ConfigState & Actions>()(
         if (!profiles || from === to || !profiles[from] || !profiles[to]) {
           return;
         }
-        // Standby lighting stays at the bottom
-        if (profiles[from].opts.standbyLighting || profiles[to].opts.standbyLighting) {
+        // Standby lighting and the global profile stay at the bottom
+        if (isPinnedProfile(profiles[from]) || isPinnedProfile(profiles[to])) {
           return;
         }
         // Profiles are tried in order, so this changes which one wins when several match
@@ -2373,31 +2401,25 @@ const configStore = create<ConfigState & Actions>()(
         if (state.config.profiles?.some((x) => x.opts.standbyLighting)) {
           return;
         }
-        state.config = {
-          ...state.config,
-          profiles: [
-            ...(state.config.profiles || []),
-            {
-              opts: {
-                faceButtonMappingMode: proto.FaceButtonMappingMode.LegendBased,
-                deviceToEmulate: proto.SubType.Gamepad,
-                deviceSlotIdVersion: SLOT_ID_VERSION_LATEST,
-                name: i18next.t('profileDefaults.standbyName'),
-                uid: Math.max(0, ...(state.config.profiles?.map((x) => x.opts.uid) || [])) + 1,
-                standbyLighting: true,
-              },
-              assignments: [],
-              mappings: [],
-              leds: [],
-            },
-          ],
-        };
-        const newIdx = state.config.profiles!.length - 1;
-        state.currentProfile = newIdx;
-        state.mappingStatus[newIdx] = [];
-        state.activationStatus[newIdx] = {};
-        state.activationListStatus[newIdx] = {};
-        state.ledStatus[newIdx] = [];
+        // Above the global profile, if there is one
+        const globalIdx = state.config.profiles?.findIndex((x) => x.opts.globalProfile) ?? -1;
+        insertPinnedProfile(
+          state,
+          globalIdx === -1 ? (state.config.profiles?.length ?? 0) : globalIdx,
+          { name: i18next.t('profileDefaults.standbyName'), standbyLighting: true }
+        );
+      });
+      get().saveConfig();
+    },
+    addGlobalProfile: () => {
+      set((state) => {
+        if (state.config.profiles?.some((x) => x.opts.globalProfile)) {
+          return;
+        }
+        insertPinnedProfile(state, state.config.profiles?.length ?? 0, {
+          name: i18next.t('profileDefaults.globalName'),
+          globalProfile: true,
+        });
       });
       get().saveConfig();
     },
@@ -4114,8 +4136,10 @@ export async function buildUf2FromConfig(
   const blockMap = new Set<number>(blocks.map((x) => x.flashAddress));
   const sectorMap = new Set([...blockMap].map((b) => Math.floor(b / sectorSize) * sectorSize));
   const blocksToFill = new Set<number>(
-    Array.from([...sectorMap].flatMap((x) => Array.from(range(x, x + sectorSize, blockSize))))
-  ).difference(blockMap);
+    [...sectorMap]
+      .flatMap((x) => Array.from(range(x, x + sectorSize, blockSize)))
+      .filter((x) => !blockMap.has(x))
+  );
   blocks.push(
     ...Array.from(blocksToFill).map((x) => ({
       flags: firstBlock.flags,

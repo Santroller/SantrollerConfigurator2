@@ -25,6 +25,7 @@ import {
   IconSun,
   IconTag,
   IconTrash,
+  IconWorld,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -58,7 +59,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { isGhostProfile } from '../Inputs/ghostProfile';
 import { findProfileShadow } from '../Inputs/profileShadowing';
 import { proto } from '../SettingsContext/config';
-import { useConfigStore } from '../SettingsContext/SettingsContext';
+import { isPinnedProfile, useConfigStore } from '../SettingsContext/SettingsContext';
 import classes from './Layout.module.css';
 
 const DEFAULT_NAVBAR_WIDTH = 340;
@@ -94,6 +95,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const setActiveProfile = useConfigStore((state) => state.setActiveProfile);
   const addProfile = useConfigStore((state) => state.addProfile);
   const addStandbyProfile = useConfigStore((state) => state.addStandbyProfile);
+  const addGlobalProfile = useConfigStore((state) => state.addGlobalProfile);
   const cloneProfile = useConfigStore((state) => state.cloneProfile);
   const deleteProfile = useConfigStore((state) => state.deleteProfile);
   const moveProfile = useConfigStore((state) => state.moveProfile);
@@ -323,11 +325,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {icon}
     </ActionIcon>
   );
-  // Standby lighting is always last, so it can't be moved and nothing moves below it
-  const movableProfiles = profiles.filter((x) => !x.opts.standbyLighting).length;
+  // Standby lighting and the global profile are always last, so they can't be moved and nothing moves
+  // below them
+  const movableProfiles = profiles.filter((x) => !isPinnedProfile(x)).length;
   const profileActions = (i: number) => (
     <>
-      {movableProfiles > 1 && !profiles[i]?.opts.standbyLighting && (
+      {movableProfiles > 1 && !isPinnedProfile(profiles[i]) && (
         <>
           {profileAction(
             t('main.move_profile_up', 'Move up'),
@@ -345,7 +348,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           )}
         </>
       )}
-      {!profiles[i]?.opts.standbyLighting &&
+      {!isPinnedProfile(profiles[i]) &&
         profileAction(t('main.clone_profile'), <IconCopy size={13} />, () => cloneProfile(i))}
       {profiles.length > 1 &&
         profileAction(
@@ -689,6 +692,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           leftSection={
                             x.opts.standbyLighting ? (
                               <IconMoon size={16} stroke={1.5} />
+                            ) : x.opts.globalProfile ? (
+                              <IconWorld size={16} stroke={1.5} />
                             ) : (
                               <IconDeviceGamepad3 size={16} stroke={1.5} />
                             )
@@ -746,6 +751,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       href="#add-standby-lighting"
                       label={t('nav.addStandbyLighting')}
                       onClick={addStandbyProfile}
+                      leftSection={<IconPlus size={16} stroke={1.5} />}
+                    />
+                  )}
+                  {!simpleMode && !profiles.some((x) => x.opts.globalProfile) && (
+                    <NavLink
+                      disabled={updating}
+                      href="#add-global-profile"
+                      label={t('nav.addGlobalProfile')}
+                      onClick={addGlobalProfile}
                       leftSection={<IconPlus size={16} stroke={1.5} />}
                     />
                   )}

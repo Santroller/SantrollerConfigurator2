@@ -1,4 +1,5 @@
 import { proto } from '@/components/SettingsContext/config';
+import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 
 // What a rule takes when it's used, so a rule further down that needs the same thing can't have it:
 // the board's own inputs, connected controllers (a profile is loaded again for each one that
@@ -92,7 +93,7 @@ export function findRuleShadow(
 ): RuleShadow | undefined {
   const profile = profiles[profileIdx];
   const list = profile?.assignments?.[listIdx];
-  if (!profile || !list || profile.opts?.standbyLighting) {
+  if (!profile || !list || isPinnedProfile(profile)) {
     return undefined;
   }
   const rule = ruleKeys(list);
@@ -110,7 +111,7 @@ export function findRuleShadow(
 
   for (let p = 0; p < profileIdx; p++) {
     const other = profiles[p];
-    if (other.opts?.standbyLighting) {
+    if (isPinnedProfile(other)) {
       continue;
     }
     const otherRules = (other.assignments ?? []).map(ruleKeys);

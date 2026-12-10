@@ -33,6 +33,7 @@ import {
 } from '@/components/Inputs/inputRegistry';
 import { PreviewRule, RulePreview } from '@/components/Inputs/RulePreview';
 import { proto } from '@/components/SettingsContext/config';
+import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { MIDI_PERCUSSION_CHANNEL } from '@/devices/midi';
 import { StepWorkbench } from '../components/StepWorkbench';
@@ -206,7 +207,7 @@ function YourProfiles() {
       </Text>
       <Accordion variant="separated" radius="md" multiple>
         {(profiles ?? []).map((profile, idx) =>
-          profile.opts?.standbyLighting ? null : (
+          isPinnedProfile(profile) ? null : (
             <Accordion.Item key={profile.opts?.uid ?? idx} value={String(idx)}>
               <Accordion.Control>
                 <Group gap="xs">
@@ -353,7 +354,7 @@ export function YourProfilesStep(props: GuideStepProps) {
   const build = useSetupPath((state) => state.build);
   const connected = useConfigStore((state) => state.connected);
   const allProfiles = useConfigStore((state) => state.config.profiles);
-  const userProfiles = (allProfiles ?? []).filter((profile) => !profile.opts?.standbyLighting);
+  const userProfiles = (allProfiles ?? []).filter((profile) => !isPinnedProfile(profile));
 
   const recipes: { key: string; icon: React.ReactNode; profiles: PreviewRule[][] }[] = [
     {

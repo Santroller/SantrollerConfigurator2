@@ -38,6 +38,7 @@ import {
   IconTemplate,
   IconTrash,
   IconUsb,
+  IconWorld,
 } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -215,6 +216,7 @@ import {
   TARGET_ASSIGNMENT_TYPES,
 } from '@/components/SettingsContext/assignmentTargets';
 import { proto } from '@/components/SettingsContext/config';
+import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { truncateProfileName } from '@/components/SettingsContext/profileName';
 import {
   DeviceStatus,
@@ -6067,7 +6069,7 @@ function SantrollerLed({
         .filter(
           (x) =>
             x.ledLabel?.deviceid === deviceId &&
-            new Set(x.ledLabel?.activeLed).intersection(new Set(led.device.rgb?.activeLed)).size > 0
+            (x.ledLabel?.activeLed ?? []).some((l) => led.device.rgb?.activeLed?.includes(l))
         )
         .map((x) => x.ledLabel!.label!);
     }
@@ -11337,6 +11339,9 @@ function Profile({ profileIdx }: { profileIdx: number }) {
   const profile = profiles[profileIdx];
   // Only lights its LEDs while no other profile is active, so it has no rules or inputs
   const standby = !!profile?.opts.standbyLighting;
+  // Its mappings and LEDs are added to every other profile, so it has no rules or output of its own
+  const isGlobal = !!profile?.opts.globalProfile;
+  const hasGlobalProfile = profiles.some((x) => x.opts.globalProfile);
   const mic = profile.opts.deviceToEmulate === proto.SubType.Microphone;
   const standbySources = (profile?.assignments ?? []).flatMap((list) => list.assignments ?? []);
   const standbyWake = profile?.standbyWake ?? [];
@@ -11607,7 +11612,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
         <>
           <Group gap="xs" align="center">
             <Title order={2}>{t('main.settings')}</Title>
-            {!standby && (
+            {!standby && !isGlobal && (
               <ActionIcon
                 color="blue"
                 title={t('main.clone_profile')}
@@ -11621,7 +11626,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
             </ActionIcon>
           </Group>
           {/* Device wide settings that are about the controller, which is never standby lighting */}
-          {!standby && !mic && (
+          {!standby && !isGlobal && !mic && (
             <>
               <Space h="md" />
               <DeviceIdentitySettings />
@@ -11673,6 +11678,30 @@ function Profile({ profileIdx }: { profileIdx: number }) {
         <Alert variant="light" icon={<IconMoon size={16} />} mt="md">
           {t('main.standbyLighting.description')}
         </Alert>
+      )}
+      {isGlobal && (
+        <Alert variant="light" icon={<IconWorld size={16} />} mt="md">
+          {t('main.globalProfile.description')}
+        </Alert>
+      )}
+      {!standby && !isGlobal && !simpleMode && hasGlobalProfile && (
+        <>
+          <Space h="md" />
+          <Switch
+            label={t('main.globalProfile.skip.label')}
+            description={t('main.globalProfile.skip.description')}
+            checked={!!profile.opts.skipGlobalProfile}
+            onChange={(event) =>
+              updateProfile(
+                {
+                  ...profile,
+                  opts: { ...profile.opts, skipGlobalProfile: event.currentTarget.checked },
+                },
+                profileIdx
+              )
+            }
+          />
+        </>
       )}
       {standby && !simpleMode && (
         <>
@@ -11818,7 +11847,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
         </>
       )}
 
-      {!standby && profile.opts.deviceToEmulate === proto.SubType.Gamepad && (
+      {!standby && !isGlobal && profile.opts.deviceToEmulate === proto.SubType.Gamepad && (
         <>
           <Space h="md" />
           <FaceButtonMappingMode
@@ -11848,6 +11877,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
         </>
       )}
       {!standby &&
+        !isGlobal &&
         (profile.opts.deviceToEmulate === proto.SubType.Gamepad ||
           profile.opts.deviceToEmulate === proto.SubType.FightStick) && (
           <>
@@ -11871,7 +11901,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
           <InactivitySettings />
         </>
       )}
-      {hasBluetooth && !simpleMode && !standby && !mic && (
+      {hasBluetooth && !simpleMode && !standby && !isGlobal && !mic && (
         <>
           <Space h="md" />
           <Switch
@@ -11893,7 +11923,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
           />
         </>
       )}
-      {!simpleMode && !standby && !mic && (
+      {!simpleMode && !standby && !isGlobal && !mic && (
         <>
           <Space h="md" />
           <NumberInput
@@ -11919,7 +11949,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
           />
         </>
       )}
-      {!simpleMode && !standby && (
+      {!simpleMode && !standby && !isGlobal && (
         <>
           {(profile.opts.deviceToEmulate === proto.SubType.GuitarHeroGuitar ||
             profile.opts.deviceToEmulate === proto.SubType.RockBandGuitar ||
@@ -12794,14 +12824,15 @@ export function InputsPage() {
   }
 
   const profile = profiles[activeProfile];
-  // Profiles from before setUp count as set up once they have mappings. Standby lighting and microphones
-  // never have any, and have nothing for the wizard to set up.
+  // Profiles from before setUp count as set up once they have mappings. Microphones never have any.
+  // Standby lighting and the global profile have no rules or output, so there's nothing for the wizard to
+  // set up.
   const isBlank =
-    profile.opts?.setUp != null
+    !isPinnedProfile(profile) &&
+    (profile.opts?.setUp != null
       ? !profile.opts.setUp
-      : !profile.opts?.standbyLighting &&
-        profile.opts?.deviceToEmulate !== proto.SubType.Microphone &&
-        (!profile.mappings || profile.mappings.length === 0);
+      : profile.opts?.deviceToEmulate !== proto.SubType.Microphone &&
+        (!profile.mappings || profile.mappings.length === 0));
 
   return (
     <Layout>

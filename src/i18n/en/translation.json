@@ -229,6 +229,7 @@
     "profiles": "Profiles",
     "addProfile": "Add profile",
     "addStandbyLighting": "Add standby profile",
+    "addGlobalProfile": "Add global profile",
     "commercial": "Commercial Tooling",
     "supportedHardware": "Supported Hardware",
     "compatibility": "Console Compatibility",
@@ -266,6 +267,13 @@
     }
   },
   "main": {
+    "globalProfile": {
+      "description": "The global profile isn't a controller of its own. Its inputs and LEDs are added to every other profile, so anything set up here, like a power LED or the buttons that step a selector switch, works whichever profile is active. A profile that sets up the same LED itself keeps its own instead. While no other profile is active, its LEDs light up on their own, like standby lighting.",
+      "skip": {
+        "label": "Leave out the global profile",
+        "description": "Don't add the global profile's inputs and LEDs to this profile."
+      }
+    },
     "standbyLighting": {
       "description": "The standby profile isn't a controller. Its LEDs light up while no other profile is active, like when the device isn't plugged into anything or is only charging, and it can pick the buttons that wake a sleeping console or PC. Only input, pattern, static and status LEDs work here, as there's no game or console to drive the rest.",
       "whileSuspended": {
@@ -7812,7 +7820,8 @@
   "profileDefaults": {
     "name": "Device",
     "copyName": "{{name}} (Copy)",
-    "standbyName": "Standby"
+    "standbyName": "Standby",
+    "globalName": "Global"
   },
   "filter": {
     "title": "Filters",

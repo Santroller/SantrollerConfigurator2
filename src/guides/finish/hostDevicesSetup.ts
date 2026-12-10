@@ -2,6 +2,7 @@ import i18next from 'i18next';
 import { DeviceStatusLike, getDefaultMappings } from '@/components/Defaults/defaultMappings';
 import { getProfileSlotIds, moveWiiDrumNotesToMidiSlot } from '@/components/Inputs/inputRegistry';
 import { proto } from '@/components/SettingsContext/config';
+import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { truncateProfileName } from '@/components/SettingsContext/profileName';
 import {
   ConfigState,
@@ -284,7 +285,7 @@ export function addHostDeviceProfiles(devices: HostDevice[]) {
   // The profile being edited stays selected, unless there wasn't one, as a build that only adds a
   // driver makes none. Then the first new one is, which an adapter guide's live test reads.
   const editing =
-    before && !before.opts?.standbyLighting
+    before && !isPinnedProfile(before)
       ? store.currentProfile
       : profileInsertIndex(store.config.profiles);
   for (const device of devices.filter((device) => !have.has(device.key))) {

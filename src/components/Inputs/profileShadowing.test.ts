@@ -110,6 +110,15 @@ describe('profile shadowing', () => {
     expect(findRuleShadow([standby, profile('B', [usb(), local])], 1, 0)).toBeUndefined();
   });
 
+  it('ignores the global profile, which is never matched itself', () => {
+    const global = {
+      ...profile('Global', [usb(), local]),
+      opts: { globalProfile: true },
+    } as proto.IProfile;
+    expect(findRuleShadow([global, profile('B', [usb(), local])], 1, 0)).toBeUndefined();
+    expect(findRuleShadow([global], 0, 0)).toBeUndefined();
+  });
+
   it('moves a profile up only past what blocks it', () => {
     const profiles = [
       profile('Drums', [usb(), guitar]),

@@ -59,6 +59,7 @@ import { LEGACY_CONFIG_ACCEPT } from '@/components/Legacy/importLegacyConfig';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
 import { MigrateChooser } from '@/components/Migrate/MigratePrompt';
 import { proto } from '@/components/SettingsContext/config';
+import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { truncateProfileName } from '@/components/SettingsContext/profileName';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { RadioFirmwareAlert } from '@/components/Uf2Update/RadioFirmwareAlert';
@@ -1245,7 +1246,7 @@ function useBuildProfile(build: SetupBuild | null) {
   const profiles = useConfigStore((state) => state.config.profiles);
   const currentProfile = useConfigStore((state) => state.currentProfile);
   const current = profiles?.[currentProfile];
-  const target = current && !current.opts?.standbyLighting ? current : undefined;
+  const target = current && !isPinnedProfile(current) ? current : undefined;
 
   const ensure = () => {
     const state = useConfigStore.getState();
@@ -1253,10 +1254,10 @@ function useBuildProfile(build: SetupBuild | null) {
       return;
     }
     const list = state.config.profiles ?? [];
-    if (list[state.currentProfile] && !list[state.currentProfile].opts?.standbyLighting) {
+    if (list[state.currentProfile] && !isPinnedProfile(list[state.currentProfile])) {
       return;
     }
-    const first = list.findIndex((profile) => !profile.opts?.standbyLighting);
+    const first = list.findIndex((profile) => !isPinnedProfile(profile));
     if (first === -1) {
       addBuildProfile(build);
     } else {
