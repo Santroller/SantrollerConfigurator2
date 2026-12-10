@@ -119,36 +119,68 @@ const GH_DRUMS_AS_RB: Partial<Record<proto.GuitarHeroDrumsAxisType, proto.RockBa
       proto.RockBandDrumsAxisType.RockBandDrums_GreenPad,
   };
 
+type DrumKeys = {
+  pads: Partial<Record<proto.RockBandDrumsAxisType, keyof typeof CODE_TO_HID>>;
+  kicks: Partial<Record<proto.RockBandDrumsButtonType, keyof typeof CODE_TO_HID>>;
+};
+
 function festivalDrums(pro: boolean) {
-  const pads: Partial<Record<proto.RockBandDrumsAxisType, keyof typeof CODE_TO_HID>> = pro
-    ? {
-        [proto.RockBandDrumsAxisType.RockBandDrums_RedPad]: 'KeyD',
-        [proto.RockBandDrumsAxisType.RockBandDrums_YellowPad]: 'KeyF',
-        [proto.RockBandDrumsAxisType.RockBandDrums_BluePad]: 'KeyJ',
-        [proto.RockBandDrumsAxisType.RockBandDrums_GreenPad]: 'KeyK',
-        [proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal]: 'KeyR',
-        [proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal]: 'KeyU',
-        [proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal]: 'KeyI',
-      }
-    : {
-        [proto.RockBandDrumsAxisType.RockBandDrums_RedPad]: 'KeyF',
-        [proto.RockBandDrumsAxisType.RockBandDrums_YellowPad]: 'KeyG',
-        [proto.RockBandDrumsAxisType.RockBandDrums_BluePad]: 'KeyH',
-        [proto.RockBandDrumsAxisType.RockBandDrums_GreenPad]: 'KeyJ',
-        // without pro, cymbals play as their matching pad
-        [proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal]: 'KeyG',
-        [proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal]: 'KeyH',
-        [proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal]: 'KeyJ',
-      };
-  const kicks: Partial<Record<proto.RockBandDrumsButtonType, keyof typeof CODE_TO_HID>> = pro
-    ? {
-        [proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal]: 'Space',
-        [proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal]: 'ControlLeft',
-      }
-    : {
-        [proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal]: 'KeyK',
-        [proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal]: 'KeyK',
-      };
+  return keyboardDrums(
+    pro
+      ? {
+          pads: {
+            [proto.RockBandDrumsAxisType.RockBandDrums_RedPad]: 'KeyD',
+            [proto.RockBandDrumsAxisType.RockBandDrums_YellowPad]: 'KeyF',
+            [proto.RockBandDrumsAxisType.RockBandDrums_BluePad]: 'KeyJ',
+            [proto.RockBandDrumsAxisType.RockBandDrums_GreenPad]: 'KeyK',
+            [proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal]: 'KeyR',
+            [proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal]: 'KeyU',
+            [proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal]: 'KeyI',
+          },
+          kicks: {
+            [proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal]: 'Space',
+            [proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal]: 'ControlLeft',
+          },
+        }
+      : {
+          pads: {
+            [proto.RockBandDrumsAxisType.RockBandDrums_RedPad]: 'KeyF',
+            [proto.RockBandDrumsAxisType.RockBandDrums_YellowPad]: 'KeyG',
+            [proto.RockBandDrumsAxisType.RockBandDrums_BluePad]: 'KeyH',
+            [proto.RockBandDrumsAxisType.RockBandDrums_GreenPad]: 'KeyJ',
+            // without pro, cymbals play as their matching pad
+            [proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal]: 'KeyG',
+            [proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal]: 'KeyH',
+            [proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal]: 'KeyJ',
+          },
+          kicks: {
+            [proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal]: 'KeyK',
+            [proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal]: 'KeyK',
+          },
+        }
+  );
+}
+
+// Stage Tour's default keyboard bindings. Every lane has a key for each hand (A/J, S/K, D/L, F/;
+// for the toms, W/I, E/O, R/P for the cymbals) and any of the bottom row kicks; the kit sends the
+// left hand's keys and Space
+const stageTourDrums = keyboardDrums({
+  pads: {
+    [proto.RockBandDrumsAxisType.RockBandDrums_RedPad]: 'KeyA',
+    [proto.RockBandDrumsAxisType.RockBandDrums_YellowPad]: 'KeyS',
+    [proto.RockBandDrumsAxisType.RockBandDrums_BluePad]: 'KeyD',
+    [proto.RockBandDrumsAxisType.RockBandDrums_GreenPad]: 'KeyF',
+    [proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal]: 'KeyW',
+    [proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal]: 'KeyE',
+    [proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal]: 'KeyR',
+  },
+  kicks: {
+    [proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal]: 'Space',
+    [proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal]: 'Space',
+  },
+});
+
+function keyboardDrums({ pads, kicks }: DrumKeys) {
   return (mapping: proto.IMapping): proto.IMapping[] => {
     const out = mapping.mapping ?? {};
     const lane = out.rbDrumAxis ?? (out.ghDrumAxis != null ? GH_DRUMS_AS_RB[out.ghDrumAxis] : null);
@@ -330,6 +362,12 @@ export const MAPPING_PRESETS: MappingPreset[] = [
     subTypes: [proto.SubType.KeyboardMouse],
     source: proto.SubType.RockBandDrums,
     convert: festivalDrums(true),
+  },
+  {
+    id: 'stage_tour_drums',
+    subTypes: [proto.SubType.KeyboardMouse],
+    source: proto.SubType.RockBandDrums,
+    convert: stageTourDrums,
   },
   {
     id: 'midi_drums_rb',

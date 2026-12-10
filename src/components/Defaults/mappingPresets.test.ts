@@ -66,6 +66,17 @@ describe('Fortnite Festival presets', () => {
     ]);
   });
 
+  it('maps a Guitar Hero kit to the Stage Tour keys', () => {
+    expect(keysFrom('stage_tour_drums')).toEqual([
+      [[CODE_TO_HID.KeyA, 5]],
+      [[CODE_TO_HID.KeyW, 5]],
+      [[CODE_TO_HID.KeyD, 5]],
+      [[CODE_TO_HID.KeyR, 5]],
+      [[CODE_TO_HID.KeyF, 5]],
+      [[CODE_TO_HID.Space, 5]],
+    ]);
+  });
+
   it('maps a Guitar Hero kit to the four drum lanes', () => {
     expect(keysFrom('festival_drums')).toEqual([
       [[CODE_TO_HID.KeyF, 5]],
