@@ -40,6 +40,7 @@ import {
   SLOT_ID_VERSION_LATEST,
   withSlotMidiChannel,
 } from '@/components/Inputs/inputRegistry';
+import { migrateMidiVelocityFloors } from '@/components/Inputs/midiVelocityFloor';
 import { migrateSlotIds, remapEditedSlotIds } from '@/components/Inputs/slotRemap';
 import {
   createLabelConfig,
@@ -920,6 +921,8 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
   const fixedDeadzones = fixAbsoluteTriggerDeadzones(config);
   const migratedTriggers = migrateMappingTriggers(config);
   const migratedLedPatterns = migrateLedPatterns(config);
+  // after the triggers, which it starts the velocity ranges at
+  const migratedVelocityFloors = migrateMidiVelocityFloors(config);
   config.profiles?.forEach((profile) => {
     profile.assignments?.forEach((list) => {
       list.assignments?.forEach((assignment) => {
@@ -1020,7 +1023,8 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
       fixedDeadzones ||
       migratedSlotIds ||
       migratedTriggers ||
-      migratedLedPatterns,
+      migratedLedPatterns ||
+      migratedVelocityFloors,
     waitingForReload: false,
     reloadLost: false,
     webUsbFirmwareTooOld: false,

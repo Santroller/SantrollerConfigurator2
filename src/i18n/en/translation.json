@@ -152,8 +152,9 @@
     "fixedVelocity_desc": "Always send this velocity, instead of one from how hard the input is hit",
     "velocity": "Velocity",
     "velocityCalibration": "Velocity calibration",
-    "velocityCalibration_desc": "How hard a hit has to be to send the lowest and highest velocities. Hit softly and hard, and use the readings. Without a calibration the input's full range is used.",
+    "velocityCalibration_desc": "How hard a hit has to be to send the lowest and highest velocities. Hit hard, and use the reading. Without a calibration the input's full range is used.",
     "softestHit": "Softest hit (velocity 1)",
+    "softestHitIsTrigger": "The trigger above ({{value}}): the softest hit that plays a note is the one that passes the trigger, so change the trigger to change this.",
     "hardestHit": "Hardest hit (velocity 127)",
     "velocityCalibrationReset": "Use the full range",
     "percussion": {

@@ -182,6 +182,7 @@ import {
 } from '@/components/Inputs/ledEffects';
 import { ledOverlaps, pwmChannelShares } from '@/components/Inputs/ledOverlap';
 import { ledModeDetail, ledOutputSummary } from '@/components/Inputs/ledSummary';
+import { midiVelocityTrigger, withMidiVelocityFloor } from '@/components/Inputs/midiVelocityFloor';
 import {
   findRuleShadow,
   RuleShadow,
@@ -910,6 +911,8 @@ function MidiVelocityCalibration({
   const max = mapping.max ?? 0;
   // min == max is uncalibrated, which the firmware reads as the full range
   const calibrated = min !== max;
+  // The softest hit is the trigger, where there is one (see midiVelocityFloor.ts)
+  const trigger = midiVelocityTrigger(mapping);
   const current = () =>
     useConfigStore.getState().mappingStatus[profileIdx]?.[mappingIdx]?.stateRaw ?? 0;
   const row = (field: 'min' | 'max', label: string) => (
@@ -976,7 +979,19 @@ function MidiVelocityCalibration({
               raw
               zeroBased
             />
-            {row('min', t('midiOutput.softestHit'))}
+            {trigger === undefined ? (
+              row('min', t('midiOutput.softestHit'))
+            ) : (
+              <>
+                <Text size="sm" fw={700}>
+                  {t('midiOutput.softestHit')}
+                </Text>
+                <Text size="sm" c="dimmed">
+                  {t('midiOutput.softestHitIsTrigger', { value: trigger })}
+                </Text>
+                <Space h="md" />
+              </>
+            )}
             {row('max', t('midiOutput.hardestHit'))}
             {calibrated && (
               <Button
@@ -4582,7 +4597,7 @@ export function SantrollerMapping({
   mappingIdx,
   mode,
   legendMode,
-  dispatch,
+  dispatch: dispatchMapping,
   deleteInput,
   copyInput,
   expanded,
@@ -4611,6 +4626,8 @@ export function SantrollerMapping({
   const { attributes, listeners, setNodeRef, transform, transition, isSorting } = useSortable({
     id: mappingIdx,
   });
+  // A MIDI note's softest hit follows its trigger, whichever of them changes
+  const dispatch = (next: proto.IMapping) => dispatchMapping(withMidiVelocityFloor(next));
 
   const simpleMode = useConfigStore((state) => state.simpleMode);
   const guiDevices = useProfileLabels();
