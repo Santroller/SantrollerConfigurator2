@@ -13,6 +13,7 @@ const defaultConsoleAssignment: proto.IProfileAssignmentInfo = {
     forcedType: null,
     xinputOnWindows: true,
     ps4OrPs5Mode: false,
+    ps4OrPs5Auto: true,
   },
 };
 

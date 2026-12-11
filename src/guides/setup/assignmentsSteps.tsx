@@ -57,7 +57,13 @@ const IMPORTED_NOTES = ['order', 'bluetooth', 'festival'] as const;
 
 // Example assignments, built the same way the profile editor builds them
 const USB_AUTO: proto.IProfileAssignmentInfo = {
-  consoleType: { consoleType: null, forcedType: null, xinputOnWindows: true, ps4OrPs5Mode: false },
+  consoleType: {
+    consoleType: null,
+    forcedType: null,
+    xinputOnWindows: true,
+    ps4OrPs5Mode: false,
+    ps4OrPs5Auto: true,
+  },
 };
 const BLUETOOTH: proto.IProfileAssignmentInfo = { bluetooth: proto.BluetoothMode.BTStandard };
 const WII_GUITAR: proto.IProfileAssignmentInfo = { wiiExt: proto.WiiExtType.WiiGuitarHeroGuitar };

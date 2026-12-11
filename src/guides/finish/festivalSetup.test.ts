@@ -21,7 +21,13 @@ const fret = (button: proto.GuitarHeroGuitarButtonType, gpio: number): proto.IMa
 });
 const GH = proto.GuitarHeroGuitarButtonType;
 const AUTO: proto.IProfileAssignmentInfo = {
-  consoleType: { consoleType: null, forcedType: null, xinputOnWindows: true, ps4OrPs5Mode: false },
+  consoleType: {
+    consoleType: null,
+    forcedType: null,
+    xinputOnWindows: true,
+    ps4OrPs5Mode: false,
+    ps4OrPs5Auto: true,
+  },
 };
 
 const guitar = (rule: proto.IProfileAssignmentInfo[]): proto.IProfile => ({

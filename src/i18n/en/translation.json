@@ -341,7 +341,8 @@
     },
     "ps4EmulationMode": {
       "label": "Controller type on PS4/5",
-      "description": "Pick the device type to emulate on PS4/5. PS3 works with Rock Band 4 without auth, but won't work in system menus or other games. PS4/5 works everywhere but requires authentication. For Fortnite Festival you can use a profile that emulates a keyboard to avoid needing auth.",
+      "description": "Pick the device type to emulate on PS4/5. PS3 works with Rock Band 4 without auth, and for wheels with racing games that support the Logitech G27, but won't work in system menus or other games. PS4/5 works everywhere but requires authentication. Auto uses PS4/5 when an auth device is plugged in, and PS3 otherwise. For Fortnite Festival you can use a profile that emulates a keyboard to avoid needing auth.",
+      "Auto": "Auto",
       "PS3": "PS3",
       "PS4": "PS4/5"
     },

@@ -161,6 +161,7 @@ const usb = (forcedType?: proto.ConsoleMode): proto.IProfileAssignmentInfo => ({
     forcedType: forcedType ?? null,
     xinputOnWindows: true,
     ps4OrPs5Mode: false,
+    ps4OrPs5Auto: true,
   },
 });
 

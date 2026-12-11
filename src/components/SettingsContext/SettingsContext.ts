@@ -356,12 +356,29 @@ function findFastFirmwareUploadReports(device: HIDDevice): {
   return {};
 }
 
-export const ps4Subtypes = [
+// Controller types that can pick PS3 mode on a PS4/5, as some PS4 games take their PS3 versions without auth:
+// Rock Band 4 takes PS3 instruments, and many racing games take the G27 a wheel shows up as in PS3 mode.
+// Every other type always runs in PS4/5 mode there.
+export const ps3FallbackSubtypes = [
   proto.SubType.GuitarHeroDrums,
   proto.SubType.RockBandDrums,
   proto.SubType.GuitarHeroGuitar,
   proto.SubType.RockBandGuitar,
+  proto.SubType.Wheel,
 ];
+// The PS4/5 controller type setting: PS3, PS4/5, or auto (PS4/5 only while an auth device is plugged in)
+export type Ps4ModeValue = 'false' | 'true' | 'auto';
+export function ps4ModeValue(
+  consoleType: { ps4OrPs5Mode?: boolean | null; ps4OrPs5Auto?: boolean | null } | null | undefined
+): Ps4ModeValue {
+  if (consoleType?.ps4OrPs5Auto) {
+    return 'auto';
+  }
+  return consoleType?.ps4OrPs5Mode ? 'true' : 'false';
+}
+export function ps4ModeFields(value: Ps4ModeValue) {
+  return { ps4OrPs5Mode: value === 'true', ps4OrPs5Auto: value === 'auto' };
+}
 // Only exist as HID devices, so they always stay in HID mode on Windows
 export const hidOnlySubtypes = [proto.SubType.KeyboardMania];
 export class MappingStatus {
@@ -938,6 +955,7 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
             assignment.consoleType.ps4OrPs5Mode === null
           ) {
             assignment.consoleType.ps4OrPs5Mode = profile.opts?.ps4OrPs5Mode ?? false;
+            assignment.consoleType.ps4OrPs5Auto ??= profile.opts?.ps4OrPs5Auto ?? false;
           }
         }
       });
@@ -2364,6 +2382,7 @@ const configStore = create<ConfigState & Actions>()(
                 forcedType: null,
                 xinputOnWindows: true,
                 ps4OrPs5Mode: false,
+                ps4OrPs5Auto: true,
               },
             },
           ],
@@ -2972,7 +2991,7 @@ const configStore = create<ConfigState & Actions>()(
       // If a subtype supports PS3 mappings, then allow setting the option, otherwise force ps4 mode
       config.profiles = state.mappingStatus.map((x, i) => {
         const profile = config.profiles![i];
-        const isPs4Subtype = ps4Subtypes.includes(profile.opts.deviceToEmulate);
+        const isPs4Subtype = ps3FallbackSubtypes.includes(profile.opts.deviceToEmulate);
         const isHidOnly = hidOnlySubtypes.includes(profile.opts.deviceToEmulate);
         const profileSlots = getProfileSlots(profile);
         const midiChannels = new Map(
@@ -2992,6 +3011,7 @@ const configStore = create<ConfigState & Actions>()(
                     ...assignment.consoleType,
                     xinputOnWindows: !isHidOnly && (assignment.consoleType.xinputOnWindows ?? true),
                     ps4OrPs5Mode: !isPs4Subtype || !!assignment.consoleType.ps4OrPs5Mode,
+                    ps4OrPs5Auto: isPs4Subtype && !!assignment.consoleType.ps4OrPs5Auto,
                   }
                 : undefined,
               input: assignment.input?.input
@@ -3018,6 +3038,7 @@ const configStore = create<ConfigState & Actions>()(
           .find((a) => a.consoleType)?.consoleType;
         const xinputOnWindows = firstConsoleType?.xinputOnWindows ?? true;
         const ps4OrPs5Mode = !isPs4Subtype || !!firstConsoleType?.ps4OrPs5Mode;
+        const ps4OrPs5Auto = isPs4Subtype && !!firstConsoleType?.ps4OrPs5Auto;
         // the firmware only turns the tap frets into a slider value when this is on
         const supportsSlider = Object.values(x).some((x) => {
           const button = x.mapping.mapping.ghButton;
@@ -3038,6 +3059,7 @@ const configStore = create<ConfigState & Actions>()(
             supportsSlider,
             xinputOnWindows,
             ps4OrPs5Mode,
+            ps4OrPs5Auto,
           },
           assignments,
           mappings: Object.values(x).map(({ mapping }) => ({

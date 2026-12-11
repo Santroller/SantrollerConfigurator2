@@ -224,9 +224,12 @@ import {
   hidOnlySubtypes,
   isDeviceAssigned,
   isMidiOutDevice,
-  ps4Subtypes,
+  ps4ModeFields,
+  ps4ModeValue,
+  ps3FallbackSubtypes,
   requiresAssignment,
   useConfigStore,
+  type Ps4ModeValue,
 } from '@/components/SettingsContext/SettingsContext';
 import { countMappingsDroppedBySubType } from '@/components/SettingsContext/subTypeMappings';
 import { calibratesAsTrigger } from '@/components/SettingsContext/triggerDeadzone';
@@ -8362,7 +8365,7 @@ export function SantrollerAssignment({
                     </Input.Wrapper>
                   </>
                 )}
-                {ps4Subtypes.includes(type) && (
+                {ps3FallbackSubtypes.includes(type) && (
                   <>
                     <Space h="md" />
                     <Input.Wrapper
@@ -8372,15 +8375,16 @@ export function SantrollerAssignment({
                       <SegmentedControl
                         fullWidth
                         data={[
+                          { label: t('main.ps4EmulationMode.Auto'), value: 'auto' },
                           { label: t('main.ps4EmulationMode.PS3'), value: 'false' },
                           { label: t('main.ps4EmulationMode.PS4'), value: 'true' },
                         ]}
-                        value={(mapping.consoleType.ps4OrPs5Mode ?? false) ? 'true' : 'false'}
+                        value={ps4ModeValue(mapping.consoleType)}
                         onChange={(val) =>
                           dispatch({
                             consoleType: {
                               ...mapping.consoleType,
-                              ps4OrPs5Mode: val === 'true',
+                              ...ps4ModeFields(val as Ps4ModeValue),
                             },
                           })
                         }
@@ -9464,6 +9468,7 @@ function SantrollerAssignmentList({
                 forcedType: null,
                 xinputOnWindows: true,
                 ps4OrPs5Mode: false,
+                ps4OrPs5Auto: true,
               },
             },
           ],
@@ -9509,6 +9514,7 @@ function SantrollerAssignmentList({
                 forcedType: null,
                 xinputOnWindows: true,
                 ps4OrPs5Mode: false,
+                ps4OrPs5Auto: true,
               },
             },
             { wiiExt: proto.WiiExtType.WiiGuitarHeroGuitar },
@@ -9525,6 +9531,7 @@ function SantrollerAssignmentList({
                 forcedType: null,
                 xinputOnWindows: true,
                 ps4OrPs5Mode: false,
+                ps4OrPs5Auto: true,
               },
             },
             { ps2Cnt: proto.PS2ControllerType.PS2ControllerTypeGuitar },
@@ -9541,6 +9548,7 @@ function SantrollerAssignmentList({
                 forcedType: null,
                 xinputOnWindows: true,
                 ps4OrPs5Mode: false,
+                ps4OrPs5Auto: true,
               },
             },
             { input: { input: {} } },
@@ -9844,6 +9852,7 @@ function SantrollerAssignmentList({
                       forcedType: null,
                       xinputOnWindows: true,
                       ps4OrPs5Mode: false,
+                      ps4OrPs5Auto: true,
                     },
                   })
                 }
@@ -9870,6 +9879,9 @@ function SantrollerAssignmentList({
                               forcedType: null,
                               xinputOnWindows: emulationItem?.consoleType?.xinputOnWindows ?? true,
                               ps4OrPs5Mode: emulationItem?.consoleType?.ps4OrPs5Mode ?? false,
+                              ps4OrPs5Auto: emulationItem?.consoleType
+                                ? !!emulationItem.consoleType.ps4OrPs5Auto
+                                : true,
                             },
                           });
                           break;
@@ -9909,6 +9921,7 @@ function SantrollerAssignmentList({
                                 forcedType: null,
                                 xinputOnWindows: prevConsole?.xinputOnWindows ?? true,
                                 ps4OrPs5Mode: prevConsole?.ps4OrPs5Mode ?? false,
+                                ps4OrPs5Auto: prevConsole ? !!prevConsole.ps4OrPs5Auto : true,
                               },
                             });
                             break;
@@ -9919,6 +9932,7 @@ function SantrollerAssignmentList({
                                 forcedType: proto.ConsoleMode.ModeXbox360,
                                 xinputOnWindows: prevConsole?.xinputOnWindows ?? true,
                                 ps4OrPs5Mode: prevConsole?.ps4OrPs5Mode ?? false,
+                                ps4OrPs5Auto: prevConsole ? !!prevConsole.ps4OrPs5Auto : true,
                               },
                             });
                             break;
@@ -9929,6 +9943,7 @@ function SantrollerAssignmentList({
                                 forcedType: null,
                                 xinputOnWindows: prevConsole?.xinputOnWindows ?? true,
                                 ps4OrPs5Mode: prevConsole?.ps4OrPs5Mode ?? false,
+                                ps4OrPs5Auto: prevConsole ? !!prevConsole.ps4OrPs5Auto : true,
                               },
                             });
                             break;
@@ -10010,7 +10025,7 @@ function SantrollerAssignmentList({
                             />
                           </Input.Wrapper>
                         )}
-                        {ps4Subtypes.includes(type) && (
+                        {ps3FallbackSubtypes.includes(type) && (
                           <Input.Wrapper
                             size="xs"
                             label={t('main.ps4EmulationMode.label')}
@@ -10020,21 +10035,18 @@ function SantrollerAssignmentList({
                               fullWidth
                               size="xs"
                               data={[
+                                { label: t('main.ps4EmulationMode.Auto'), value: 'auto' },
                                 { label: t('main.ps4EmulationMode.PS3'), value: 'false' },
                                 { label: t('main.ps4EmulationMode.PS4'), value: 'true' },
                               ]}
-                              value={
-                                (emulationItem?.consoleType?.ps4OrPs5Mode ?? false)
-                                  ? 'true'
-                                  : 'false'
-                              }
+                              value={ps4ModeValue(emulationItem?.consoleType)}
                               onChange={(val) =>
                                 updateEmulation({
                                   consoleType: {
                                     ...emulationItem?.consoleType,
                                     consoleType: null,
                                     forcedType: null,
-                                    ps4OrPs5Mode: val === 'true',
+                                    ...ps4ModeFields(val as Ps4ModeValue),
                                   },
                                 })
                               }
@@ -10473,8 +10485,8 @@ function BlankProfileWizard({
   const [xinputOnWindows, setXinputOnWindows] = useState<boolean>(
     initialEmul?.consoleType?.xinputOnWindows ?? true
   );
-  const [ps4OrPs5Mode, setPs4OrPs5Mode] = useState<boolean>(
-    initialEmul?.consoleType?.ps4OrPs5Mode ?? false
+  const [ps4OrPs5Mode, setPs4OrPs5Mode] = useState<Ps4ModeValue>(
+    initialEmul?.consoleType ? ps4ModeValue(initialEmul.consoleType) : 'auto'
   );
   const [bluetoothMode, setBluetoothMode] = useState<proto.BluetoothMode>(
     initialEmul?.bluetooth ?? proto.BluetoothMode.BTStandard
@@ -10490,7 +10502,7 @@ function BlankProfileWizard({
     forced: proto.ConsoleMode,
     specific: proto.ConsoleType,
     xinput: boolean,
-    ps4: boolean,
+    ps4: Ps4ModeValue,
     btMode: proto.BluetoothMode,
     hosts: proto.IProfileAssignmentInfo[],
     claimLocal: boolean,
@@ -10507,7 +10519,7 @@ function BlankProfileWizard({
             consoleType: uMode === 'specific' ? specific : null,
             forcedType: uMode === 'forced' ? forced : null,
             xinputOnWindows: xinput,
-            ps4OrPs5Mode: ps4,
+            ...ps4ModeFields(ps4),
           },
         });
         break;
@@ -10554,7 +10566,7 @@ function BlankProfileWizard({
     forcedConsole?: proto.ConsoleMode;
     specificConsole?: proto.ConsoleType;
     xinputOnWindows?: boolean;
-    ps4OrPs5Mode?: boolean;
+    ps4OrPs5Mode?: Ps4ModeValue;
     bluetoothMode?: proto.BluetoothMode;
     hostAssignments?: proto.IProfileAssignmentInfo[];
     claimLocalInputs?: boolean;
@@ -11041,7 +11053,7 @@ function BlankProfileWizard({
                       />
                     </Input.Wrapper>
                   )}
-                  {ps4Subtypes.includes(deviceToEmulate) && (
+                  {ps3FallbackSubtypes.includes(deviceToEmulate) && (
                     <Input.Wrapper
                       size="xs"
                       label={t('main.ps4EmulationMode.label')}
@@ -11051,14 +11063,15 @@ function BlankProfileWizard({
                         fullWidth
                         size="xs"
                         data={[
+                          { label: t('main.ps4EmulationMode.Auto'), value: 'auto' },
                           { label: t('main.ps4EmulationMode.PS3'), value: 'false' },
                           { label: t('main.ps4EmulationMode.PS4'), value: 'true' },
                         ]}
-                        value={ps4OrPs5Mode ? 'true' : 'false'}
+                        value={ps4OrPs5Mode}
                         onChange={(val) => {
-                          const isPs4 = val === 'true';
-                          setPs4OrPs5Mode(isPs4);
-                          syncToProfile({ ps4OrPs5Mode: isPs4 });
+                          const mode = val as Ps4ModeValue;
+                          setPs4OrPs5Mode(mode);
+                          syncToProfile({ ps4OrPs5Mode: mode });
                         }}
                       />
                     </Input.Wrapper>
@@ -12178,6 +12191,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                                             forcedType: null,
                                             xinputOnWindows: true,
                                             ps4OrPs5Mode: false,
+                                            ps4OrPs5Auto: true,
                                           },
                                         },
                                       ],
@@ -12308,6 +12322,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                                               forcedType: null,
                                               xinputOnWindows: true,
                                               ps4OrPs5Mode: false,
+                                              ps4OrPs5Auto: true,
                                             },
                                           },
                                           { wiiExt: proto.WiiExtType.WiiGuitarHeroGuitar },
@@ -12340,6 +12355,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                                               forcedType: null,
                                               xinputOnWindows: true,
                                               ps4OrPs5Mode: false,
+                                              ps4OrPs5Auto: true,
                                             },
                                           },
                                           {
@@ -12372,6 +12388,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                                             forcedType: null,
                                             xinputOnWindows: true,
                                             ps4OrPs5Mode: false,
+                                            ps4OrPs5Auto: true,
                                           },
                                         },
                                         { input: { input: {} } },

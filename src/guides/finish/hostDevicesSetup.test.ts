@@ -21,7 +21,13 @@ const {
 } = await import('./hostDevicesSetup');
 
 const AUTO: proto.IProfileAssignmentInfo = {
-  consoleType: { consoleType: null, forcedType: null, xinputOnWindows: true, ps4OrPs5Mode: false },
+  consoleType: {
+    consoleType: null,
+    forcedType: null,
+    xinputOnWindows: true,
+    ps4OrPs5Mode: false,
+    ps4OrPs5Auto: true,
+  },
 };
 const GAMEPAD: proto.IProfileAssignmentInfo = { usbType: proto.SubType.Gamepad };
 
