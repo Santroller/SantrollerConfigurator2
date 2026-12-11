@@ -26,10 +26,11 @@ import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { useGuideChoice } from '../guideChoices';
-import { PeripheralStatus } from '../peripheral/peripheralGuideSteps';
+import { PeripheralStatus, PeripheralWiringStep } from '../peripheral/peripheralGuideSteps';
 import { findPeripheral, usePeripheralBootPins } from '../peripheral/peripheralSetup';
 import { GuideStepProps } from '../types';
 import { gpPin, pinWithLabel } from '../wiringText';
+import { UsbHubDiagram } from './UsbHubDiagram';
 import {
   ensureHubDevice,
   ensurePeripheralUsbHost,
@@ -130,6 +131,12 @@ export function UsbHubIntroStep(props: GuideStepProps) {
       <Text size="sm">{t(`${P}.hub-intro.intro`)}</Text>
       {/* In the guide's own column, so it can be picked without a controller connected */}
       <HostPicker />
+      <Stack gap={4}>
+        <UsbHubDiagram withHost={host === 'yes'} />
+        <Text size="xs" c="dimmed" ta="center">
+          {t(`${P}.hub-intro.diagramCaption`)}
+        </Text>
+      </Stack>
 
       <Title order={4}>{t(`${P}.hub-intro.consolesTitle`)}</Title>
       <GuideList iconColor="blue" items={t(`${P}.hub-intro.consoles`, { returnObjects: true })} />
@@ -260,6 +267,11 @@ export function UsbHubWiringStep(props: GuideStepProps) {
       onPrevious={props.onPrevious}
     />
   );
+}
+
+// The secondary Pico's wiring, powered over VBUS so its USB socket gets the console's full 5V
+export function UsbHubPeripheralWiringStep(props: GuideStepProps) {
+  return <PeripheralWiringStep {...props} power="vbus" />;
 }
 
 // With a USB host picked, after the secondary Pico's own steps: the USB host on it, for controllers,

@@ -215,8 +215,16 @@ export function PeripheralFlashStep(props: GuideStepProps) {
   );
 }
 
+// Where the power link is in periph-wiring.wiringSteps
+const POWER_STEP = 3;
+
 // Step 3: wire the two Picos together and add the peripheral on the main one
-export function PeripheralWiringStep(props: GuideStepProps) {
+// power: what links the two Picos' power. VSYS by default, as each Pico's VSYS diode keeps either
+// one safe on USB. The hub guide uses VBUS, so the USB socket on the secondary Pico gets the full 5V
+export function PeripheralWiringStep({
+  power = 'vsys',
+  ...props
+}: GuideStepProps & { power?: 'vsys' | 'vbus' }) {
   const { t } = useTranslation();
   const connected = useConfigStore((state) => state.connected);
   const peripheral = usePeripheral();
@@ -233,13 +241,17 @@ export function PeripheralWiringStep(props: GuideStepProps) {
     secId: gpPin(boot.idPin),
   };
 
+  const wiringSteps = [
+    ...(t(`${P}.periph-wiring.wiringSteps`, { returnObjects: true, ...pinText }) as string[]),
+  ];
+  if (power === 'vbus') {
+    wiringSteps[POWER_STEP] = t(`${P}.periph-wiring.powerVbus`);
+  }
+
   const guideContent = (
     <Stack gap="md">
       <Title order={4}>{t('guides.common.wiringTitle')}</Title>
-      <GuideList
-        type="ordered"
-        items={t(`${P}.periph-wiring.wiringSteps`, { returnObjects: true, ...pinText })}
-      />
+      <GuideList type="ordered" items={wiringSteps} />
       <Alert color="blue" variant="light" icon={<IconCpu size={16} />}>
         <Text size="sm">{t(`${P}.periph-wiring.secondBody`, pinText)}</Text>
       </Alert>
@@ -250,7 +262,9 @@ export function PeripheralWiringStep(props: GuideStepProps) {
     ['SDA', pinText.mainSda, pinText.secSda],
     ['SCL', pinText.mainScl, pinText.secScl],
     ['GND', pinWithLabel(38, 'GND'), pinWithLabel(38, 'GND')],
-    ['VSYS', pinWithLabel(39, 'VSYS'), pinWithLabel(39, 'VSYS')],
+    power === 'vbus'
+      ? ['VBUS', pinWithLabel(40, 'VBUS'), pinWithLabel(40, 'VBUS')]
+      : ['VSYS', pinWithLabel(39, 'VSYS'), pinWithLabel(39, 'VSYS')],
     [
       'ID',
       '-',

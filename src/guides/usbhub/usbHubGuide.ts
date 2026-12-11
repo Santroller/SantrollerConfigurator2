@@ -1,8 +1,9 @@
-import { PeripheralFlashStep, PeripheralWiringStep } from '../peripheral/peripheralGuideSteps';
+import { PeripheralFlashStep } from '../peripheral/peripheralGuideSteps';
 import { GuideContext, GuideSource } from '../types';
 import {
   UsbHubHostStep,
   UsbHubIntroStep,
+  UsbHubPeripheralWiringStep,
   UsbHubPortsStep,
   UsbHubWiringStep,
 } from './usbHubGuideSteps';
@@ -25,7 +26,7 @@ export const USB_HUB_GUIDE: GuideSource = {
     },
     {
       id: 'periph-wiring',
-      render: PeripheralWiringStep,
+      render: UsbHubPeripheralWiringStep,
       visible: withUsbHost,
     },
     { id: 'hub-usb-host', render: UsbHubHostStep, visible: withUsbHost },

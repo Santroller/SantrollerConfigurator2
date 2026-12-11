@@ -4993,7 +4993,27 @@
             "The Pico starts as a normal controller, and works out which console it's plugged into.",
             "On a console that uses the hub, it reloads as a USB hub instead.",
             "Each USB profile that's active goes on its own port, up to {{ports}}, in the order the profiles are listed."
-          ]
+          ],
+          "diagramCaption": "Each USB profile is its own controller on a port of the hub. With a secondary Pico, what's plugged into it (such as each instrument on a 360 receiver) can drive those profiles, and a DualShock 4 or dongle there passes PS4 auth for all of them.",
+          "diagram": {
+            "console": "Console",
+            "consoleModes": "PS3 · PS4 · Switch · Wii · OG Xbox",
+            "usbLink": "Pico's own USB port, or a cable of its own",
+            "mainPico": "Main Pico",
+            "hub": "USB hub output (PIO USB)",
+            "port": "Port {{n}}",
+            "profile": "Profile {{n}}",
+            "mainInputs": "Buttons, frets and devices wired to it still work, mapped in each profile",
+            "mainNoHost": "It can't also have a USB host, as both need PIO USB",
+            "i2c": "I2C, four wires",
+            "secondaryPico": "Secondary Pico",
+            "optional": "Optional",
+            "usbHost": "USB host (PIO USB) + USB socket",
+            "usbHostDesc": "Read by the main Pico over I2C",
+            "receiver": "360 wireless receiver",
+            "auth": "DualShock 4 / PS4 dongle",
+            "controllers": "Other USB controllers"
+          }
         },
         "hub-wiring": {
           "shortTitle": "Wiring",
@@ -5039,7 +5059,7 @@
           "description": "Wire a USB socket to the secondary Pico and add a USB host to it.",
           "intro": "The main Pico can't have a USB host of its own alongside the hub, as they both need PIO USB, so anything you want to plug in goes into a USB socket on the secondary Pico instead.",
           "wiringSteps": [
-            "Power (Red): Solder the socket's 5V wire to VSYS (Pin 39) on the secondary Pico, which the main Pico already powers.",
+            "Power (Red): Solder the socket's 5V wire to VBUS (Pin 40) on the secondary Pico, which carries the 5V from the main Pico.",
             "Ground (Black): Solder the socket's GND wire to GND (Pin 38) on the secondary Pico.",
             "D+ (Green): Connect the socket's D+ wire straight to {{dp}} on the secondary Pico.",
             "D- (White): Connect the socket's D- wire straight to {{dm}} on the secondary Pico. If D- ends up on the lower pin, change the pin order in the USB host's settings."
@@ -5847,7 +5867,8 @@
           "deviceTitle": "Peripheral on the Main Pico",
           "deviceDesc": "Adds a Peripheral device to the main Pico, on pins no other device uses. Change its SDA / SCL below to wherever you wired it, and its address to 0x76 if its ID pin goes to GND.",
           "addedBadge": "Peripheral added at {{address}}",
-          "addBtn": "Add Peripheral"
+          "addBtn": "Add Peripheral",
+          "powerVbus": "Power: Connect VBUS (Pin 40) on both Picos, so the secondary Pico and its USB socket get the console's full 5V. Don't plug the secondary Pico into USB while it's wired up, as its VBUS is joined to the main Pico's."
         },
         "periph-test": {
           "shortTitle": "Test",
@@ -5954,7 +5975,8 @@
         "rfFatPinout": "Xbox 360 Fat RF Module Connector Pinout",
         "rfSlimScheme": "Xbox 360 Slim RF Module Wiring Scheme",
         "rfFatTestPoints": "Xbox 360 Fat RF Module Rev H Test Points",
-        "xboxOneAuthChip": "Xbox One auth chip pinout"
+        "xboxOneAuthChip": "Xbox One auth chip pinout",
+        "usbHubDiagram": "Diagram of the USB hub setup: a console, the main Pico showing it a hub with a profile on each port, and a secondary Pico with a USB host connected over I2C"
       },
       "suppliesTitle": "Supplies Required",
       "thPicoPin": "Pico Pin",
