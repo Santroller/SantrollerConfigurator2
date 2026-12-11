@@ -7573,9 +7573,10 @@ const HostProfileAssignmentTypes: ProfileAssignmentTypes[] = [
   'usbDevice',
   'bluetoothDevice',
   'bluetoothType',
-  'midiChannel',
-  'midiProGuitar',
 ];
+// MIDI is its own kind of rule: any MIDI device (USB host, bluetooth or serial) sending on a channel. The USB /
+// bluetooth controller rules above never match a MIDI device
+const MidiProfileAssignmentTypes: ProfileAssignmentTypes[] = ['midiChannel', 'midiProGuitar'];
 const DeviceProfileAssignmentTypes = TARGET_ASSIGNMENT_TYPES;
 type EmulationMode =
   | 'consoleType'
@@ -7588,6 +7589,7 @@ const AllProfileAssignmentTypes: ProfileAssignmentTypes[] = OtherAssignmentTypes
   LocalAssignmentTypes
 )
   .concat(HostProfileAssignmentTypes)
+  .concat(MidiProfileAssignmentTypes)
   .concat(DeviceProfileAssignmentTypes);
 type TriggerPatch = {
   trigger?: proto.AnalogToDigitalTriggerType;
@@ -8219,6 +8221,13 @@ export function SantrollerAssignment({
                   </Combobox.Option>
                 ))}
               </Combobox.Group>
+              <Combobox.Group label={t('assignments.hostMidi')}>
+                {MidiProfileAssignmentTypes.map((item) => (
+                  <Combobox.Option value={item} key={item} selected={!!mapping[item]}>
+                    <AssignmentOption value={FixLabel(mode, type, item, legendMode)} />
+                  </Combobox.Option>
+                ))}
+              </Combobox.Group>
               <Combobox.Group label={t('assignments.emulation')}>
                 {DeviceProfileAssignmentTypes.map((item) => (
                   <Combobox.Option value={item} key={item} selected={!!mapping[item]}>
@@ -8645,15 +8654,22 @@ function useConnectedSpecificDevices(kind: 'usb' | 'bt'): ConnectedSpecificDevic
 
 function ConnectedDevicePicker({
   kind,
+  midi,
   current,
   onPick,
 }: {
   kind: 'usb' | 'bt';
+  // Only MIDI devices, for a MIDI rule's device, or only controllers, for a USB / bluetooth controller rule
+  midi: boolean;
   current: proto.ISpecificUsbDevice | proto.ISpecificBluetoothDevice | null | undefined;
   onPick: (device: { vid: number; pid: number; subtype?: proto.SubType }) => void;
 }) {
   const { t } = useTranslation();
-  const devices = useConnectedSpecificDevices(kind);
+  const allDevices = useConnectedSpecificDevices(kind);
+  const devices = useMemo(
+    () => allDevices.filter((x) => (x.subtype === proto.SubType.Midi) === midi),
+    [allDevices, midi]
+  );
   if (devices.length === 0) {
     return null;
   }
@@ -8847,6 +8863,7 @@ function MidiSourceDeviceEditor({
         <>
           <ConnectedDevicePicker
             kind={kind === 'usbDevice' ? 'usb' : 'bt'}
+            midi
             current={specific}
             onPick={({ vid, pid }) => setSpecific(vid, pid)}
           />
@@ -8968,8 +8985,9 @@ export function ControllerSourcesEditor({
   const showPsx = hasPsx || assignments.some((x) => x.ps2Cnt != null);
   const showSnes = hasSnes || assignments.some((x) => x.snesCnt != null);
   const showJoybus = hasJoybus || assignments.some((x) => x.joybusCnt != null);
-  const hasAnySource =
-    showUsbHost || showBluetooth || showMidi || showWii || showPsx || showSnes || showJoybus;
+  const hasControllerSource =
+    showUsbHost || showBluetooth || showWii || showPsx || showSnes || showJoybus;
+  const hasAnySource = hasControllerSource || showMidi;
 
   const cards = hostIndices.map(({ item, idx, slotId, type: hType }) => (
     <Card
@@ -9045,6 +9063,7 @@ export function ControllerSourcesEditor({
         {hType === 'usbDevice' && (
           <ConnectedDevicePicker
             kind="usb"
+            midi={false}
             current={item.usbDevice}
             onPick={({ vid, pid, subtype }) =>
               onUpdateSource(idx, {
@@ -9117,6 +9136,7 @@ export function ControllerSourcesEditor({
         {hType === 'bluetoothDevice' && (
           <ConnectedDevicePicker
             kind="bt"
+            midi={false}
             current={item.bluetoothDevice}
             onPick={({ vid, pid, subtype }) =>
               onUpdateSource(idx, {
@@ -9246,6 +9266,7 @@ export function ControllerSourcesEditor({
               )}
             </Text>
           )}
+          {hasControllerSource && <Menu.Label>{t('assignments.source.controllers')}</Menu.Label>}
           {showUsbHost && (
             <>
               <Menu.Item onClick={() => onAddSource('usbType')}>
@@ -9263,16 +9284,6 @@ export function ControllerSourcesEditor({
               </Menu.Item>
               <Menu.Item onClick={() => onAddSource('bluetoothDevice')}>
                 {t('assignments.source.bluetoothDevice')}
-              </Menu.Item>
-            </>
-          )}
-          {showMidi && (
-            <>
-              <Menu.Item onClick={() => onAddSource('midiChannel')}>
-                {t('assignments.source.midiChannel')}
-              </Menu.Item>
-              <Menu.Item onClick={() => onAddSource('midiProGuitar')}>
-                {t('assignments.source.midiProGuitar')}
               </Menu.Item>
             </>
           )}
@@ -9295,6 +9306,18 @@ export function ControllerSourcesEditor({
             <Menu.Item onClick={() => onAddSource('joybusCnt')}>
               {t('assignments.source.joybusCnt')}
             </Menu.Item>
+          )}
+          {showMidi && (
+            <>
+              {hasControllerSource && <Menu.Divider />}
+              <Menu.Label>{t('assignments.source.midi')}</Menu.Label>
+              <Menu.Item onClick={() => onAddSource('midiChannel')}>
+                {t('assignments.source.midiChannel')}
+              </Menu.Item>
+              <Menu.Item onClick={() => onAddSource('midiProGuitar')}>
+                {t('assignments.source.midiProGuitar')}
+              </Menu.Item>
+            </>
           )}
         </Menu.Dropdown>
       </Menu>
@@ -12407,7 +12430,11 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                     </Group>
                     <Group gap="md" align="center">
                       <ExpandCollapseAll cards={ruleCards} />
-                      <Anchor component={Link} to="/guides/using-santroller?step=assignments" size="sm">
+                      <Anchor
+                        component={Link}
+                        to="/guides/using-santroller?step=assignments"
+                        size="sm"
+                      >
                         {t('assignments.learnMore')}
                       </Anchor>
                     </Group>
