@@ -207,6 +207,52 @@ export function isSelectableWiiAxis(key: string, selected?: string): boolean {
   );
 }
 
+// The WiiAxisType / WiiButtonType name prefixes the firmware reads for each extension (wii_extension_decoder.cpp
+// reads nothing outside them). Drum pads aren't here, they come in as MIDI notes
+function wiiInputPrefixes(type: proto.WiiExtType): { axes: string[]; buttons: string[] } | null {
+  const T = proto.WiiExtType;
+  switch (type) {
+    case T.WiiClassicController:
+    case T.WiiClassicControllerPro:
+      return { axes: ['WiiAxisClassic'], buttons: ['WiiButtonClassic'] };
+    case T.WiiGuitarHeroGuitar:
+      return { axes: ['WiiAxisGuitar'], buttons: ['WiiButtonGuitar'] };
+    case T.WiiGuitarHeroDrums:
+      return { axes: ['WiiAxisDrum'], buttons: ['WiiButtonDrum'] };
+    case T.WiiDjHeroTurntable:
+      return { axes: ['WiiAxisDj'], buttons: ['WiiButtonDjHero'] };
+    case T.WiiTaikoNoTatsujinController:
+      return { axes: [], buttons: ['WiiButtonTaTaCon'] };
+    case T.WiiNunchuk:
+      return { axes: ['WiiAxisNunchuk'], buttons: ['WiiButtonNunchuk'] };
+    case T.WiiThqUdrawTablet:
+      return { axes: ['WiiAxisUDraw'], buttons: ['WiiButtonUDraw'] };
+    case T.WiiUbisoftDrawsomeTablet:
+      return { axes: ['WiiAxisDrawsome'], buttons: [] };
+    default:
+      // No extension, not initialised or Motion Plus: nothing to narrow it down by
+      return null;
+  }
+}
+
+// Only the inputs of the extensions a slot is for (or the one plugged in, without a slot), so a Guitar Hero guitar
+// slot doesn't offer Classic Controller buttons. Everything is offered when the extension isn't known
+export function getWiiInputFilters(types: proto.WiiExtType[]) {
+  const known = types.map(wiiInputPrefixes).filter((x) => x !== null);
+  if (!known.length) {
+    return { axis: isSelectableWiiAxis, button: () => true };
+  }
+  const axes = known.flatMap((x) => x.axes);
+  const buttons = known.flatMap((x) => x.buttons);
+  return {
+    axis: (key: string, selected?: string) =>
+      key === selected ||
+      (axes.some((prefix) => key.startsWith(prefix)) && isSelectableWiiAxis(key, selected)),
+    button: (key: string, selected?: string) =>
+      key === selected || buttons.some((prefix) => key.startsWith(prefix)),
+  };
+}
+
 export type SelectedInput = {
   [Kind in InputKind]: {
     kind: Kind;

@@ -163,9 +163,9 @@ import {
   getRuleSummaryParts,
   getSelectedInput,
   getSNESInputFilters,
+  getWiiInputFilters,
   isAnalogInput,
   isDrumInput,
-  isSelectableWiiAxis,
   midiInputSourceType,
   moveWiiDrumNotesToMidiSlot,
   ProfileSlot,
@@ -3084,6 +3084,14 @@ function SantrollerInput({
       slotTypes.length ? slotTypes : device?.ps2CntType != null ? [device.ps2CntType] : []
     );
   }, [matchingSlot, device?.ps2CntType]);
+  const wiiInputFilters = useMemo(() => {
+    const slotTypes = (matchingSlot?.items ?? [])
+      .map((item) => item.wiiExt)
+      .filter((ext): ext is proto.WiiExtType => ext != null);
+    return getWiiInputFilters(
+      slotTypes.length ? slotTypes : device?.type === 'wii' ? [device.wiiExtType] : []
+    );
+  }, [matchingSlot, device?.type, device?.wiiExtType]);
   const snesInputFilters = useMemo(
     () =>
       getSNESInputFilters(
@@ -3817,8 +3825,9 @@ function SantrollerInput({
           <DropdownOutputBox
             title="input"
             e={proto.WiiAxisType}
-            filterFirstEnum={isSelectableWiiAxis}
+            filterFirstEnum={wiiInputFilters.axis}
             e2={proto.WiiButtonType}
+            filterSecondEnum={wiiInputFilters.button}
             legendMode={legendMode}
             type={type}
             val={input.wiiAxis?.axis}

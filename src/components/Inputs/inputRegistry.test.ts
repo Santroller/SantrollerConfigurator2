@@ -12,6 +12,7 @@ import {
   getPS2InputFilters,
   getSelectedInput,
   getSNESInputFilters,
+  getWiiInputFilters,
   inputUsesDevice,
   isAnalogInput,
   isDrumInput,
@@ -137,6 +138,61 @@ describe('Wii axis choices', () => {
   });
 });
 
+describe('Wii input choices by extension', () => {
+  const names = (e: object) => Object.keys(e).filter((key) => isNaN(Number(key)));
+  const axes = names(proto.WiiAxisType);
+  const buttons = names(proto.WiiButtonType);
+
+  it('only offers a Guitar Hero guitar its own inputs', () => {
+    const filters = getWiiInputFilters([proto.WiiExtType.WiiGuitarHeroGuitar]);
+    expect(axes.filter((key) => filters.axis(key))).toEqual([
+      'WiiAxisGuitarJoystickX',
+      'WiiAxisGuitarJoystickY',
+      'WiiAxisGuitarWhammy',
+    ]);
+    const offered = buttons.filter((key) => filters.button(key));
+    expect(offered.every((key) => key.startsWith('WiiButtonGuitar'))).toBe(true);
+    expect(offered).toContain('WiiButtonGuitarTapOrange');
+    expect(offered).toContain('WiiButtonGuitarPedal');
+  });
+
+  it('keeps an existing selection from another extension', () => {
+    const filters = getWiiInputFilters([proto.WiiExtType.WiiGuitarHeroGuitar]);
+    expect(filters.axis('WiiAxisClassicLeftStickX', 'WiiAxisClassicLeftStickX')).toBe(true);
+    expect(filters.button('WiiButtonClassicHome', 'WiiButtonClassicHome')).toBe(true);
+  });
+
+  it('keeps hiding Classic trigger axes for a Classic Controller', () => {
+    const filters = getWiiInputFilters([proto.WiiExtType.WiiClassicControllerPro]);
+    expect(filters.axis('WiiAxisClassicLeftStickX')).toBe(true);
+    expect(filters.axis('WiiAxisClassicLeftTrigger')).toBe(false);
+    expect(filters.button('WiiButtonClassicLt')).toBe(true);
+    expect(filters.button('WiiButtonGuitarGreen')).toBe(false);
+  });
+
+  it('tells drums and Drawsome apart', () => {
+    const drums = getWiiInputFilters([proto.WiiExtType.WiiGuitarHeroDrums]);
+    expect(axes.filter((key) => drums.axis(key))).toEqual([
+      'WiiAxisDrumJoystickX',
+      'WiiAxisDrumJoystickY',
+    ]);
+    const drawsome = getWiiInputFilters([proto.WiiExtType.WiiUbisoftDrawsomeTablet]);
+    expect(
+      axes.filter((key) => drawsome.axis(key)).every((key) => key.startsWith('WiiAxisDrawsome'))
+    ).toBe(true);
+    expect(buttons.filter((key) => drawsome.button(key))).toEqual([]);
+  });
+
+  it('offers everything when the extension is unknown', () => {
+    for (const types of [[], [proto.WiiExtType.WiiNoExtension], [proto.WiiExtType.WiiMotionPlus]]) {
+      const filters = getWiiInputFilters(types);
+      expect(filters.button('WiiButtonClassicHome')).toBe(true);
+      expect(filters.axis('WiiAxisGuitarWhammy')).toBe(true);
+      expect(filters.axis('WiiAxisClassicLeftTrigger')).toBe(false);
+    }
+  });
+});
+
 describe('isDrumInput', () => {
   it('treats MIDI channel 10 as percussion', () => {
     expect(isDrumInput({ midi: { midiNote: { note: 38, channel: 10 }, deviceid: 0 } })).toBe(true);
@@ -144,7 +200,9 @@ describe('isDrumInput', () => {
   });
 
   it('reads a shifted input as its primary input', () => {
-    const pedal: proto.IInput = { gpio: { pin: 27, pinMode: proto.PinMode.Floating, analog: true } };
+    const pedal: proto.IInput = {
+      gpio: { pin: 27, pinMode: proto.PinMode.Floating, analog: true },
+    };
     const cymbal: proto.IInput = { midi: { midiNote: { note: 49, channel: 10 }, deviceid: 0 } };
     expect(isDrumInput({ shifted: { input: cymbal, shift: pedal } })).toBe(true);
     expect(isAnalogInput({ shifted: { input: cymbal, shift: pedal } })).toBe(true);
