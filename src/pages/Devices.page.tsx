@@ -2833,6 +2833,13 @@ function Xbox360RfDevice({ id }: { id: string }) {
         valid={AllPinsNamed}
         dispatch={(syncPin) => update({ syncPin })}
       />
+      <Switch
+        mt="md"
+        label={t('xbox360Rf.custom_leds.label')}
+        description={t('xbox360Rf.custom_leds.description')}
+        checked={!!rf.customLeds}
+        onChange={(event) => update({ customLeds: event.currentTarget.checked })}
+      />
       <Button mt="md" size="xs" loading={scanning} disabled={scanning} onClick={sync}>
         {t('xbox360Rf.sync')}
       </Button>

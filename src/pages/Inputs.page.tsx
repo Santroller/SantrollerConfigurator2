@@ -5864,7 +5864,12 @@ function LedDeviceOptions() {
   return (
     <>
       {Object.values(deviceStatus)
-        .filter((item) => isLed(item) || item.type === 'mpr121')
+        // An RF module's ring only follows LED mappings once custom LEDs are on
+        .filter(
+          (item) =>
+            (isLed(item) && (item.type !== 'xbox360Rf' || !!item.device.xbox360Rf?.customLeds)) ||
+            item.type === 'mpr121'
+        )
         .map((item) => (
           <Combobox.Option value={item.id} key={item.id}>
             <Group gap="2">
