@@ -7,6 +7,7 @@ import { I2CGroups } from '@/devices/pico/pins';
 export interface PeripheralBootPins {
   sda: number;
   scl: number;
+  // Negative for no ID pin, which always answers on 0x75
   idPin: number;
   pico2: boolean;
 }
@@ -25,8 +26,7 @@ export function peripheralBootValid({ sda, scl, idPin }: PeripheralBootPins): bo
     sdaBlock !== undefined &&
     sdaBlock === I2CGroups[scl] &&
     sda % 2 === 0 &&
-    idPin !== sda &&
-    idPin !== scl
+    (idPin < 0 || (idPin !== sda && idPin !== scl))
   );
 }
 

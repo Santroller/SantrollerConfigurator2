@@ -18,6 +18,7 @@ export function PinBox({
   label,
   dispatch,
   deviceId,
+  parentId: parentIdOverride,
   optional,
 }: {
   pin: number;
@@ -27,6 +28,9 @@ export function PinBox({
   label: string;
   dispatch?: (pin: number) => void;
   deviceId?: string;
+  // Whose devices the pin usage is shown for, when that isn't the device's parent (a peripheral's
+  // own pins, say)
+  parentId?: string;
   // Lets the pin be cleared back to none (-1), and doesn't flag an unset pin as an error
   optional?: boolean;
 }) {
@@ -42,7 +46,7 @@ export function PinBox({
   );
 
   const currentDevice = effectiveDeviceId ? devices[effectiveDeviceId] : undefined;
-  const parentId = currentDevice?.parentId;
+  const parentId = parentIdOverride ?? currentDevice?.parentId;
 
   const relevantDevices = Object.values(devices).filter((d) => d.parentId === parentId);
   const labelsText = getLabel(t, guiDevices, relevantDevices, pin, false);

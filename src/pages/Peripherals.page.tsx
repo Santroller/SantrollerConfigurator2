@@ -13,7 +13,6 @@ import {
   Loader,
   Menu,
   Modal,
-  NumberInput,
   Progress,
   Select,
   SimpleGrid,
@@ -30,16 +29,33 @@ import {
   isMainChipOnlyDeviceKind,
 } from '@/components/Devices/deviceRegistry';
 import { downloadPeripheralUf2, peripheralBootValid } from '@/components/Devices/peripheralUf2';
-import { DeviceContext } from '@/components/Devices/Pins';
+import { DeviceContext, PinBox } from '@/components/Devices/Pins';
 import { Layout } from '@/components/Layout/Layout';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
 import { IdSelectionContext, SelectionBar } from '@/components/Selection/Selection';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
+import {
+  AllPinsNamed,
+  DEFAULT_GPIO_COUNT,
+  I2CGroups,
+  PinOption,
+  SclPins,
+  SdaPins,
+} from '@/devices/pico/pins';
 import { deviceEditors } from '@/pages/Devices.page';
 
 const subDeviceKinds: DeviceKind[] = deviceKinds.filter(
   (k) => k !== 'peripheral' && !isMainChipOnlyDeviceKind(k)
 );
+
+// The pins a secondary Pico can use: the UF2s are for the Pico 1 and 2, whatever the main Pico is
+function picoPins(pins: { [pin: number]: PinOption }, exclude: number[] = []) {
+  return Object.fromEntries(
+    Object.entries(pins).filter(
+      ([pin]) => Number(pin) < DEFAULT_GPIO_COUNT && !exclude.includes(Number(pin))
+    )
+  );
+}
 
 export function PeripheralsPage() {
   const [searchParams] = useSearchParams();
@@ -75,7 +91,7 @@ export function PeripheralsPage() {
 
   const [sdaPin, setSdaPin] = useState<number>(status?.device?.peripheral?.i2c?.sda ?? 0);
   const [sclPin, setSclPin] = useState<number>(status?.device?.peripheral?.i2c?.scl ?? 1);
-  const [idPin, setIdPin] = useState<number>(2);
+  const [idPin, setIdPin] = useState<number>(-1);
   const [pico2, setPico2] = useState<boolean>(false);
   const [selection, setSelection] = useState<string[]>([]);
 
@@ -202,27 +218,32 @@ export function PeripheralsPage() {
           centered
         >
           <Stack gap="md">
-            <NumberInput
-              label={t('peripherals.sda_pin')}
-              value={sdaPin}
-              onChange={(val) => setSdaPin(Number(val))}
-              min={0}
-              max={29}
+            <PinBox
+              label="peripherals.sda_pin"
+              pin={sdaPin}
+              valid={picoPins(SdaPins)}
+              parentId={id}
+              dispatch={setSdaPin}
             />
-            <NumberInput
-              label={t('peripherals.scl_pin')}
-              value={sclPin}
-              onChange={(val) => setSclPin(Number(val))}
-              min={0}
-              max={29}
+            <PinBox
+              label="peripherals.scl_pin"
+              pin={sclPin}
+              valid={picoPins(SclPins)}
+              parentId={id}
+              error={I2CGroups[sdaPin] !== I2CGroups[sclPin] ? 'i2c.incorrect_group' : undefined}
+              dispatch={setSclPin}
             />
-            <NumberInput
-              label={t('peripherals.id_pin')}
-              value={idPin}
-              onChange={(val) => setIdPin(Number(val))}
-              min={0}
-              max={29}
+            <PinBox
+              label="peripherals.id_pin"
+              pin={idPin}
+              valid={picoPins(AllPinsNamed, [sdaPin, sclPin])}
+              parentId={id}
+              optional
+              dispatch={setIdPin}
             />
+            <Text size="xs" c="dimmed" mt={-8}>
+              {t('peripherals.id_pin_desc')}
+            </Text>
             <Select
               label={t('peripherals.target_board')}
               value={pico2 ? 'pico2' : 'pico1'}

@@ -2098,6 +2098,7 @@
     "sda_pin": "SDA Pin",
     "scl_pin": "SCL Pin",
     "id_pin": "ID Selection Pin",
+    "id_pin_desc": "Optional. Leave it unconnected for address 0x75, or wire it to GND for 0x76. Only needed for two secondary Picos on one bus.",
     "target_board": "Target Board",
     "download_confirm": "Download UF2",
     "wrong_chip_title": "Different Chip to the Main Pico",
