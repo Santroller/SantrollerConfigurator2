@@ -28,7 +28,12 @@ import {
   deviceKinds,
   isMainChipOnlyDeviceKind,
 } from '@/components/Devices/deviceRegistry';
-import { downloadPeripheralUf2, peripheralBootValid } from '@/components/Devices/peripheralUf2';
+import { PeripheralFlashButton } from '@/components/Devices/PeripheralFlashButton';
+import {
+  downloadPeripheralUf2,
+  mainIsPico2,
+  peripheralBootValid,
+} from '@/components/Devices/peripheralUf2';
 import { DeviceContext, PinBox } from '@/components/Devices/Pins';
 import { Layout } from '@/components/Layout/Layout';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
@@ -92,7 +97,10 @@ export function PeripheralsPage() {
   const [sdaPin, setSdaPin] = useState<number>(status?.device?.peripheral?.i2c?.sda ?? 0);
   const [sclPin, setSclPin] = useState<number>(status?.device?.peripheral?.i2c?.scl ?? 1);
   const [idPin, setIdPin] = useState<number>(-1);
-  const [pico2, setPico2] = useState<boolean>(false);
+  const mainType = useConfigStore((state) => (state.connected ? state.type : undefined));
+  // Follows the main Pico's chip until one is picked
+  const [pickedPico2, setPico2] = useState<boolean | undefined>(undefined);
+  const pico2 = pickedPico2 ?? mainIsPico2(mainType);
   const [selection, setSelection] = useState<string[]>([]);
 
   const mounted = useMounted();
@@ -253,6 +261,7 @@ export function PeripheralsPage() {
                 { value: 'pico2', label: 'Raspberry Pi Pico 2 (RP2350)' },
               ]}
             />
+            <PeripheralFlashButton pins={bootPins} disabled={!peripheralBootValid(bootPins)} />
             <Flex justify="flex-end">
               <Button
                 onClick={handleDownloadUf2}

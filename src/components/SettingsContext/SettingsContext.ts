@@ -4110,10 +4110,28 @@ function* range(start: number, stop: number, step: number = 1) {
   }
 }
 
-export async function buildUf2FromConfig(
-  pico2: boolean,
-  { buffer, mainLen, auxLen }: { buffer: Uint8Array; mainLen: number; auxLen: number }
-) {
+export interface ConfigUf2Input {
+  buffer: Uint8Array;
+  mainLen: number;
+  auxLen: number;
+}
+
+/** Downloads the firmware UF2 with this config written into it */
+export async function buildUf2FromConfig(pico2: boolean, input: ConfigUf2Input) {
+  const outUf2 = await buildConfigUf2(pico2, input);
+  const blob = new Blob([outUf2.buffer], { type: 'application/octet-stream' });
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = 'santroller.uf2';
+  link.href = blobUrl;
+  // in the page, so the desktop app sees the click too
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+/** The firmware UF2 with this config written into it, for downloading or flashing directly */
+export async function buildConfigUf2(pico2: boolean, { buffer, mainLen, auxLen }: ConfigUf2Input) {
   const board = pico2 ? 'pico2' : 'pico1';
   const [uf2Response, layoutResponse] = await Promise.all([
     fetch(`/santroller_${board}.uf2`, { cache: 'no-cache' }),
@@ -4184,15 +4202,7 @@ export async function buildUf2FromConfig(
     encodeBlock(block, outUf2, i * 512);
     i++;
   }
-  const blob = new Blob([outUf2.buffer], { type: 'application/octet-stream' });
-  const blobUrl = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.download = 'santroller.uf2';
-  link.href = blobUrl;
-  // in the page, so the desktop app sees the click too
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
+  return outUf2;
 }
 export async function buildUf2FromJson(file: File | null, pico2: boolean) {
   try {

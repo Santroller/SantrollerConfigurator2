@@ -11,7 +11,12 @@ const BOOT_STORAGE_KEY = 'santroller.guides.peripheral.boot';
 function loadBootPins(): PeripheralBootPins {
   try {
     const saved = JSON.parse(localStorage.getItem(BOOT_STORAGE_KEY) ?? 'null');
-    return saved ? { ...DEFAULT_PERIPHERAL_BOOT, ...saved } : DEFAULT_PERIPHERAL_BOOT;
+    if (!saved) {
+      return DEFAULT_PERIPHERAL_BOOT;
+    }
+    // The chip isn't kept: it follows whichever main Pico is connected unless picked again
+    const { pico2: _pico2, ...pins } = saved;
+    return { ...DEFAULT_PERIPHERAL_BOOT, ...pins };
   } catch {
     return DEFAULT_PERIPHERAL_BOOT;
   }
@@ -27,7 +32,8 @@ export const usePeripheralBootPins = create<{
   setPins: (changes) => {
     const pins = { ...get().pins, ...changes };
     try {
-      localStorage.setItem(BOOT_STORAGE_KEY, JSON.stringify(pins));
+      const { pico2: _pico2, ...saved } = pins;
+      localStorage.setItem(BOOT_STORAGE_KEY, JSON.stringify(saved));
     } catch {
       //
     }

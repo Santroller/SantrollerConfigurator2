@@ -25,7 +25,12 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { downloadPeripheralUf2, peripheralBootValid } from '@/components/Devices/peripheralUf2';
+import { PeripheralFlashButton } from '@/components/Devices/PeripheralFlashButton';
+import {
+  downloadPeripheralUf2,
+  mainIsPico2,
+  peripheralBootValid,
+} from '@/components/Devices/peripheralUf2';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
@@ -103,6 +108,9 @@ export function PeripheralIntroStep(props: GuideStepProps) {
 export function PeripheralFlashStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const { pins, setPins } = usePeripheralBootPins();
+  const mainType = useConfigStore((state) => (state.connected ? state.type : undefined));
+  // The secondary Pico is usually the same chip as the main one
+  const pico2 = pins.pico2 ?? mainIsPico2(mainType);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState(false);
   const valid = peripheralBootValid(pins);
@@ -111,7 +119,7 @@ export function PeripheralFlashStep(props: GuideStepProps) {
     setDownloading(true);
     setError(false);
     try {
-      await downloadPeripheralUf2(pins);
+      await downloadPeripheralUf2({ ...pins, pico2 });
     } catch {
       setError(true);
     } finally {
@@ -143,7 +151,7 @@ export function PeripheralFlashStep(props: GuideStepProps) {
         </Text>
         <Select
           label={t('peripherals.target_board')}
-          value={pins.pico2 ? 'pico2' : 'pico1'}
+          value={pico2 ? 'pico2' : 'pico1'}
           onChange={(value) => setPins({ pico2: value === 'pico2' })}
           allowDeselect={false}
           data={[
@@ -195,6 +203,7 @@ export function PeripheralFlashStep(props: GuideStepProps) {
             {t(`${P}.periph-flash.downloadError`)}
           </Text>
         )}
+        <PeripheralFlashButton pins={{ ...pins, pico2 }} disabled={!valid} />
       </Stack>
     </Card>
   );

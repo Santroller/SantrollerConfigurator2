@@ -2101,6 +2101,15 @@
     "id_pin_desc": "Optional. Leave it unconnected for address 0x75, or wire it to GND for 0x76. Only needed for two secondary Picos on one bus.",
     "target_board": "Target Board",
     "download_confirm": "Download UF2",
+    "flash_direct": "Flash Secondary Pico",
+    "flash_direct_desc": "Or flash it from here: hold BOOTSEL on the secondary Pico while plugging it into this computer, then click below.",
+    "flash_direct_mount": "Waiting for the Pico's drive. If it doesn't open by itself, open it in your file manager and flashing carries on.",
+    "flash_direct_no_pico": {
+      "rp2040": "No Pico 1 in its bootloader was found. Hold BOOTSEL while plugging the secondary Pico in, check the Target Board above matches it, and try again.",
+      "rp2350": "No Pico 2 in its bootloader was found. Hold BOOTSEL while plugging the secondary Pico in, check the Target Board above matches it, and try again."
+    },
+    "flash_direct_failed": "Flashing didn't work ({{error}}). Download the UF2 instead and copy it onto the Pico's drive.",
+    "flash_direct_done": "Flashed. The secondary Pico restarts on its own; unplug it and wire it to the main Pico. It won't show up in the configurator, as it only answers the main Pico.",
     "wrong_chip_title": "Different Chip to the Main Pico",
     "wrong_chip_notice": "This secondary Pico uses a different chip to the main one (a Pico 1 with a Pico 2, or the other way round), so the main Pico can't keep its firmware up to date and it may not work properly. Use a secondary Pico with the same chip as the main one, flashed with the peripheral UF2 for that chip.",
     "empty": "No sub-devices configured on this peripheral coprocessor yet. Click + to add a device."
@@ -5837,7 +5846,7 @@
           "flashSteps": [
             "Pick the chip (the same as the main Pico's), the secondary Pico's I2C pins and its ID pin, then click Download Peripheral UF2.",
             "Hold the BOOTSEL button on the secondary Pico while plugging it into your computer. A drive called RPI-RP2 (Pico 1) or RP2350 (Pico 2) shows up.",
-            "Copy the UF2 onto that drive. The Pico restarts by itself when the copy finishes.",
+            "Copy the UF2 onto that drive. The Pico restarts by itself when the copy finishes, and the drive goes away. If the drive is still there, the chip picked doesn't match this Pico: pick the other one, download again and copy that.",
             "Unplug it. It won't show up in the configurator; that's expected, it only answers the main Pico."
           ],
           "onceBody": "You only need to do this once. From then on the main Pico keeps the secondary Pico up to date by copying its own firmware across, which only works when both have the same chip. A secondary Pico on a different chip is left out of date, and the configurator warns about it. Only flash it again to change the pins chosen here.",
