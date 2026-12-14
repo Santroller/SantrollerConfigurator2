@@ -4710,7 +4710,9 @@ export function SantrollerMapping({
       ? [t(`outputs.${fixedLabel}`, label ?? ''), keyLabel].filter(Boolean).join(' ')
       : t('inputs.unmapped');
   const img = `Icons/Input/${FixIcon(mode, type, label || '', legendMode)}.png`;
+  // A keyboard mapping with no output yet shows "Keyboard key", so it still takes button sources
   const button =
+    (type === proto.SubType.KeyboardMouse && mapping.mapping.mouseAxis == null) ||
     mapping.mapping.keycode != null ||
     mapping.mapping.consumerKey != null ||
     !!mapping.mapping.keyboardPassthrough ||
