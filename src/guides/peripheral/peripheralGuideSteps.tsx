@@ -252,9 +252,12 @@ export function PeripheralWiringStep({
     <Stack gap="md">
       <Title order={4}>{t('guides.common.wiringTitle')}</Title>
       <GuideList type="ordered" items={wiringSteps} />
-      <Alert color="blue" variant="light" icon={<IconCpu size={16} />}>
-        <Text size="sm">{t(`${P}.periph-wiring.secondBody`, pinText)}</Text>
-      </Alert>
+      {/* Two secondary Picos is a peripheral guide setup: its text wires VSYS, the hub guide VBUS */}
+      {power === 'vsys' && (
+        <Alert color="blue" variant="light" icon={<IconCpu size={16} />}>
+          <Text size="sm">{t(`${P}.periph-wiring.secondBody`, pinText)}</Text>
+        </Alert>
+      )}
     </Stack>
   );
 
