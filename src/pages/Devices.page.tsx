@@ -1337,7 +1337,6 @@ function MidiSerialDevice({ id }: { id: string }) {
     );
   return (
     <DeviceCard
-      connected={status.connected}
       title="devices.midiSerial"
       image="covers/devices/midiSerial.svg"
       deleteDevice={() => deleteDevice(id)}
