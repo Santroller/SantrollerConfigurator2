@@ -14,6 +14,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
+import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideList } from '@/guides/components/GuideList';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
@@ -34,6 +35,16 @@ export function IntroStep(props: GuideStepProps) {
   const [family, setFamilyState] = React.useState<GuitarFamily>(() =>
     getGuitarFamily(useConfigStore.getState())
   );
+
+  // A profile the guide picked up that isn't a guitar yet becomes one of the family shown, as the
+  // later steps and the games step expect a guitar
+  React.useEffect(() => {
+    const state = useConfigStore.getState();
+    const type = state.config.profiles?.[state.currentProfile]?.opts?.deviceToEmulate;
+    if (type !== proto.SubType.GuitarHeroGuitar && type !== proto.SubType.RockBandGuitar) {
+      setGuitarFamily(family);
+    }
+  }, []);
 
   const handleFamilyChange = (val: GuitarFamily) => {
     setFamilyState(val);

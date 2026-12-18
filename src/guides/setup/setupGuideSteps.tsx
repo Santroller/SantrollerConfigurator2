@@ -67,6 +67,7 @@ import { Uf2UpdateAlert } from '@/components/Uf2Update/Uf2UpdateAlert';
 import { GuideList } from '../components/GuideList';
 import { ConnectPrompt, StepActions } from '../components/StepActions';
 import { StepWorkbench } from '../components/StepWorkbench';
+import { getGuitarFamily } from '../guitar/guitarMappingUtils';
 import { GUIDE_REGISTRY } from '../registry';
 import { GuideStepProps } from '../types';
 import {
@@ -1219,6 +1220,24 @@ export function SetupConnectStep(props: GuideStepProps) {
   return <StepWorkbench {...props} {...useStepText('connect')} guideContent={guideContent} />;
 }
 
+// What a build's profile emulates to begin with, so a guitar or drum build isn't left as a gamepad
+// when its guide never gets to set the type
+function buildSubType(build: SetupBuild): proto.SubType | undefined {
+  if (build === 'dj-turntable') {
+    return proto.SubType.DjHeroTurntable;
+  }
+  switch (BUILDS[build]?.instrument) {
+    case 'guitar':
+      return getGuitarFamily() === 'rb'
+        ? proto.SubType.RockBandGuitar
+        : proto.SubType.GuitarHeroGuitar;
+    case 'drums':
+      return proto.SubType.GuitarHeroDrums;
+    default:
+      return undefined;
+  }
+}
+
 // Adds a profile for a build, named after it. A build that only uses the board's own pins claims
 // them, as the profile wizard does for a profile with no connected controller.
 function addBuildProfile(build: SetupBuild) {
@@ -1230,11 +1249,13 @@ function addBuildProfile(build: SetupBuild) {
     return;
   }
   const rule = profile.assignments?.[0]?.assignments ?? [];
+  const subType = buildSubType(build);
   store.updateProfile(
     {
       ...profile,
       opts: {
         ...profile.opts,
+        ...(subType != null && { deviceToEmulate: subType }),
         name: truncateProfileName(i18next.t(`guides.setup.build.names.${build}`)),
         // the build guide sets it up
         setUp: true,
