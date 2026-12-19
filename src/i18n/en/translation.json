@@ -2945,12 +2945,12 @@
       "Gamepad_Start": "Plus (+) Button",
       "Gamepad_Guide": "Home Button",
       "Gamepad_Capture": "Capture Button",
-      "Gamepad_LeftShoulder": "ZL Button",
-      "Gamepad_RightShoulder": "ZR Button",
+      "Gamepad_LeftShoulder": "L Button",
+      "Gamepad_RightShoulder": "R Button",
       "Gamepad_LeftThumbClick": "Left Stick Click",
       "Gamepad_RightThumbClick": "Right Stick Click",
-      "Gamepad_LeftTrigger": "L Button",
-      "Gamepad_RightTrigger": "R Button"
+      "Gamepad_LeftTrigger": "ZL Button",
+      "Gamepad_RightTrigger": "ZR Button"
     },
     "PlayStation": {
       "Gamepad_A": "Cross Button",
