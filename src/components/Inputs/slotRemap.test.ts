@@ -38,7 +38,7 @@ describe('local input device ids', () => {
   });
 });
 
-// The same cases as the firmware's ProfileSlotIds tests, as both have to agree
+// The firmware reads these from each assignment's slotId, so this is the only numbering of them
 describe('profile wide slot ids', () => {
   it('keeps each subtype on its id in every list', () => {
     expect(
@@ -293,8 +293,15 @@ describe('migrating slot ids', () => {
     expect(migrateSlotIds(p)).toBe(p);
   });
 
-  it('numbers MIDI slots by channel and device like the firmware', () => {
-    // Same lists and ids as the firmware's MidiSlotsOnDifferentChannelsOrDevicesAreDifferentSlots
+  it('shares version 2 MIDI slots across channels and devices', () => {
+    // Profiles saved with version 2 keep the ids their inputs were set up with
+    const fromUsb = { midiChannel: 10, midiDevice: { usbDevice: { vid: 1, pid: 2 } } };
+    expect(
+      getProfileWideSlotIds([[{ midiChannel: 10 }], [{ midiChannel: 5 }], [fromUsb]], 2)
+    ).toEqual([[1], [1], [1]]);
+  });
+
+  it('numbers MIDI slots by channel and device', () => {
     const fromUsb = { midiChannel: 10, midiDevice: { usbDevice: { vid: 1, pid: 2 } } };
     expect(
       getProfileWideSlotIds([

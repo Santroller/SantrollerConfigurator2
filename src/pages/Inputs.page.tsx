@@ -190,6 +190,7 @@ import {
   unshadowedRulePosition,
 } from '@/components/Inputs/profileShadowing';
 import { getInputLocalDeviceId, migrateSlotIds } from '@/components/Inputs/slotRemap';
+import { missingHostSoloFret, sharedSoloFret } from '@/components/Inputs/soloFrets';
 import { XboxOneLegacyAdapterSetting } from '@/components/Inputs/XboxOneLegacyAdapterSetting';
 import { XInputOnWindowsDescription } from '@/components/Inputs/XInputOnWindowsDescription';
 import { useProfileLabels } from '@/components/Labels/useProfileLabels';
@@ -4647,6 +4648,10 @@ export function SantrollerMapping({
   const updateProfile = useConfigStore((state) => state.updateProfile);
   const combinedStrum =
     !!profile?.opts.combinedStrumDebounce && isStrumOutput(mapping.mapping, type);
+  const sharedSolo = profile?.mappings ? sharedSoloFret(profile.mappings, mappingIdx) : undefined;
+  const missingSolo = profile?.mappings
+    ? missingHostSoloFret(profile.mappings, mappingIdx)
+    : undefined;
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition: isSorting ? transition : '',
@@ -4883,6 +4888,56 @@ export function SantrollerMapping({
             </ActionIcon>
           </Group>
         </Group>
+
+        {sharedSolo && (
+          <Alert
+            variant="light"
+            color="yellow"
+            title={t('inputs.soloFrets.shared.title')}
+            icon={<IconExclamationCircle size={16} />}
+            mb="sm"
+          >
+            <Text size="xs">
+              {t('inputs.soloFrets.shared.body', {
+                colour: t(`inputs.soloFrets.colour.${sharedSolo.colour}`),
+                num: sharedSolo.other + 1,
+              })}
+            </Text>
+          </Alert>
+        )}
+        {missingSolo && (
+          <Alert
+            variant="light"
+            color="yellow"
+            title={t('inputs.soloFrets.missing.title')}
+            icon={<IconExclamationCircle size={16} />}
+            mb="sm"
+          >
+            <Text size="xs">
+              {t('inputs.soloFrets.missing.body', {
+                colour: t(`inputs.soloFrets.colour.${missingSolo.colour}`),
+              })}
+            </Text>
+            {!simpleMode && profile && (
+              <Button
+                size="xs"
+                color="yellow"
+                mt="xs"
+                onClick={() =>
+                  updateProfile(
+                    {
+                      ...profile,
+                      mappings: [...(profile.mappings ?? []), missingSolo.add],
+                    },
+                    profileIdx
+                  )
+                }
+              >
+                {t('inputs.soloFrets.missing.add')}
+              </Button>
+            )}
+          </Alert>
+        )}
 
         {expanded ? (
           <>

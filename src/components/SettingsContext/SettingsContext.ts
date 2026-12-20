@@ -31,9 +31,11 @@ import {
   DetectInputRequest,
 } from '@/components/Inputs/inputDetection';
 import {
+  getProfileSlotIds,
   getProfileSlotKey,
   getProfileSlots,
   inputUsesDevice,
+  lacksSlotIds,
   moveWiiDrumNotesToMidiSlot,
   ProfileSlot,
   setHeldInputResolver,
@@ -943,6 +945,8 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
   config.profiles?.forEach((profile) => {
     profile.assignments?.forEach((list) => {
       list.assignments?.forEach((assignment) => {
+        // buildConfig numbers the slots again from the assignments, so editing never sees a stale id
+        assignment.slotId = null;
         if (assignment.consoleType) {
           if (
             assignment.consoleType.xinputOnWindows === undefined ||
@@ -3001,11 +3005,16 @@ const configStore = create<ConfigState & Actions>()(
               : []
           )
         );
-        const assignments = profile.assignments?.map((list) => ({
+        // The firmware reads each slot's id from here rather than numbering the profile itself. Older
+        // versions are numbered within each list, which it still does on its own
+        const slotIds =
+          (profile.opts?.deviceSlotIdVersion ?? 0) >= 2 ? getProfileSlotIds(profile) : undefined;
+        const assignments = profile.assignments?.map((list, listIdx) => ({
           ...list,
-          assignments: list.assignments?.map((assignment) => {
+          assignments: list.assignments?.map((assignment, idx) => {
             return {
               ...assignment,
+              slotId: slotIds?.[listIdx]?.[idx] || null,
               consoleType: assignment.consoleType
                 ? {
                     ...assignment.consoleType,
@@ -3627,9 +3636,18 @@ const configStore = create<ConfigState & Actions>()(
               });
             });
           }
-          // A config repaired on load only reaches the device once it's sent, so send it to the
-          // live config, flash keeps the old one until it's saved
-          if (fresh.configModified) {
+          // The firmware reads slot ids from the config, and numbers a config saved without them
+          // as best it can, which gets profiles with several lists wrong. So one is saved straight
+          // away, along with whatever was repaired on load (there are no edits yet)
+          if (lacksSlotIds(proto.Config.decode(dataSaved))) {
+            try {
+              await get().commitConfig();
+            } catch (e) {
+              console.error('Failed to save slot ids', e);
+            }
+          } else if (fresh.configModified) {
+            // A config repaired on load only reaches the device once it's sent, so send it to the
+            // live config, flash keeps the old one until it's saved
             await get().saveConfig(true);
           }
         } catch (e) {

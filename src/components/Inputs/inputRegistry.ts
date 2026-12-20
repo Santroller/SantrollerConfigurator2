@@ -784,6 +784,21 @@ export function getProfileWideSlotIds(
   return keyed.map((list) => list.map((slot) => (slot ? ids.get(slot.key)! : 0)));
 }
 
+// Whether a config was saved before the configurator wrote each slot's id into its assignment. The
+// firmware then numbers each kind within the list (as for deviceSlotIdVersion 1), which gets a slot
+// of a profile with several lists wrong, so it needs saving again.
+export function lacksSlotIds(config: proto.IConfig): boolean {
+  return (config.profiles ?? []).some(
+    (profile) =>
+      (profile.opts?.deviceSlotIdVersion ?? 0) >= 2 &&
+      (profile.assignments ?? []).some((list) =>
+        (list.assignments ?? []).some(
+          (item) => getSlotDeviceKind(item) != null && item.slotId == null
+        )
+      )
+  );
+}
+
 // The slot id of every assignment in each of the profile's lists, for its deviceSlotIdVersion
 export function getProfileSlotIds(profile?: proto.IProfile): number[][] {
   return getSlotIdsForLists(

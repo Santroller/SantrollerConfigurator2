@@ -509,6 +509,24 @@
     "input_behavior_help": "Virtual switches & held input help",
     "led_icon": "LED icon",
     "mapping_title": "Input #{{num}}",
+    "soloFrets": {
+      "colour": {
+        "green": "green",
+        "red": "red",
+        "yellow": "yellow",
+        "blue": "blue",
+        "orange": "orange"
+      },
+      "shared": {
+        "title": "Same input as its solo fret",
+        "body": "Input #{{num}} sends the {{colour}} solo fret from this same input. PS3 and Xbox 360 guitars only have one solo flag, so every press of this input will be sent as a solo fret. Use separate inputs for the fret and the solo fret."
+      },
+      "missing": {
+        "title": "Solo fret not mapped",
+        "body": "Pressing the {{colour}} solo fret on this guitar reads as only the solo fret, not this fret, so it won't do anything until it is mapped too.",
+        "add": "Add the solo fret"
+      }
+    },
     "expand": "Edit Input",
     "collapse": "Collapse Input",
     "target_output": "Target Output",
