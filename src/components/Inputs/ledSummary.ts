@@ -49,6 +49,8 @@ export function ledOutputSummary(
     target = listLeds(leds, t, ledName);
   } else if (device.mpr121) {
     target = t('leds.mpr121_electrode', { pin: device.mpr121.pin });
+  } else if (device.peripheral) {
+    target = device.peripheral.pin >= 0 ? `GP${device.peripheral.pin}` : t('leds.summary.no_pin');
   } else if (device.dmx) {
     target = t('leds.summary.channel', { channel: device.dmx.channel });
   } else if (device.display) {

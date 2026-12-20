@@ -60,7 +60,12 @@ export function supportedLedEffects(
       proto.LedEffectType.EffectRainbow,
     ];
   }
-  if (device.dmx || device.gpio?.analog || ledGroup(device, devices)?.analog) {
+  if (
+    device.dmx ||
+    device.gpio?.analog ||
+    device.peripheral?.analog ||
+    ledGroup(device, devices)?.analog
+  ) {
     return [proto.LedEffectType.EffectBreathing, proto.LedEffectType.EffectBlink];
   }
   if (
@@ -70,6 +75,7 @@ export function supportedLedEffects(
     device.xbox360Rf ||
     device.vtechExpander ||
     device.mpr121 ||
+    device.peripheral ||
     device.display
   ) {
     return [proto.LedEffectType.EffectBlink];

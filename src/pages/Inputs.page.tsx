@@ -177,8 +177,8 @@ import {
   deviceLedCount,
   hasSeveralLeds,
   supportedLedEffects,
-  xbox360RfLedName,
   withSupportedOptions,
+  xbox360RfLedName,
 } from '@/components/Inputs/ledEffects';
 import { ledOverlaps, pwmChannelShares } from '@/components/Inputs/ledOverlap';
 import { ledModeDetail, ledOutputSummary } from '@/components/Inputs/ledSummary';
@@ -224,9 +224,9 @@ import {
   hidOnlySubtypes,
   isDeviceAssigned,
   isMidiOutDevice,
+  ps3FallbackSubtypes,
   ps4ModeFields,
   ps4ModeValue,
-  ps3FallbackSubtypes,
   requiresAssignment,
   useConfigStore,
   type Ps4ModeValue,
@@ -5885,7 +5885,37 @@ function LedDeviceOptions() {
             </Group>
           </Combobox.Option>
         ))}
+      {/* The pins of a secondary pico, which drives them for this one */}
+      {Object.values(deviceStatus)
+        .filter((item) => item.type === 'peripheral')
+        .flatMap((item) =>
+          [true, false].map((analog) => (
+            <Combobox.Option
+              value={`${analog ? 'peripheral_analog' : 'peripheral_digital'}:${item.id}`}
+              key={`${item.id}:${analog}`}
+            >
+              <PeripheralGpioLabel analog={analog} address={item.device.peripheral?.address} />
+            </Combobox.Option>
+          ))
+        )}
     </>
+  );
+}
+
+// GPIO (Analog) (Peripheral 0x75), for a pin on a secondary pico
+function PeripheralGpioLabel({ analog, address }: { analog: boolean; address?: number | null }) {
+  const { t } = useTranslation();
+  const addr = address ? `0x${address.toString(16)}` : '0x75';
+  return (
+    <Group gap="2">
+      <Text fz="sm" span>
+        {t('devices.gpio')}
+      </Text>
+      <Text fz="xs" span opacity="0.7">
+        {t(analog ? 'devices.gpio_analog' : 'devices.gpio_digital')}{' '}
+        {t('devices.peripheral_suffix', { address: addr })}
+      </Text>
+    </Group>
   );
 }
 
@@ -5987,6 +6017,8 @@ function SantrollerLed({
     deviceId = led.device.display.deviceId;
   } else if (led.device.dmx) {
     deviceId = led.device.dmx.deviceId;
+  } else if (led.device.peripheral) {
+    deviceId = led.device.peripheral.deviceId;
   }
   const guiDevices = useProfileLabels();
   const simpleMode = useConfigStore((state) => state.simpleMode);
@@ -6087,6 +6119,13 @@ function SantrollerLed({
           {t(led.device.gpio.analog ? 'devices.gpio_analog' : 'devices.gpio_digital')}
         </Text>
       </Group>
+    );
+  } else if (led.device.peripheral) {
+    deviceValue = (
+      <PeripheralGpioLabel
+        analog={led.device.peripheral.analog}
+        address={device?.device.peripheral?.address}
+      />
     );
   } else if (device) {
     deviceValue = (
@@ -6553,6 +6592,23 @@ function SantrollerLed({
                         }
                         return;
                       }
+                      const [kind, peripheralId] = val.split(':');
+                      if (
+                        (kind === 'peripheral_analog' || kind === 'peripheral_digital') &&
+                        peripheralId
+                      ) {
+                        dispatch({
+                          ...led,
+                          device: {
+                            peripheral: {
+                              deviceId: parseInt(peripheralId, 10),
+                              pin: -1,
+                              analog: kind === 'peripheral_analog',
+                            },
+                          },
+                        });
+                        return;
+                      }
                       switch (val) {
                         case 'gpio_analog':
                           dispatch({
@@ -6656,6 +6712,39 @@ function SantrollerLed({
                     />
                   </>
                 )}
+                {led.device.peripheral && (
+                  <>
+                    <PinBox
+                      label="pin_label"
+                      valid={AllPinsNamed}
+                      pin={led.device.peripheral.pin}
+                      deviceId={led.device.peripheral.deviceId.toString()}
+                      dispatch={(pin) =>
+                        dispatch({
+                          ...led,
+                          device: { peripheral: { ...led.device.peripheral!, pin } },
+                        })
+                      }
+                    />
+                    <Space h="sm" />
+                    <Switch
+                      label={t('leds.invert')}
+                      description={t('leds.invert_desc')}
+                      checked={!!led.device.peripheral.inverted}
+                      onChange={(event) =>
+                        dispatch({
+                          ...led,
+                          device: {
+                            peripheral: {
+                              ...led.device.peripheral!,
+                              inverted: event.currentTarget.checked,
+                            },
+                          },
+                        })
+                      }
+                    />
+                  </>
+                )}
                 {led.device.mpr121 && (
                   <Select
                     label={t('leds.mpr121_pin')}
@@ -6704,11 +6793,9 @@ function SantrollerLed({
                   <MultiSelect
                     label={t('leds.label')}
                     description={led.device.xbox360Rf ? t('xbox360Rf.led.description') : undefined}
-                    value={(
-                      led.device.stp16 ??
+                    value={(led.device.stp16 ??
                       led.device.gpioGroup ??
-                      led.device.xbox360Rf
-                    )!.activeLed?.map((x) => x.toString())}
+                      led.device.xbox360Rf)!.activeLed?.map((x) => x.toString())}
                     data={Array.from({ length: deviceLedCount(device?.device) }, (_, x) => {
                       let name = x.toString();
                       if (led.device.gpioGroup) {

@@ -31,6 +31,9 @@ function physicalLeds(device: proto.ILedDevice, devices: proto.IDevice[]): strin
   if (device.mpr121) {
     return [`${device.mpr121.deviceId}:${device.mpr121.pin}`];
   }
+  if (device.peripheral) {
+    return [`${device.peripheral.deviceId}:${device.peripheral.pin}`];
+  }
   if (device.dmx) {
     return [`${device.dmx.deviceId}:${device.dmx.channel}`];
   }
