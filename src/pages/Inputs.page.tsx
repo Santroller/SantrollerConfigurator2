@@ -196,6 +196,7 @@ import { XboxOneLegacyAdapterSetting } from '@/components/Inputs/XboxOneLegacyAd
 import { XInputOnWindowsDescription } from '@/components/Inputs/XInputOnWindowsDescription';
 import { useProfileLabels } from '@/components/Labels/useProfileLabels';
 import { Layout } from '@/components/Layout/Layout';
+import { LazyModal } from '@/components/LazyModal/LazyModal';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
 import {
   applyOrder,
@@ -4821,7 +4822,7 @@ export function SantrollerMapping({
   }
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
-      <Modal opened={opened} onClose={close} title={t('delete_device_dialog.title')} centered>
+      <LazyModal opened={opened} onClose={close} title={t('delete_device_dialog.title')} centered>
         {t('delete_device_dialog.desc')}
         <Space h="md" />
         <Flex justify="flex-end">
@@ -4838,7 +4839,7 @@ export function SantrollerMapping({
             <Button onClick={close}>{t('common.cancel')}</Button>
           </Group>
         </Flex>
-      </Modal>
+      </LazyModal>
       <Card
         shadow="sm"
         padding="lg"
@@ -6353,7 +6354,7 @@ function SantrollerLed({
 
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
-      <Modal opened={opened} onClose={close} title={t('delete_device_dialog.title')} centered>
+      <LazyModal opened={opened} onClose={close} title={t('delete_device_dialog.title')} centered>
         {t('delete_device_dialog.desc')}
         <Space h="md" />
         <Flex justify="flex-end">
@@ -6370,7 +6371,7 @@ function SantrollerLed({
             <Button onClick={close}>{t('common.cancel')}</Button>
           </Group>
         </Flex>
-      </Modal>
+      </LazyModal>
       <Card
         shadow="sm"
         padding="lg"
@@ -8183,7 +8184,7 @@ function useForcedModeLockoutConfirm() {
     setPending(null);
   };
   const modal = (
-    <Modal
+    <LazyModal
       opened={pending !== null}
       onClose={dismiss}
       title={t('assignments.forcedLockout.title')}
@@ -8205,7 +8206,7 @@ function useForcedModeLockoutConfirm() {
           <Button onClick={dismiss}>{t('common.cancel')}</Button>
         </Group>
       </Flex>
-    </Modal>
+    </LazyModal>
   );
   return { confirm, modal };
 }
@@ -8278,7 +8279,12 @@ export function SantrollerAssignment({
     (mapping.inputAnyTime?.input && isAnalog(mapping.inputAnyTime?.input));
   return (
     <>
-      <Modal opened={opened} onClose={close} title={t('delete_assignment_dialog.title')} centered>
+      <LazyModal
+        opened={opened}
+        onClose={close}
+        title={t('delete_assignment_dialog.title')}
+        centered
+      >
         {t('delete_assignment_dialog.desc')}
         <Space h="md" />
         <Flex justify="flex-end">
@@ -8295,7 +8301,7 @@ export function SantrollerAssignment({
             <Button onClick={close}>{t('common.cancel')}</Button>
           </Group>
         </Flex>
-      </Modal>
+      </LazyModal>
       <Card shadow="sm" padding="lg" radius="md" withBorder>
         <Group justify="space-between" align="center" mb="xs">
           <Text size="sm" fw={600}>
@@ -9849,7 +9855,12 @@ function SantrollerAssignmentList({
   return (
     <>
       {lockoutConfirm.modal}
-      <Modal opened={opened} onClose={close} title={t('delete_assignment_dialog.title')} centered>
+      <LazyModal
+        opened={opened}
+        onClose={close}
+        title={t('delete_assignment_dialog.title')}
+        centered
+      >
         {t('delete_assignment_dialog.desc')}
         <Space h="md" />
         <Flex justify="flex-end">
@@ -9866,7 +9877,7 @@ function SantrollerAssignmentList({
             <Button onClick={close}>{t('common.cancel')}</Button>
           </Group>
         </Flex>
-      </Modal>
+      </LazyModal>
       <div ref={setNodeRef} style={sortStyle} {...attributes}>
         <Card
           shadow="sm"
@@ -10407,7 +10418,7 @@ function SantrollerAssignmentList({
           )}
         </Card>
       </div>
-      <Modal
+      <LazyModal
         opened={authTriggerOpened && xboxOneAuth != null && !xboxOneLegacyAdapter}
         onClose={closeAuthTrigger}
         size="lg"
@@ -10454,8 +10465,8 @@ function SantrollerAssignmentList({
             </>
           )}
         </Stack>
-      </Modal>
-      <Modal
+      </LazyModal>
+      <LazyModal
         opened={triggerOpened && currentTrigger !== 'always'}
         onClose={closeTrigger}
         size="lg"
@@ -10557,7 +10568,7 @@ function SantrollerAssignmentList({
             )}
           </Stack>
         )}
-      </Modal>
+      </LazyModal>
     </>
   );
 }
