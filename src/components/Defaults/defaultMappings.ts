@@ -3316,6 +3316,18 @@ const MOTION_AXES = [
   proto.GamepadAxisType.Gamepad_GyroZ,
 ];
 
+// Touchpad fingers, a Steam controller's left and right pads, as PS4 / PS5 touchpads send them
+const TOUCH_AXES = [
+  proto.GamepadAxisType.Gamepad_Touch1X,
+  proto.GamepadAxisType.Gamepad_Touch1Y,
+  proto.GamepadAxisType.Gamepad_Touch2X,
+  proto.GamepadAxisType.Gamepad_Touch2Y,
+];
+const TOUCH_BUTTONS = [
+  proto.GamepadButtonType.Gamepad_Touch1,
+  proto.GamepadButtonType.Gamepad_Touch2,
+];
+
 // The input side always uses the host device's own outputs, as that is how the firmware
 // decodes the host device's report, while the mapping uses the emulated type's outputs.
 function getHostDefaults(
@@ -3334,6 +3346,23 @@ function getHostDefaults(
           max: 65535,
           center: 32767,
         }))
+      : [];
+  // Hosts read touchpads in the full axis range too, so they pass through uncalibrated
+  const touch: proto.IMapping[] =
+    hostType === proto.SubType.Gamepad
+      ? [
+          ...TOUCH_AXES.map((gamepadAxis) => ({
+            mapping: { gamepadAxis },
+            input: makeInput({ gamepadAxis }, true),
+            min: 0,
+            max: 65535,
+            center: 32767,
+          })),
+          ...TOUCH_BUTTONS.map((gamepadButton) => ({
+            mapping: { gamepadButton },
+            input: makeInput({ gamepadButton }, false),
+          })),
+        ]
       : [];
   return getGpioDefaults(hostType)
     .flatMap((m) => {
@@ -3355,7 +3384,7 @@ function getHostDefaults(
       }
       return [{ mapping, input: makeInput(m.mapping!, false) }];
     })
-    .concat(motion);
+    .concat(motion, touch);
 }
 
 // USB devices whose MIDI a MIDI profile can pass straight through
