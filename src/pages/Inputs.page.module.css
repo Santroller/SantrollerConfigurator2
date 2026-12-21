@@ -1,0 +1,9 @@
+/* Off screen cards skip layout and painting only while the profile turns it on, see useSkipOffscreenCards */
+.skipOffscreen .offscreenCard {
+  content-visibility: auto;
+}
+
+/* Only there to hold the class, so it adds no box of its own */
+.cardsRoot {
+  display: contents;
+}

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -242,18 +243,41 @@ import {
   midiOutputLabel,
 } from '@/devices/midi';
 import { AllPinsNamed, AnalogPinsNamed, LedPinsNamed } from '@/devices/pico/pins';
+import pageClasses from './Inputs.page.module.css';
 
 // Lets the browser skip layout and painting for cards that are off screen. A profile can have
 // dozens of mapping cards, which made scrolling lag in WebKitGTK (the Linux desktop app). `auto`
-// remembers each card's real size once it has been shown, the size here is only a first guess.
+// remembers each card's real size once it has been laid out, the size here is only a first guess,
+// and useSkipOffscreenCards makes sure every card is laid out before that guess matters.
 const OFFSCREEN_MAPPING_CARD: React.CSSProperties = {
-  contentVisibility: 'auto',
-  containIntrinsicSize: 'auto 420px auto 600px',
+  containIntrinsicSize: 'auto 420px auto 180px',
 };
 const OFFSCREEN_RULE_CARD: React.CSSProperties = {
-  contentVisibility: 'auto',
   containIntrinsicSize: 'auto 420px auto 160px',
 };
+
+// A card the browser has never laid out is the guess above, and cards vary too much (collapsed or
+// open, a few fields or dozens) for any one guess. Scrolling up past cards that had only been guessed
+// at moved the page by hundreds of pixels as each one was laid out and corrected, and in WebKit,
+// which has no scroll anchoring, so did every card whose content changed while off screen. So after
+// every render of the profile, skipping is off for one frame: every card is laid out and its real
+// size remembered, then off screen cards are skipped again.
+function useSkipOffscreenCards() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) {
+      return undefined;
+    }
+    el.classList.remove(pageClasses.skipOffscreen);
+    // The first callback runs before the coming frame's layout, the second after it
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => el.classList.add(pageClasses.skipOffscreen));
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+  return ref;
+}
 
 // Section headers stick just under the app header, which grows when the save bar shows. Wrapped in
 // calc() so Mantine passes the variable through instead of trying to convert it to rem
@@ -4822,6 +4846,7 @@ export function SantrollerMapping({
         withBorder
         w="420px"
         maw="100%"
+        className={pageClasses.offscreenCard}
         style={
           selected ? { ...OFFSCREEN_MAPPING_CARD, ...selectedCardStyle } : OFFSCREEN_MAPPING_CARD
         }
@@ -6353,6 +6378,7 @@ function SantrollerLed({
         withBorder
         w="420px"
         maw="100%"
+        className={pageClasses.offscreenCard}
         style={
           selected ? { ...OFFSCREEN_MAPPING_CARD, ...selectedCardStyle } : OFFSCREEN_MAPPING_CARD
         }
@@ -9849,6 +9875,7 @@ function SantrollerAssignmentList({
           withBorder
           w="420px"
           maw="100%"
+          className={pageClasses.offscreenCard}
           style={selected ? { ...OFFSCREEN_RULE_CARD, ...selectedCardStyle } : OFFSCREEN_RULE_CARD}
         >
           <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
@@ -11579,6 +11606,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
     active: number;
     group: number[];
   } | null>(null);
+  const cardsRootRef = useSkipOffscreenCards();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor)
@@ -11709,7 +11737,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
       </DragOverlay>
     );
   return (
-    <>
+    <div ref={cardsRootRef} className={pageClasses.cardsRoot}>
       {copying && (
         <CopyToProfileModal
           opened
@@ -13009,7 +13037,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
           </Table>
         </>
       )}
-    </>
+    </div>
   );
 }
 
