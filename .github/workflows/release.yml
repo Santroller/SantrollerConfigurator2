@@ -153,10 +153,12 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # GitHub's runners set this, the self-hosted Mac doesn't. Without it the dmg bundler asks
-          # Finder to lay out the window over AppleScript, which a runner service isn't allowed to
-          # do, so it hangs for two minutes and fails
+          # The dmg bundler lays out the dmg window by driving Finder over AppleScript, which the
+          # self-hosted Mac's runner service isn't allowed to do: it hangs for two minutes and
+          # fails. The bundler skips that on CI, but tauri-action turns the skip off unless
+          # TAURI_BUNDLER_DMG_IGNORE_CI is set
           CI: true
+          TAURI_BUNDLER_DMG_IGNORE_CI: false
           # signs the updates, the app only installs ones signed with this key
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
