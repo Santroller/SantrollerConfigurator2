@@ -112,6 +112,70 @@ const KEEPALIVE_INTERVAL_MS = 10;
 // The debug page only shows recent output, and the tool can be left open for hours
 const MAX_CONSOLE_CHARS = 100_000;
 const MAX_MIDI_DEBUG_EVENTS = 1_000;
+
+// Live values (an input's, a rule's, an LED's) can come in a report every millisecond while they
+// change, and a controller's motion sensors always change. Every store update re-runs every selector
+// on the page, so while the page was busy (scrolling a long profile) reports came in faster than they
+// were handled: the values fell seconds behind, and took as long to catch up once the page settled.
+// Only the latest of each is shown, so reports of nothing but live values are held, keeping the latest
+// per input, and applied together once per frame.
+const LIVE_FLUSH_FALLBACK_MS = 50;
+const pendingLiveEvents = new Map<string, proto.IEvent>();
+let liveFlushScheduled = false;
+function liveEventKey(event: proto.IEvent) {
+  if (event.axis) {
+    return `axis${event.axis.id}`;
+  }
+  if (event.button) {
+    return `button${event.button.id}`;
+  }
+  if (event.trigger) {
+    return `trigger${event.trigger.listId}:${event.trigger.id}`;
+  }
+  if (event.led) {
+    return `led${event.led.id}`;
+  }
+  if (event.activationList) {
+    return `list${event.activationList.listId}`;
+  }
+  return null;
+}
+function takeLiveEvents() {
+  const events = [...pendingLiveEvents.values()];
+  pendingLiveEvents.clear();
+  return events;
+}
+function queueLiveEvents(events: proto.IEvent[], apply: (events: proto.IEvent[]) => void) {
+  for (const event of events) {
+    const key = liveEventKey(event)!;
+    // Moved to the end, so the order across inputs stays the order they last changed in
+    pendingLiveEvents.delete(key);
+    pendingLiveEvents.set(key, event);
+  }
+  if (liveFlushScheduled) {
+    return;
+  }
+  liveFlushScheduled = true;
+  let frame: number | undefined;
+  // Both are set before either can run
+  const flush = () => {
+    clearTimeout(timer);
+    if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+    }
+    liveFlushScheduled = false;
+    const pending = takeLiveEvents();
+    if (pending.length) {
+      apply(pending);
+    }
+  };
+  // A hidden window gets no frames, so a timer makes sure they are still applied
+  const timer = setTimeout(flush, LIVE_FLUSH_FALLBACK_MS);
+  if (typeof requestAnimationFrame === 'function') {
+    frame = requestAnimationFrame(flush);
+  }
+}
+
 const FIRMWARE_BLOCK_SIZE = 4096;
 const FIRMWARE_UPLOAD_CHUNK_SIZE = 63;
 // The upload fills the progress bar up to here, the rest covers the bootloader applying the update
@@ -804,6 +868,8 @@ export interface Actions {
   bootloader: () => void;
   addDevice: (type: string, parentId?: string, fill?: (device: proto.IDevice) => void) => string;
   onReport: (evt: HIDInputReportEvent) => void;
+  // Applies events from the device, in one store update
+  applyEvents: (events: proto.IEvent[], receivedAt: number) => void;
   setActiveProfile: (id: string | null, instance?: number) => void;
   sendKeepAlive: () => void;
   refreshActiveProfiles: () => Promise<void>;
@@ -2163,14 +2229,22 @@ const configStore = create<ConfigState & Actions>()(
       if (!eventList.event.length) {
         return;
       }
-      let btConnected = false;
-      let reloaded = false;
       // Events in one report arrived together, so they share a time
       const receivedAt = performance.now();
-      // One store update per report: the device can send these every millisecond while live
-      // values change, and every update re-runs every selector on the page.
+      const { applyEvents } = get();
+      if (eventList.event.every((event) => liveEventKey(event) !== null)) {
+        queueLiveEvents(eventList.event, (events) => applyEvents(events, receivedAt));
+        return;
+      }
+      // Anything else is applied now, after the live values held from before it, so they stay in order
+      const held = takeLiveEvents();
+      applyEvents(held.length ? [...held, ...eventList.event] : eventList.event, receivedAt);
+    },
+    applyEvents: (events: proto.IEvent[], receivedAt: number) => {
+      let btConnected = false;
+      let reloaded = false;
       set((state) => {
-        for (const deviceEvent of eventList.event) {
+        for (const deviceEvent of events) {
           if (deviceEvent.midiDebug) {
             state.midiData.push([...deviceEvent.midiDebug.data!]);
             state.midiTimes.push(receivedAt);
@@ -2514,6 +2588,8 @@ const configStore = create<ConfigState & Actions>()(
       const state = get();
       const dev = state.hidDevice;
       dev?.removeEventListener('inputreport', state.onReport);
+      // Live values still held are this device's, and its mappings may not be there for the next one
+      takeLiveEvents();
       if (dev?.opened) {
         if (state.keepaliveTimeout) {
           stopKeepaliveTimer(state.keepaliveTimeout);

@@ -2653,8 +2653,9 @@
     "JoybusControllerNone": "Disconnected"
   },
   "bluetooth": {
-    "BTStandard": "Standard Bluetooth",
-    "BTWiimote": "Wii Remote Emulation"
+    "BTStandard": "Bluetooth Low Energy",
+    "BTWiimote": "Wii Remote Emulation",
+    "BTClassic": "Bluetooth Classic"
   },
   "BtControllerType": {
     "BtControllerTypeGeneric": "Generic Gamepad",
@@ -3922,6 +3923,7 @@
           "radioMissing": "Bluetooth radio not set up",
           "outputBadge": "Profile outputs over Bluetooth",
           "outputBadgeWiimote": "Profile outputs over Bluetooth (Wii Remote mode)",
+          "outputBadgeClassic": "Profile outputs over Bluetooth (classic mode)",
           "outputMissing": "Profile doesn't output over Bluetooth yet",
           "inputsNote": "The Inputs page shows the first output of each assignment list, so these lists still show as USB there. The Bluetooth output stays on as long as it is in the list."
         },

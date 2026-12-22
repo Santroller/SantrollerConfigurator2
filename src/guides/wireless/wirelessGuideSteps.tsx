@@ -449,7 +449,9 @@ export function WirelessBluetoothStep(props: GuideStepProps) {
               okLabel={t(
                 mode === proto.BluetoothMode.BTWiimote
                   ? `${S}.outputBadgeWiimote`
-                  : `${S}.outputBadge`
+                  : mode === proto.BluetoothMode.BTClassic
+                    ? `${S}.outputBadgeClassic`
+                    : `${S}.outputBadge`
               )}
               missingLabel={t(`${S}.outputMissing`)}
             />
