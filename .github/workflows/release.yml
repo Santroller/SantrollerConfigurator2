@@ -103,7 +103,8 @@ jobs:
             args: ''
           - platform: windows-latest
             args: ''
-          - platform: macos-latest
+          # the Mac mini (self-hosted), as GitHub's macOS runners kept failing
+          - platform: [self-hosted, macos]
             args: '--target universal-apple-darwin'
     runs-on: ${{ matrix.platform }}
     env:
@@ -126,7 +127,13 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: lts/*
-          cache: 'yarn'
+          # the yarn cache needs yarn installed first, which only GitHub's runners have; a
+          # self-hosted runner keeps yarn's own cache between runs anyway
+          cache: ${{ runner.environment == 'github-hosted' && 'yarn' || '' }}
+      # yarn classic is enough, it hands over to the yarn release checked in under .yarn
+      - name: Install yarn
+        if: runner.environment == 'self-hosted'
+        run: npm install -g yarn
       - name: Install dependencies
         run: yarn install --immutable
       - name: Set up Rust
