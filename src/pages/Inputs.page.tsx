@@ -4264,6 +4264,8 @@ function SantrollerInput({
               pin={input.peripheral.pin}
               dispatch={(pin) => dispatch({ peripheral: { ...input.peripheral!, pin } })}
               deviceId={input.peripheral.deviceid?.toString()}
+              // The pin is on the secondary pico, so it shows what's using that pico's pins
+              parentId={input.peripheral.deviceid?.toString()}
             />
             <DropdownBox
               title="gpio.mode.label"
@@ -6803,6 +6805,8 @@ function SantrollerLed({
                       valid={AllPinsNamed}
                       pin={led.device.peripheral.pin}
                       deviceId={led.device.peripheral.deviceId.toString()}
+                      // The pin is on the secondary pico, so it shows what's using that pico's pins
+                      parentId={led.device.peripheral.deviceId.toString()}
                       dispatch={(pin) =>
                         dispatch({
                           ...led,
