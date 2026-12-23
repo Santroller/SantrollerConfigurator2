@@ -19,21 +19,75 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The configurator and the firmware it ships only need building once, on linux, as the desktop
-  # builds just wrap them
-  web:
+  # Its own job, so the release and the desktop builds can start without waiting for the web build
+  version:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
-      version: ${{ steps.build.outputs.version }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # The version counts commits, which a shallow clone doesn't have
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Work out the version
+        id: version
+        run: echo "version=$(node scripts/version.mjs)" >> "$GITHUB_OUTPUT"
+
+  # The firmware the configurator ships, a runner per board variant: one runner building both runs
+  # out of memory, and they took twice as long one after the other
+  firmware:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        variant: [pico_w_compat, pico2_w_compat]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
           submodules: recursive
       - name: Build
-        id: build
+        uses: ./.github/actions/build-firmware
+        with:
+          variant: ${{ matrix.variant }}
+      # What copy_santroller takes from the build: both variants write the same radio firmware and
+      # commit files, so either copy will do
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.variant }}
+          path: |
+            Santroller/build_configurator/santroller_${{ matrix.variant }}.bin
+            Santroller/build_configurator/santroller_${{ matrix.variant }}_fota.uf2
+            Santroller/build_configurator/santroller_${{ matrix.variant }}_layout.json
+            Santroller/build_configurator/generated/static_firmware.bin
+            Santroller/build_configurator/commit.hash
+            Santroller/build_configurator/commit.build
+          if-no-files-found: error
+
+  # The configurator only needs building once, on linux, as the desktop builds just wrap it
+  web:
+    needs: firmware
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # Only the top level Santroller submodule is needed, for the .proto files
+          submodules: true
+      - name: Download firmware
+        uses: actions/download-artifact@v4
+        with:
+          pattern: firmware-*
+          path: Santroller/build_configurator
+          merge-multiple: true
+      - name: Build
         uses: ./.github/actions/build-web
       - name: Upload configurator
         uses: actions/upload-artifact@v4
@@ -65,7 +119,7 @@ jobs:
   # The draft is created once here, not by each platform: tauri-action looks for drafts in the
   # release list, which lags behind, so two platforms finishing together would each create one
   release:
-    needs: web
+    needs: version
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,7 +127,7 @@ jobs:
       id: ${{ steps.draft.outputs.id }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      VERSION: ${{ needs.web.outputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       # A re-run of the same commit picks up the draft it left behind
       - name: Create the draft release
@@ -91,24 +145,37 @@ jobs:
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
+  # Doesn't wait for the web job: it gets everything else ready while the configurator builds, and
+  # only waits for it once it has to bundle it
   desktop:
-    needs: [web, release]
+    needs: [version, release]
+    name: desktop (${{ matrix.name }})
     permissions:
       contents: write
+      # to see when the web job has uploaded the configurator
+      actions: read
     strategy:
       matrix:
         include:
           # the oldest supported ubuntu, so the .deb and AppImage run on older distros too
-          - platform: ubuntu-22.04
+          - name: linux
+            platform: ubuntu-22.04
             args: ''
-          - platform: windows-latest
+          - name: windows
+            platform: windows-latest
             args: ''
+          # The exe on its own, on a runner of its own: it's a second compile of the app, with
+          # the portable feature, which took as long again after the installers
+          - name: windows portable
+            platform: windows-latest
+            portable: true
           # the Mac mini (self-hosted), as GitHub's macOS runners kept failing
-          - platform: [self-hosted, macos]
+          - name: macos
+            platform: [self-hosted, macos]
             args: '--target universal-apple-darwin'
     runs-on: ${{ matrix.platform }}
     env:
-      VERSION: ${{ needs.web.outputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -144,12 +211,19 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: 'src-tauri -> target'
+          # the portable build compiles the app with other features, so keeps a cache of its own
+          key: ${{ matrix.portable && 'portable' || '' }}
+      - name: Wait for the configurator
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/wait-for-artifact.mjs dist web
       - name: Download configurator
         uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist
       - name: Build and upload
+        if: ${{ !matrix.portable }}
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -172,7 +246,7 @@ jobs:
       # The exe on its own, for people who'd rather not install it. Built with the portable feature so
       # it updates itself rather than installing the msi next to it, and signed so it can.
       - name: Build and upload the portable exe
-        if: runner.os == 'Windows'
+        if: matrix.portable
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -195,14 +269,14 @@ jobs:
           done
 
   publish:
-    needs: [web, release, desktop]
+    needs: [version, web, release, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE: repos/${{ github.repository }}/releases/${{ needs.release.outputs.id }}
-      VERSION: ${{ needs.web.outputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       # The app checks latest.json for updates. Every bundle and its signature has to be on the
       # release, so a platform that didn't upload fails here rather than being left out.
