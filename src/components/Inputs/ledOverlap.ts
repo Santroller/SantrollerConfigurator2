@@ -1,5 +1,5 @@
 import { proto } from '@/components/SettingsContext/config';
-import { ledGroup } from './ledEffects';
+import { findLedGroup, ledGroup } from './ledEffects';
 
 // The pins of the LEDs a GPIO group LED picks, leaving out any past the end of the group as the firmware does
 function groupPins(device: proto.ILedDevice, devices: proto.IDevice[]): number[] {
@@ -41,7 +41,10 @@ function physicalLeds(device: proto.ILedDevice, devices: proto.IDevice[]): strin
     return [`gpio:${device.gpio.pin}`];
   }
   if (device.gpioGroup) {
-    return groupPins(device, devices).map((pin) => `gpio:${pin}`);
+    // A group on a secondary pico shares that pico's pins with the single LEDs on it
+    const peripheralId = findLedGroup(device, devices)?.peripheralId;
+    const chip = peripheralId != null ? peripheralId : 'gpio';
+    return groupPins(device, devices).map((pin) => `${chip}:${pin}`);
   }
   return [];
 }
@@ -110,7 +113,9 @@ function pwmPins(device: proto.ILedDevice, devices: proto.IDevice[]): number[] {
   if (device.gpio?.analog && device.gpio.pin >= 0) {
     return [device.gpio.pin];
   }
-  if (ledGroup(device, devices)?.analog) {
+  const group = findLedGroup(device, devices);
+  // A secondary pico's PWM outputs are its own
+  if (group?.group.analog && group.peripheralId == null) {
     return groupPins(device, devices).filter((pin) => pin >= 0);
   }
   return [];

@@ -107,6 +107,32 @@ describe('GPIO LED groups', () => {
     expect(ledOverlaps([gpio(3), group([1])]).map((x) => x.hides)).toEqual([[], []]);
   });
 
+  it("shares a secondary pico's pins with its single LEDs, not this pico's", () => {
+    const onPeripheral: proto.IDevice[] = [
+      {
+        deviceid: 5,
+        peripheral: {
+          i2c: { block: 0, sda: 4, scl: 5, clock: 400000 },
+          address: 0x75,
+          devices: [{ deviceid: 7, gpioLedGroup: { pins: [25], analog: true } }],
+        },
+      },
+    ];
+    const peripheralPin: proto.ILed = {
+      device: { peripheral: { deviceId: 5, pin: 25, analog: false } },
+      mapping: input,
+    };
+    const leds = [gpio(25), peripheralPin, group([0])];
+    expect(ledOverlaps(leds, onPeripheral).map((x) => x.hides)).toEqual([[], [], [1]]);
+    // and its PWM outputs aren't this pico's
+    expect(
+      pwmChannelShares(
+        [{ device: { gpio: { pin: 9, analog: true } }, mapping: input }, group([0])],
+        onPeripheral
+      )
+    ).toEqual([[], []]);
+  });
+
   it('flags dimmable groups sharing a PWM output with other LEDs', () => {
     const pwm: proto.ILed = { device: { gpio: { pin: 16, analog: true } }, mapping: input };
     expect(pwmChannelShares([group([0, 1]), pwm], devices([0, 5], true))).toEqual([[1], [0]]);

@@ -21,11 +21,28 @@ export function ledGroup(
   device: proto.ILedDevice,
   devices: proto.IDevice[] = []
 ): proto.IGpioLedGroupDevice | undefined {
+  return findLedGroup(device, devices)?.group;
+}
+
+// The GPIO group an LED mapping drives, and the secondary pico it's set up on (undefined for this one's)
+export function findLedGroup(
+  device: proto.ILedDevice,
+  devices: proto.IDevice[] = []
+): { group: proto.IGpioLedGroupDevice; peripheralId?: number } | undefined {
   const id = device.gpioGroup?.deviceId;
   if (id == null) {
     return undefined;
   }
-  return devices.find((d) => d.deviceid === id)?.gpioLedGroup ?? undefined;
+  for (const d of devices) {
+    if (d.deviceid === id && d.gpioLedGroup) {
+      return { group: d.gpioLedGroup };
+    }
+    const sub = d.peripheral?.devices?.find((s) => s.deviceid === id);
+    if (sub?.gpioLedGroup) {
+      return { group: sub.gpioLedGroup, peripheralId: d.deviceid };
+    }
+  }
+  return undefined;
 }
 
 // How many LEDs a device with several of them has, which LED mappings and labels pick from by number. 0
