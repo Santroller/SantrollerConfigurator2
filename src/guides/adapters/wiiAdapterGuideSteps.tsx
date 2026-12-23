@@ -11,6 +11,7 @@ import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDeviceStatus } from '../guideConfig';
 import { TiltStep } from '../guitar/steps/06_TiltStep';
@@ -86,36 +87,28 @@ export function WiiIntroStep(props: GuideStepProps) {
             <Table.Tbody>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="red" size="xs">
-                    3.3V (VCC)
-                  </Badge>
+                  <SignalLabel>3.3V (VCC)</SignalLabel>
                 </Table.Td>
                 <Table.Td>{pinWithLabel(36, '3V3 OUT')}</Table.Td>
                 <Table.Td>{t('guides.wii-adapter.steps.wii-intro.fnPower')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="gray" size="xs">
-                    GND
-                  </Badge>
+                  <SignalLabel>GND</SignalLabel>
                 </Table.Td>
                 <Table.Td>{pinWithLabel(38, 'GND')}</Table.Td>
                 <Table.Td>{t('guides.wii-adapter.steps.wii-intro.fnGround')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="blue" size="xs">
-                    {signalWithName('SDA', 'data')}
-                  </Badge>
+                  <SignalLabel>{signalWithName('SDA', 'data')}</SignalLabel>
                 </Table.Td>
                 <Table.Td>{gpPin(pins.sda)}</Table.Td>
                 <Table.Td>{t('guides.wii-adapter.steps.wii-intro.fnData')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="yellow" size="xs">
-                    {signalWithName('SCL', 'clock')}
-                  </Badge>
+                  <SignalLabel>{signalWithName('SCL', 'clock')}</SignalLabel>
                 </Table.Td>
                 <Table.Td>{gpPin(pins.scl)}</Table.Td>
                 <Table.Td>{t('guides.wii-adapter.steps.wii-intro.fnClock')}</Table.Td>

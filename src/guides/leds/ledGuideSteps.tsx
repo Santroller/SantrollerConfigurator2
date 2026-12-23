@@ -25,6 +25,7 @@ import { InactivitySettings } from '@/components/Inputs/InactivitySettings';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { GuideStepProps } from '../types';
 import { gpPin, pinWithLabel, WIRING } from '../wiringText';
@@ -153,27 +154,23 @@ export function LedIntroStep(props: GuideStepProps) {
             <Table.Tbody>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="red" size="xs">
-                    5V (VCC)
-                  </Badge>
+                  <SignalLabel>5V (VCC)</SignalLabel>
                 </Table.Td>
                 <Table.Td>{pinWithLabel(40, 'VBUS')}</Table.Td>
                 <Table.Td>{t('guides.rgb-leds.steps.led-intro.descPower')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="gray" size="xs">
-                    GND
-                  </Badge>
+                  <SignalLabel>GND</SignalLabel>
                 </Table.Td>
                 <Table.Td>{pinWithLabel(38, 'GND')}</Table.Td>
                 <Table.Td>{t('guides.rgb-leds.steps.led-intro.descGround')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="blue" size="xs">
+                  <SignalLabel>
                     {t(`${WIRING}.dataIn`, { id: isApa102 ? 'DI' : 'DIN' })}
-                  </Badge>
+                  </SignalLabel>
                 </Table.Td>
                 <Table.Td>{isApa102 ? pins.mosiPin : pins.dataPin}</Table.Td>
                 <Table.Td>
@@ -185,9 +182,7 @@ export function LedIntroStep(props: GuideStepProps) {
               {isApa102 && (
                 <Table.Tr>
                   <Table.Td>
-                    <Badge color="yellow" size="xs">
-                      {t(`${WIRING}.clockIn`, { id: 'CI' })}
-                    </Badge>
+                    <SignalLabel>{t(`${WIRING}.clockIn`, { id: 'CI' })}</SignalLabel>
                   </Table.Td>
                   <Table.Td>{pins.sckPin}</Table.Td>
                   <Table.Td>{t('guides.rgb-leds.steps.led-intro.descClock')}</Table.Td>

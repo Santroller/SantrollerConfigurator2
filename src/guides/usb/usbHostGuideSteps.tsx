@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Card, Image, Stack, Table, Text, Title } from '@m
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDeviceStatus } from '../guideConfig';
 import { GuideStepProps } from '../types';
@@ -82,36 +83,36 @@ export function UsbHostIntroStep(props: GuideStepProps) {
             <Table.Tbody>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="red" size="xs">
+                  <SignalLabel colour="red">
                     {t('guides.usb-host.steps.usb-intro.colorRed')}
-                  </Badge>
+                  </SignalLabel>
                 </Table.Td>
                 <Table.Td>VBUS (5V)</Table.Td>
                 <Table.Td>{pinWithLabel(40, 'VBUS')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="gray" size="xs">
+                  <SignalLabel colour="black">
                     {t('guides.usb-host.steps.usb-intro.colorBlack')}
-                  </Badge>
+                  </SignalLabel>
                 </Table.Td>
                 <Table.Td>GND</Table.Td>
                 <Table.Td>{pinWithLabel(38, 'GND')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="green" size="xs">
+                  <SignalLabel colour="green">
                     {t('guides.usb-host.steps.usb-intro.colorGreen')}
-                  </Badge>
+                  </SignalLabel>
                 </Table.Td>
                 <Table.Td>{t('guides.usb-host.steps.usb-intro.signalDPlus')}</Table.Td>
                 <Table.Td>{gpPin(pins.dp)}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="yellow" size="xs">
+                  <SignalLabel colour="white">
                     {t('guides.usb-host.steps.usb-intro.colorWhite')}
-                  </Badge>
+                  </SignalLabel>
                 </Table.Td>
                 <Table.Td>{t('guides.usb-host.steps.usb-intro.signalDMinus')}</Table.Td>
                 <Table.Td>{gpPin(pins.dm)}</Table.Td>

@@ -4390,7 +4390,7 @@
             "Soldering Iron & Wire"
           ],
           "logicLevelWarningTitle": "3.3V Logic Level Warning",
-          "logicLevelWarningText": "PlayStation 2 controllers are designed to run at 3.3V. Always connect the controller power line to the Pico's 3V3(OUT) (Pin 36), never to VBUS (5V), to prevent long-term damage.",
+          "logicLevelWarningText": "PlayStation 2 controllers are designed to run at 3.3V. Always connect the controller power line (PS2 Pin 5) to the Pico's 3V3(OUT) (Pin 36), never to VBUS (5V), to prevent long-term damage. Only the rumble motor supply (PS2 Pin 3) goes to VBUS.",
           "pinoutSummaryTitle": "Pico Pinout Summary",
           "pinoutSummaryDesc": "Standard Santroller pin layout for PS2 controllers (SPI Channel 0):",
           "thPs2Pin": "PS2 Pin",
@@ -4400,13 +4400,14 @@
           "sigAck": "Acknowledge (ACK)",
           "sigAtt": "Attention (ATT)",
           "sigPower": "3.3V Power",
+          "sigRumble": "Rumble Motors",
           "sigGnd": "GND"
         },
         "ps2-wiring": {
           "shortTitle": "Wiring",
           "title": "2. Solder Wires & Enable Driver",
           "badge": "Resistors + SPI",
-          "description": "Connect the 7 signal and power wires, and turn on the PS2 controller driver.",
+          "description": "Connect the 7 signal and power wires (8 with rumble), and turn on the PS2 controller driver.",
           "solderingTitle": "Soldering Steps",
           "solderingSteps": [
             "Solder Clock (SCK): Connect PS2 Pin 7 to {{sck}}.",
@@ -4414,7 +4415,7 @@
             "Solder Data (MISO) & Resistor: Connect PS2 Pin 1 to {{miso}}. Place a 1kΩ resistor between GP{{misoGp}} and 3V3 (Pin 36).",
             "Solder Acknowledge & Resistor: Connect PS2 Pin 9 to {{ack}}. Place a 1kΩ resistor between GP{{ackGp}} and 3V3 (Pin 36).",
             "Solder Attention (ATT): Connect PS2 Pin 6 to {{att}}.",
-            "Power & Ground: Connect PS2 Pin 5 to 3V3(OUT) (Pin 36) and PS2 Pin 4 to GND (Pin 38). Leave PS2 Pin 3 (7.6V rumble motor supply) unconnected."
+            "Power & Ground: Connect PS2 Pin 5 to 3V3(OUT) (Pin 36) and PS2 Pin 4 to GND (Pin 38). Rumble: Connect PS2 Pin 3 (the rumble motor supply) to VBUS (Pin 40). A PS2 runs the motors at around 7.6V, so they're a little weaker on 5V, but they work. Leave it unconnected if you don't want rumble."
           ],
           "driverStatusTitle": "PS2 Controller Driver Status",
           "driverStatusDesc": "Adds the PS2 controller driver. The next step sets up a profile for each controller you'll plug in.",

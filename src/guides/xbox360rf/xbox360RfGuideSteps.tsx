@@ -27,6 +27,7 @@ import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDeviceStatus } from '../guideConfig';
 import { GuideStepProps } from '../types';
@@ -196,56 +197,51 @@ export function Xbox360RfIntroStep(props: GuideStepProps) {
             <Table.Tbody>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="red" size="xs">
-                    3.3V VCC
-                  </Badge>
+                  <SignalLabel colour="red">3.3V VCC</SignalLabel>
                 </Table.Td>
                 <Table.Td>{picoPinWithLabel(36, '3V3 OUT')}</Table.Td>
                 <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descPower')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="gray" size="xs">
-                    GND
-                  </Badge>
+                  <SignalLabel colour="black">GND</SignalLabel>
                 </Table.Td>
                 <Table.Td>{picoPinWithLabel(38, 'GND')}</Table.Td>
                 <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descGnd')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="green" size="xs">
-                    USB D+ / D-
-                  </Badge>
+                  <SignalLabel colour="grey">USB D-</SignalLabel>
                 </Table.Td>
-                <Table.Td>
-                  Pico GP{pins.dp} (D+) / GP{pins.dm} (D-)
-                </Table.Td>
-                <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descUsb')}</Table.Td>
+                <Table.Td>Pico GP{pins.dm}</Table.Td>
+                {/* One description for both data lines */}
+                <Table.Td rowSpan={2}>{t('guides.xbox360-rf.steps.rf-intro.descUsb')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="blue" size="xs">
-                    {t(`${WIRING}.serialData`)}
-                  </Badge>
+                  <SignalLabel colour="green">USB D+</SignalLabel>
+                </Table.Td>
+                <Table.Td>Pico GP{pins.dp}</Table.Td>
+              </Table.Tr>
+              <Table.Tr>
+                <Table.Td>
+                  <SignalLabel colour="yellow">{t(`${WIRING}.serialData`)}</SignalLabel>
                 </Table.Td>
                 <Table.Td>{picoGpPinExample(`GP${pins.data}`)}</Table.Td>
                 <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descSerialData')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="cyan" size="xs">
-                    {t(`${WIRING}.serialClock`)}
-                  </Badge>
+                  <SignalLabel colour="blue">{t(`${WIRING}.serialClock`)}</SignalLabel>
                 </Table.Td>
                 <Table.Td>{picoGpPinExample(`GP${pins.clock}`)}</Table.Td>
                 <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descSerialClock')}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td>
-                  <Badge color="yellow" size="xs">
+                  <SignalLabel colour="grey">
                     {t('guides.xbox360-rf.pinout.syncButtonOpt')}
-                  </Badge>
+                  </SignalLabel>
                 </Table.Td>
                 <Table.Td>{picoGpPinExample(`GP${pins.sync}`)}</Table.Td>
                 <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descSync')}</Table.Td>
@@ -433,9 +429,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                   <Table.Td>{t(`${WIRING}.topPin`, { n: 1 })}</Table.Td>
                   <Table.Td>TP18</Table.Td>
                   <Table.Td>
-                    <Badge color="red" size="xs">
-                      +3.3V VCC
-                    </Badge>
+                    <SignalLabel colour="red">+3.3V VCC</SignalLabel>
                   </Table.Td>
                   <Table.Td>{picoPinWithLabel(36, '3V3')}</Table.Td>
                 </Table.Tr>
@@ -443,9 +437,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                   <Table.Td>{t(`${WIRING}.topPin`, { n: 2 })}</Table.Td>
                   <Table.Td>TP13</Table.Td>
                   <Table.Td>
-                    <Badge color="yellow" size="xs">
-                      USB D-
-                    </Badge>
+                    <SignalLabel colour="grey">USB D-</SignalLabel>
                   </Table.Td>
                   <Table.Td>{picoUsbHostPin(`GP${pins.dm}`, 'D-')}</Table.Td>
                 </Table.Tr>
@@ -453,9 +445,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                   <Table.Td>{t(`${WIRING}.topPin`, { n: 3 })}</Table.Td>
                   <Table.Td>TP14</Table.Td>
                   <Table.Td>
-                    <Badge color="green" size="xs">
-                      USB D+
-                    </Badge>
+                    <SignalLabel colour="green">USB D+</SignalLabel>
                   </Table.Td>
                   <Table.Td>{picoUsbHostPin(`GP${pins.dp}`, 'D+')}</Table.Td>
                 </Table.Tr>
@@ -463,9 +453,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                   <Table.Td>{t(`${WIRING}.topPin`, { n: 4 })}</Table.Td>
                   <Table.Td>TP9 / TP10</Table.Td>
                   <Table.Td>
-                    <Badge color="gray" size="xs">
-                      GND
-                    </Badge>
+                    <SignalLabel colour="black">GND</SignalLabel>
                   </Table.Td>
                   <Table.Td>{picoPinWithLabel(38, 'GND')}</Table.Td>
                 </Table.Tr>
@@ -473,9 +461,9 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                   <Table.Td>{t(`${WIRING}.bottomPin`, { n: 1 })}</Table.Td>
                   <Table.Td>{t('guides.xbox360-rf.pinout.buttonContact')}</Table.Td>
                   <Table.Td>
-                    <Badge color="yellow" size="xs">
+                    <SignalLabel colour="grey">
                       {t('guides.xbox360-rf.pinout.syncPower')}
-                    </Badge>
+                    </SignalLabel>
                   </Table.Td>
                   <Table.Td>{t(`${WIRING}.picoGpPinOptional`)}</Table.Td>
                 </Table.Tr>
@@ -483,9 +471,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                   <Table.Td>{t(`${WIRING}.bottomPin`, { n: 2 })}</Table.Td>
                   <Table.Td>TP16</Table.Td>
                   <Table.Td>
-                    <Badge color="blue" size="xs">
-                      {t(`${WIRING}.serialData`)}
-                    </Badge>
+                    <SignalLabel colour="yellow">{t(`${WIRING}.serialData`)}</SignalLabel>
                   </Table.Td>
                   <Table.Td>Pico GP{pins.data}</Table.Td>
                 </Table.Tr>
@@ -493,9 +479,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                   <Table.Td>{t(`${WIRING}.bottomPin`, { n: 3 })}</Table.Td>
                   <Table.Td>TP15</Table.Td>
                   <Table.Td>
-                    <Badge color="cyan" size="xs">
-                      {t(`${WIRING}.serialClock`)}
-                    </Badge>
+                    <SignalLabel colour="blue">{t(`${WIRING}.serialClock`)}</SignalLabel>
                   </Table.Td>
                   <Table.Td>Pico GP{pins.clock}</Table.Td>
                 </Table.Tr>
@@ -503,9 +487,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                   <Table.Td>{t(`${WIRING}.bottomPin`, { n: 4 })}</Table.Td>
                   <Table.Td>TP9 / TP10</Table.Td>
                   <Table.Td>
-                    <Badge color="gray" size="xs">
-                      GND
-                    </Badge>
+                    <SignalLabel colour="black">GND</SignalLabel>
                   </Table.Td>
                   <Table.Td>Pico GND</Table.Td>
                 </Table.Tr>
@@ -525,9 +507,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                 <Table.Tr>
                   <Table.Td>{pinNum(2)}</Table.Td>
                   <Table.Td>
-                    <Badge color="pink" size="xs">
-                      {wireColour('pink')}
-                    </Badge>
+                    <SignalLabel colour="pink">{wireColour('pink')}</SignalLabel>
                   </Table.Td>
                   <Table.Td>{t(`${WIRING}.serialData`)}</Table.Td>
                   <Table.Td>Pico GP{pins.data}</Table.Td>
@@ -535,9 +515,9 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                 <Table.Tr>
                   <Table.Td>{pinNum(3)}</Table.Td>
                   <Table.Td>
-                    <Badge color="blue" size="xs">
+                    <SignalLabel colour={['cyan', 'blue']}>
                       {wireColours('cyan', 'blue')}
-                    </Badge>
+                    </SignalLabel>
                   </Table.Td>
                   <Table.Td>{t(`${WIRING}.serialClock`)}</Table.Td>
                   <Table.Td>Pico GP{pins.clock}</Table.Td>
@@ -545,9 +525,9 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                 <Table.Tr>
                   <Table.Td>{pinNum(5)}</Table.Td>
                   <Table.Td>
-                    <Badge color="gray" size="xs">
+                    <SignalLabel colour={['grey', 'white']}>
                       {wireColours('grey', 'white')}
-                    </Badge>
+                    </SignalLabel>
                   </Table.Td>
                   <Table.Td>{t(`${WIRING}.usbDataMinus`)}</Table.Td>
                   <Table.Td>{picoUsbHostPin(`GP${pins.dm}`, 'D-')}</Table.Td>
@@ -555,9 +535,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                 <Table.Tr>
                   <Table.Td>{pinNum(6)}</Table.Td>
                   <Table.Td>
-                    <Badge color="green" size="xs">
-                      {wireColour('green')}
-                    </Badge>
+                    <SignalLabel colour="green">{wireColour('green')}</SignalLabel>
                   </Table.Td>
                   <Table.Td>{t(`${WIRING}.usbDataPlus`)}</Table.Td>
                   <Table.Td>{picoUsbHostPin(`GP${pins.dp}`, 'D+')}</Table.Td>
@@ -565,9 +543,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                 <Table.Tr>
                   <Table.Td>{pinNum(12)}</Table.Td>
                   <Table.Td>
-                    <Badge color="orange" size="xs">
-                      {wireColour('orange')}
-                    </Badge>
+                    <SignalLabel colour="orange">{wireColour('orange')}</SignalLabel>
                   </Table.Td>
                   <Table.Td>{t(`${WIRING}.power3v3`)}</Table.Td>
                   <Table.Td>{picoPinWithLabel(36, '3V3 OUT')}</Table.Td>
@@ -575,9 +551,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                 <Table.Tr>
                   <Table.Td>{pinNum(13)}</Table.Td>
                   <Table.Td>
-                    <Badge color="yellow" size="xs">
-                      {wireColour('yellow')}
-                    </Badge>
+                    <SignalLabel colour="yellow">{wireColour('yellow')}</SignalLabel>
                   </Table.Td>
                   <Table.Td>{t('guides.xbox360-rf.pinout.syncPowerButton')}</Table.Td>
                   <Table.Td>{picoGpPinExample(`GP${pins.sync}`)}</Table.Td>
@@ -585,9 +559,7 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
                 <Table.Tr>
                   <Table.Td>{t('guides.xbox360-rf.pinout.mountingPad')}</Table.Td>
                   <Table.Td>
-                    <Badge color="dark" size="xs">
-                      {wireColour('black')}
-                    </Badge>
+                    <SignalLabel colour="black">{wireColour('black')}</SignalLabel>
                   </Table.Td>
                   <Table.Td>{t(`${WIRING}.groundGnd`)}</Table.Td>
                   <Table.Td>{picoPinWithLabel(38, 'GND')}</Table.Td>

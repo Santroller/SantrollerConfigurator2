@@ -23,6 +23,7 @@ import {
 } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { InputTestRow } from '@/guides/components/InputTestRow';
+import { SignalLabel } from '@/guides/components/SignalLabel';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
 import { GuideStepProps } from '@/guides/types';
 import { GuideDeviceEditor } from '../../components/GuideDeviceEditor';
@@ -451,25 +452,25 @@ export function FretsStep(props: GuideStepProps) {
                 <Table.Tbody>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="red" size="xs">
+                      <SignalLabel>
                         {t('guides.direct-pico-guitar.steps.frets.neckVcc')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.gh5PinVcc')}</Table.Td>
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="gray" size="xs">
+                      <SignalLabel>
                         {t('guides.direct-pico-guitar.steps.frets.neckGnd')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.gh5PinGnd')}</Table.Td>
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="blue" size="xs">
+                      <SignalLabel>
                         {t('guides.direct-pico-guitar.steps.frets.neckSda')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.gh5PinSda', i2cPins)}
@@ -477,9 +478,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="yellow" size="xs">
+                      <SignalLabel>
                         {t('guides.direct-pico-guitar.steps.frets.neckScl')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.gh5PinScl', i2cPins)}
@@ -521,9 +522,9 @@ export function FretsStep(props: GuideStepProps) {
                 <Table.Tbody>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="green" size="xs">
+                      <SignalLabel colour="green">
                         {t('guides.direct-pico-guitar.steps.frets.wireGreen')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.roleColumn', { n: 0 })}
@@ -534,9 +535,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="red" size="xs">
+                      <SignalLabel colour="red">
                         {t('guides.direct-pico-guitar.steps.frets.wireRed')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.roleColumn', { n: 1 })}
@@ -547,9 +548,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="yellow" size="xs">
+                      <SignalLabel colour="yellow">
                         {t('guides.direct-pico-guitar.steps.frets.wireYellow')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.roleColumn', { n: 2 })}
@@ -560,9 +561,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="blue" size="xs">
+                      <SignalLabel colour="blue">
                         {t('guides.direct-pico-guitar.steps.frets.wireBlue')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.roleColumn', { n: 3 })}
@@ -573,9 +574,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="orange" size="xs">
+                      <SignalLabel colour="orange">
                         {t('guides.direct-pico-guitar.steps.frets.wireOrange')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.roleColumn', { n: 4 })}
@@ -586,9 +587,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="violet" size="xs">
+                      <SignalLabel>
                         {t('guides.direct-pico-guitar.steps.frets.wireUpperCommon')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.roleRow', { n: 0 })}
@@ -599,9 +600,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="violet" size="xs">
+                      <SignalLabel>
                         {t('guides.direct-pico-guitar.steps.frets.wireSoloCommon')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>
                       {t('guides.direct-pico-guitar.steps.frets.roleRow', { n: 1 })}
@@ -646,9 +647,9 @@ export function FretsStep(props: GuideStepProps) {
                 <Table.Tbody>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="green" size="xs">
+                      <SignalLabel colour="green">
                         {t('guides.direct-pico-guitar.steps.frets.wireGreen')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.roleFretLine')}</Table.Td>
                     <Table.Td>
@@ -657,9 +658,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="red" size="xs">
+                      <SignalLabel colour="red">
                         {t('guides.direct-pico-guitar.steps.frets.wireRed')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.roleFretLine')}</Table.Td>
                     <Table.Td>
@@ -668,9 +669,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="yellow" size="xs">
+                      <SignalLabel colour="yellow">
                         {t('guides.direct-pico-guitar.steps.frets.wireYellow')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.roleFretLine')}</Table.Td>
                     <Table.Td>
@@ -679,9 +680,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="blue" size="xs">
+                      <SignalLabel colour="blue">
                         {t('guides.direct-pico-guitar.steps.frets.wireBlue')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.roleFretLine')}</Table.Td>
                     <Table.Td>
@@ -690,9 +691,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="orange" size="xs">
+                      <SignalLabel colour="orange">
                         {t('guides.direct-pico-guitar.steps.frets.wireOrange')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.roleFretLine')}</Table.Td>
                     <Table.Td>
@@ -701,9 +702,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="violet" size="xs">
+                      <SignalLabel>
                         {t('guides.direct-pico-guitar.steps.frets.wireSoloBus')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.roleSoloSwitch')}</Table.Td>
                     <Table.Td>
@@ -712,9 +713,9 @@ export function FretsStep(props: GuideStepProps) {
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td>
-                      <Badge color="gray" size="xs">
+                      <SignalLabel>
                         {t('guides.direct-pico-guitar.steps.frets.wireGround')}
-                      </Badge>
+                      </SignalLabel>
                     </Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.roleGround')}</Table.Td>
                     <Table.Td>{t('guides.direct-pico-guitar.steps.frets.picoGnd')}</Table.Td>

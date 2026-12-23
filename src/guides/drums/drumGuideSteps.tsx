@@ -19,6 +19,7 @@ import {
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { GuideStepProps } from '../types';
 import { wiredInput } from '../wiredInputs';
@@ -174,9 +175,10 @@ export function DrumIntroStep(props: GuideStepProps) {
               {DRUM_PADS.map((pad) => (
                 <Table.Tr key={pad.key}>
                   <Table.Td>
-                    <Badge color={pad.color} size="xs">
+                    {/* The kick pedal has no colour of its own */}
+                    <SignalLabel colour={pad.key === 'kick' ? undefined : pad.key}>
                       {t(`${P}.drum-wiring.pad.${pad.key}`)}
-                    </Badge>
+                    </SignalLabel>
                   </Table.Td>
                   <Table.Td>
                     {t(`${P}.drum-wiring.padMuxChannel`, { channel: pad.channel })}

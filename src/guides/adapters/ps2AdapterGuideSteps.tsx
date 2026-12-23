@@ -5,6 +5,7 @@ import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDeviceStatus } from '../guideConfig';
 import { GuideStepProps } from '../types';
@@ -89,69 +90,28 @@ export function PS2IntroStep(props: GuideStepProps) {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              <Table.Tr>
-                <Table.Td>
-                  <Badge size="xs" color="blue">
-                    {t('guides.ps2-adapter.steps.ps2-intro.sigSck')}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{pinWithColour(7, 'blue')}</Table.Td>
-                <Table.Td>{gpPin(pins.sck)}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <Badge size="xs" color="orange">
-                    {t('guides.ps2-adapter.steps.ps2-intro.sigMosi')}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{pinWithColour(2, 'orange')}</Table.Td>
-                <Table.Td>{gpPin(pins.mosi)}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <Badge size="xs" color="yellow">
-                    {t('guides.ps2-adapter.steps.ps2-intro.sigMiso')}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{pinWithColour(1, 'brown')}</Table.Td>
-                <Table.Td>{withPullup(gpPin(pins.miso))}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <Badge size="xs" color="green">
-                    {t('guides.ps2-adapter.steps.ps2-intro.sigAck')}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{pinWithColour(9, 'green')}</Table.Td>
-                <Table.Td>{withPullup(gpPin(pins.ack))}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <Badge size="xs" color="grape">
-                    {t('guides.ps2-adapter.steps.ps2-intro.sigAtt')}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{pinWithColour(6, 'yellow')}</Table.Td>
-                <Table.Td>{gpPin(pins.att)}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <Badge size="xs" color="red">
-                    {t('guides.ps2-adapter.steps.ps2-intro.sigPower')}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{pinWithColour(5, 'red')}</Table.Td>
-                <Table.Td>{pinWithLabel(36, '3V3 OUT')}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <Badge size="xs" color="gray">
-                    {t('guides.ps2-adapter.steps.ps2-intro.sigGnd')}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{pinWithColour(4, 'black')}</Table.Td>
-                <Table.Td>{pinWithLabel(38, 'GND')}</Table.Td>
-              </Table.Tr>
+              {(
+                [
+                  ['sigSck', 7, 'blue', gpPin(pins.sck)],
+                  ['sigMosi', 2, 'orange', gpPin(pins.mosi)],
+                  ['sigMiso', 1, 'brown', withPullup(gpPin(pins.miso))],
+                  ['sigAck', 9, 'green', withPullup(gpPin(pins.ack))],
+                  ['sigAtt', 6, 'yellow', gpPin(pins.att)],
+                  ['sigPower', 5, 'red', pinWithLabel(36, '3V3 OUT')],
+                  ['sigRumble', 3, 'grey', pinWithLabel(40, 'VBUS')],
+                  ['sigGnd', 4, 'black', pinWithLabel(38, 'GND')],
+                ] as const
+              ).map(([signal, ps2Pin, colour, picoPin]) => (
+                <Table.Tr key={signal}>
+                  <Table.Td>
+                    <SignalLabel colour={colour}>
+                      {t(`guides.ps2-adapter.steps.ps2-intro.${signal}`)}
+                    </SignalLabel>
+                  </Table.Td>
+                  <Table.Td>{pinWithColour(ps2Pin, colour)}</Table.Td>
+                  <Table.Td>{picoPin}</Table.Td>
+                </Table.Tr>
+              ))}
             </Table.Tbody>
           </Table>
         </Stack>

@@ -27,10 +27,11 @@ import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDeviceStatus } from '../guideConfig';
 import { GuideStepProps } from '../types';
-import { IMAGE_ALT, pinNum } from '../wiringText';
+import { IMAGE_ALT, pinNum, WireColour } from '../wiringText';
 import {
   consoleListHasUsbSlot,
   consoleOutputConflicts,
@@ -365,20 +366,18 @@ export function ConsoleOutputWiringStep(props: GuideStepProps) {
     : { dp: '-', dm: '-' };
   const blocked = conflicts.length > 0 || (usbHost && !usbPins);
 
-  const rows: { signal: string; plug: string; pico: string; color: string }[] =
+  const rows: { signal: string; plug: string; pico: string; color?: WireColour }[] =
     target === 'wii'
       ? [
           {
             signal: t(`${K}.console-wiring.sigSda`),
             plug: 'SDA',
             pico: labels.sda,
-            color: 'green',
           },
           {
             signal: t(`${K}.console-wiring.sigScl`),
             plug: 'SCL',
             pico: labels.scl,
-            color: 'yellow',
           },
         ]
       : [
@@ -386,7 +385,7 @@ export function ConsoleOutputWiringStep(props: GuideStepProps) {
             signal: t(`${K}.console-wiring.sigData`),
             plug: pinNum(1),
             pico: labels.data,
-            color: 'orange',
+            color: 'brown',
           },
           {
             signal: t(`${K}.console-wiring.sigCommand`),
@@ -416,8 +415,8 @@ export function ConsoleOutputWiringStep(props: GuideStepProps) {
   if (usbHost) {
     const plug = t(`${K}.console-wiring.plugUsb`);
     rows.push(
-      { signal: t(`${K}.console-wiring.sigDp`), plug, pico: usbLabels.dp, color: 'teal' },
-      { signal: t(`${K}.console-wiring.sigDm`), plug, pico: usbLabels.dm, color: 'teal' }
+      { signal: t(`${K}.console-wiring.sigDp`), plug, pico: usbLabels.dp, color: 'green' },
+      { signal: t(`${K}.console-wiring.sigDm`), plug, pico: usbLabels.dm, color: 'white' }
     );
   }
 
@@ -581,9 +580,7 @@ export function ConsoleOutputWiringStep(props: GuideStepProps) {
               {rows.map((row) => (
                 <Table.Tr key={row.signal}>
                   <Table.Td>
-                    <Badge size="xs" color={row.color}>
-                      {row.signal}
-                    </Badge>
+                    <SignalLabel colour={row.color}>{row.signal}</SignalLabel>
                   </Table.Td>
                   <Table.Td>{row.plug}</Table.Td>
                   <Table.Td>{row.pico}</Table.Td>
