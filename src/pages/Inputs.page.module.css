@@ -16,3 +16,12 @@
     0 1px 0 rgba(0, 0, 0, 0.45),
     0 3px 0 rgba(0, 0, 0, 0.2);
 }
+
+/* Input and LED cards: as many columns as fit at 380px or more, stretched to fill the row, so a window
+   that's a bit short of another column doesn't leave a band of empty space on the right */
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}

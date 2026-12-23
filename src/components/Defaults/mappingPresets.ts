@@ -81,8 +81,11 @@ function festivalGuitar(pro: boolean) {
         return [withOutput(mapping, key(strumUp))];
       case proto.GamepadButtonType.Gamepad_DpadDown:
         return [withOutput(mapping, key(strumDown))];
+      // Pro's overdrive is Page Down in both Festival and Stage Tour, Start opens the menu
       case proto.GamepadButtonType.Gamepad_Back:
-        return [withOutput(mapping, key('Space'))];
+        return [withOutput(mapping, key(pro ? 'PageDown' : 'Space'))];
+      case proto.GamepadButtonType.Gamepad_Start:
+        return pro ? [withOutput(mapping, key('Escape'))] : [];
     }
     if (pro) {
       const tilt =
@@ -403,9 +406,11 @@ export function getPresetMappings(
   preset: MappingPreset,
   deviceType: string,
   deviceId = 0,
-  deviceStatus?: DeviceStatusLike
+  deviceStatus?: DeviceStatusLike,
+  // the type of the USB / Bluetooth host device, whose outputs are converted to the preset's source
+  hostType: proto.SubType = preset.source
 ): proto.IMapping[] {
-  const source = getDefaultMappings(deviceType, preset.source, deviceId, deviceStatus);
+  const source = getDefaultMappings(deviceType, preset.source, deviceId, deviceStatus, hostType);
   return [...source.flatMap(preset.convert), ...(preset.extra?.(deviceId) ?? [])];
 }
 
@@ -433,6 +438,8 @@ function sourceOutputName(out: proto.IOutput): string | undefined {
       return 'keyboard.presetLabels.strumDown';
     case proto.GamepadButtonType.Gamepad_Back:
       return 'keyboard.presetLabels.starPower';
+    case proto.GamepadButtonType.Gamepad_Start:
+      return 'keyboard.presetLabels.menu';
   }
   return undefined;
 }
@@ -442,10 +449,17 @@ export function getPresetKeyLabels(
   preset: MappingPreset,
   deviceType: string,
   deviceId = 0,
-  deviceStatus?: DeviceStatusLike
+  deviceStatus?: DeviceStatusLike,
+  hostType: proto.SubType = preset.source
 ): { key: number; names: string[] }[] {
   const labels = new Map<number, string[]>();
-  for (const mapping of getDefaultMappings(deviceType, preset.source, deviceId, deviceStatus)) {
+  for (const mapping of getDefaultMappings(
+    deviceType,
+    preset.source,
+    deviceId,
+    deviceStatus,
+    hostType
+  )) {
     const name = mapping.mapping ? sourceOutputName(mapping.mapping) : undefined;
     if (!name) {
       continue;

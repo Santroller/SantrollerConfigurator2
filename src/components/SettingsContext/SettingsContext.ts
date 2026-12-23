@@ -2194,15 +2194,19 @@ const configStore = create<ConfigState & Actions>()(
         }
 
         const preset = MAPPING_PRESETS.find((p) => p.id === presetId);
+        // An RB guitar plugged into a guitar preset still has its frets converted
+        const presetHostType = preset
+          ? getAssignmentHostType(assignment, preset.source)
+          : undefined;
         if (preset) {
           addPresetKeyLabels(
             state.guiDevices,
-            getPresetKeyLabels(preset, type, targetDeviceId, deviceStatusObj),
+            getPresetKeyLabels(preset, type, targetDeviceId, deviceStatusObj, presetHostType),
             profile.opts.uid
           );
         }
         let defaults = preset
-          ? getPresetMappings(preset, type, targetDeviceId, deviceStatusObj)
+          ? getPresetMappings(preset, type, targetDeviceId, deviceStatusObj, presetHostType)
           : getDefaultMappings(
               type,
               profile.opts.deviceToEmulate,

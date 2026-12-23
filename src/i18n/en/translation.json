@@ -133,7 +133,8 @@
     "presetLabels": {
       "strumUp": "Strum Up",
       "strumDown": "Strum Down",
-      "starPower": "Star Power"
+      "starPower": "Star Power",
+      "menu": "Menu"
     }
   },
   "midiOutput": {
@@ -295,6 +296,7 @@
     },
     "expand_all": "Expand All",
     "collapse_all": "Collapse All",
+    "compact": "Compact",
     "settings": "Settings",
     "inactivity": {
       "led_timeout": {
@@ -7571,7 +7573,7 @@
         "loadPreset": "<strong>Load a preset (optional):</strong> Under <strong>Mappings</strong>, pick one of the <strong>Presets</strong>:",
         "presets": [
           "<code>Fortnite Festival - Guitar (Lead)</code>: frets on D, F, J, K, L and Overdrive on Space.",
-          "<code>Fortnite Festival - Pro Guitar</code>: frets on 1-5, strum on Right Shift / Right Ctrl, whammy on Slash and tilt on PageDown.",
+          "<code>Fortnite Festival - Pro Guitar</code>: frets on 1-5, strum on Right Shift / Right Ctrl, whammy on Slash, star power (Select) and tilt on PageDown, and Start on Escape.",
           "<code>Fortnite Festival - Drums / Pro Drums</code>: pads and cymbals on the default drum keys."
         ],
         "customize": "<strong>Change bindings:</strong> Click any input to bind it to a different key. Just make sure it matches your Fortnite settings.",

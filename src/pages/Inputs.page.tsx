@@ -33,6 +33,7 @@ import {
   IconDeviceGamepad,
   IconExclamationCircle,
   IconGripVertical,
+  IconLayoutList,
   IconMoon,
   IconPencil,
   IconPlus,
@@ -86,7 +87,7 @@ import {
   Tooltip,
   useCombobox,
 } from '@mantine/core';
-import { useDisclosure, useTimeout } from '@mantine/hooks';
+import { useDisclosure, useLocalStorage, useTimeout } from '@mantine/hooks';
 import {
   DeviceStatusLike,
   getAssignmentHostType,
@@ -4671,6 +4672,7 @@ export function SantrollerMapping({
   const dispatch = (next: proto.IMapping) => dispatchMapping(withMidiVelocityFloor(next));
 
   const simpleMode = useConfigStore((state) => state.simpleMode);
+  const [compact] = useCompactCards();
   const guiDevices = useProfileLabels();
   const profile = useConfigStore((state) => state.config.profiles?.[profileIdx]);
   const updateProfile = useConfigStore((state) => state.updateProfile);
@@ -4844,17 +4846,16 @@ export function SantrollerMapping({
         </Flex>
       </LazyModal>
       <Card
-        padding="lg"
+        padding={compact ? 'sm' : 'lg'}
         radius="md"
         withBorder
-        w="420px"
-        maw="100%"
+        w="100%"
         className={pageClasses.offscreenCard}
         style={
           selected ? { ...OFFSCREEN_MAPPING_CARD, ...selectedCardStyle } : OFFSCREEN_MAPPING_CARD
         }
       >
-        <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
+        <Group justify="space-between" align="center" mb={compact ? 6 : 'xs'} wrap="nowrap">
           <Group gap="xs">
             {!simpleMode && (
               <div {...listeners} style={{ cursor: 'grab', display: 'flex', alignItems: 'center' }}>
@@ -5059,7 +5060,7 @@ export function SantrollerMapping({
             }
           />
         )}
-        {!expanded && (
+        {!expanded && !compact && (
           <Button
             size="xs"
             variant="light"
@@ -6105,6 +6106,7 @@ function SantrollerLed({
   }
   const guiDevices = useProfileLabels();
   const simpleMode = useConfigStore((state) => state.simpleMode);
+  const [compact] = useCompactCards();
   const device = useConfigStore((state) => state.deviceStatus[deviceId]);
   // Selectors rerun on every input report, so only select the mappings (which only change on
   // edits) and do the stringify compare outside the store
@@ -6375,17 +6377,16 @@ function SantrollerLed({
         </Flex>
       </LazyModal>
       <Card
-        padding="lg"
+        padding={compact ? 'sm' : 'lg'}
         radius="md"
         withBorder
-        w="420px"
-        maw="100%"
+        w="100%"
         className={pageClasses.offscreenCard}
         style={
           selected ? { ...OFFSCREEN_MAPPING_CARD, ...selectedCardStyle } : OFFSCREEN_MAPPING_CARD
         }
       >
-        <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
+        <Group justify="space-between" align="center" mb={compact ? 6 : 'xs'} wrap="nowrap">
           <Group gap="xs">
             {!simpleMode && (
               <div {...listeners} style={{ cursor: 'grab', display: 'flex', alignItems: 'center' }}>
@@ -7730,15 +7731,17 @@ function SantrollerLed({
         ) : (
           // Testing stays one click away, since lighting LEDs up is how you find which is which
           <Group grow gap="xs" mt="xs">
-            <Button
-              size="xs"
-              variant="light"
-              leftSection={<IconPencil size={14} />}
-              rightSection={<IconChevronDown size={14} />}
-              onClick={onToggleExpanded}
-            >
-              {t('leds.expand')}
-            </Button>
+            {!compact && (
+              <Button
+                size="xs"
+                variant="light"
+                leftSection={<IconPencil size={14} />}
+                rightSection={<IconChevronDown size={14} />}
+                onClick={onToggleExpanded}
+              >
+                {t('leds.expand')}
+              </Button>
+            )}
             {testButton}
           </Group>
         )}
@@ -9846,6 +9849,7 @@ function SantrollerAssignmentList({
   const hasEmulation = emulationItem !== undefined;
   // A rule with no target can never match, so keep its editor open until that is fixed
   const showEditor = expanded || !hasEmulation;
+  const [compact] = useCompactCards();
   const triggerInput =
     currentTrigger === 'input' ? triggerItem?.input?.input : triggerItem?.inputAnyTime?.input;
   const triggerSet = getSelectedInput(triggerInput) !== undefined;
@@ -9881,15 +9885,14 @@ function SantrollerAssignmentList({
       </LazyModal>
       <div ref={setNodeRef} style={sortStyle} {...attributes}>
         <Card
-          padding="lg"
+          padding={compact ? 'sm' : 'lg'}
           radius="md"
           withBorder
-          w="420px"
-          maw="100%"
+          w="100%"
           className={pageClasses.offscreenCard}
           style={selected ? { ...OFFSCREEN_RULE_CARD, ...selectedCardStyle } : OFFSCREEN_RULE_CARD}
         >
-          <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
+          <Group justify="space-between" align="center" mb={compact ? 6 : 'xs'} wrap="nowrap">
             <Group gap="xs">
               {onSelect && (
                 <div
@@ -9898,6 +9901,12 @@ function SantrollerAssignmentList({
                 >
                   <IconGripVertical size={18} stroke={1.5} />
                 </div>
+              )}
+              {/* The rules are ORed together. A grid has no spot between cards for it, so it leads the header */}
+              {listIdx > 0 && (
+                <Badge variant="filled" color="gray">
+                  {t('assignments.logic_or')}
+                </Badge>
               )}
               <Title order={4} style={{ cursor: 'pointer' }} onClick={onToggleExpanded}>
                 {t('assignments.rule_title', { num: listIdx + 1 })}
@@ -10036,7 +10045,7 @@ function SantrollerAssignmentList({
             />
           )}
 
-          {!showEditor && (
+          {!showEditor && !compact && (
             <Button
               size="xs"
               variant="light"
@@ -11006,8 +11015,8 @@ function BlankProfileWizard({
       if (!preset) {
         return getDefaultMappings(type, deviceToEmulate, deviceId, status, hostType);
       }
-      keyLabels.push(...getPresetKeyLabels(preset, type, deviceId, status));
-      return getPresetMappings(preset, type, deviceId, status);
+      keyLabels.push(...getPresetKeyLabels(preset, type, deviceId, status, hostType));
+      return getPresetMappings(preset, type, deviceId, status, hostType);
     };
     const newMappings: proto.IMapping[] = [];
     if (hostAssignments.length === 0) {
@@ -11055,7 +11064,7 @@ function BlankProfileWizard({
           );
         } else if (item.usbType != null || item.usbDevice != null) {
           const usbDev = Object.values(deviceStatus).find((d) => d.type === 'usbHost');
-          const hostType = getAssignmentHostType(item, deviceToEmulate);
+          const hostType = getAssignmentHostType(item, preset?.source ?? deviceToEmulate);
           newMappings.push(
             ...defaultsFor(
               'usbHost',
@@ -11066,7 +11075,7 @@ function BlankProfileWizard({
           );
         } else if (item.bluetoothType != null || item.bluetoothDevice != null) {
           const btDev = Object.values(deviceStatus).find((d) => d.type === 'bt');
-          const hostType = getAssignmentHostType(item, deviceToEmulate);
+          const hostType = getAssignmentHostType(item, preset?.source ?? deviceToEmulate);
           newMappings.push(
             ...defaultsFor(
               'bt',
@@ -11534,10 +11543,25 @@ function useExpandedCards(profileIdx: number, count: number) {
   };
 }
 
+// Compact cards drop the edit button off collapsed cards (the summary, title and chevron all open them) and
+// tighten the padding, so more of a long list fits on screen. One setting for every list, kept between runs.
+function useCompactCards() {
+  return useLocalStorage({ key: 'compactCards', defaultValue: false });
+}
+
 function ExpandCollapseAll({ cards }: { cards: ReturnType<typeof useExpandedCards> }) {
   const { t } = useTranslation();
+  const [compact, setCompact] = useCompactCards();
   return (
     <Group gap={4}>
+      <Button
+        size="xs"
+        variant={compact ? 'light' : 'subtle'}
+        leftSection={<IconLayoutList size={14} />}
+        onClick={() => setCompact(!compact)}
+      >
+        {t('main.compact')}
+      </Button>
       <Button
         size="xs"
         variant="subtle"
@@ -12673,66 +12697,59 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                       <Space h="md" />
                     </>
                   )}
-                  <Group align="flex-start" gap="md">
+                  <div className={pageClasses.cardGrid}>
                     <DndContext {...dndProps('assignments')}>
                       <SortableContext
                         items={profile.assignments!.map((_, mappingIdx) => mappingIdx)}
                         strategy={sortingStrategy('assignments')}
                       >
                         {profile.assignments?.map((mapping, mappingIdx) => (
-                          <Group key={mappingIdx} align="center" gap="md" maw="100%">
-                            {mappingIdx > 0 && (
-                              <Badge size="lg" variant="filled" color="gray">
-                                {t('assignments.logic_or')}
-                              </Badge>
-                            )}
-                            <SantrollerAssignmentList
-                              key={mappingIdx}
-                              mapping={mapping}
-                              profileIdx={profileIdx}
-                              listIdx={mappingIdx}
-                              moveRule={(to) =>
-                                reorderList(
-                                  'assignments',
-                                  dragOrder(profile.assignments?.length ?? 0, [], mappingIdx, to)
-                                )
-                              }
-                              expanded={ruleCards.isOpen(mappingIdx)}
-                              onToggleExpanded={() => ruleCards.toggle(mappingIdx)}
-                              mode={profile.opts.faceButtonMappingMode}
-                              type={profile.opts.deviceToEmulate}
-                              legendMode={legendMode}
-                              dispatch={(val) =>
-                                updateProfile(
-                                  {
-                                    ...profile,
-                                    assignments: [
-                                      ...profile.assignments!.map((cMapping, cMappingIdx) =>
-                                        cMappingIdx === mappingIdx ? val : cMapping
-                                      ),
-                                    ],
-                                  },
-                                  profileIdx
-                                )
-                              }
-                              deleteAssignment={() => deleteFromList('assignments', mappingIdx)}
-                              {...selectProps('assignments', mappingIdx)}
-                              copyAssignment={() =>
-                                updateProfile(
-                                  {
-                                    ...profile,
-                                    assignments: [...profile.assignments!, { ...mapping }],
-                                  },
-                                  profileIdx
-                                )
-                              }
-                            />
-                          </Group>
+                          <SantrollerAssignmentList
+                            key={mappingIdx}
+                            mapping={mapping}
+                            profileIdx={profileIdx}
+                            listIdx={mappingIdx}
+                            moveRule={(to) =>
+                              reorderList(
+                                'assignments',
+                                dragOrder(profile.assignments?.length ?? 0, [], mappingIdx, to)
+                              )
+                            }
+                            expanded={ruleCards.isOpen(mappingIdx)}
+                            onToggleExpanded={() => ruleCards.toggle(mappingIdx)}
+                            mode={profile.opts.faceButtonMappingMode}
+                            type={profile.opts.deviceToEmulate}
+                            legendMode={legendMode}
+                            dispatch={(val) =>
+                              updateProfile(
+                                {
+                                  ...profile,
+                                  assignments: [
+                                    ...profile.assignments!.map((cMapping, cMappingIdx) =>
+                                      cMappingIdx === mappingIdx ? val : cMapping
+                                    ),
+                                  ],
+                                },
+                                profileIdx
+                              )
+                            }
+                            deleteAssignment={() => deleteFromList('assignments', mappingIdx)}
+                            {...selectProps('assignments', mappingIdx)}
+                            copyAssignment={() =>
+                              updateProfile(
+                                {
+                                  ...profile,
+                                  assignments: [...profile.assignments!, { ...mapping }],
+                                },
+                                profileIdx
+                              )
+                            }
+                          />
                         ))}
                       </SortableContext>
                       {dragPreview('assignments')}
                     </DndContext>
-                  </Group>
+                  </div>
                 </Table.Td>
               </Table.Tr>
             </Table.Tbody>
@@ -12826,7 +12843,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
               <Table.Tr>
                 <Table.Td>
                   <Space h="md" />
-                  <Group align="stretch">
+                  <div className={pageClasses.cardGrid}>
                     {simpleMode &&
                       profile.mappings?.map((mapping, mappingIdx) => (
                         <SantrollerMapping
@@ -12911,7 +12928,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                         {dragPreview('mappings')}
                       </DndContext>
                     )}
-                  </Group>
+                  </div>
                 </Table.Td>
               </Table.Tr>
             </Table.Tbody>
@@ -12994,7 +13011,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
               <Table.Tr>
                 <Table.Td>
                   <Space h="md" />
-                  <Group align="stretch">
+                  <div className={pageClasses.cardGrid}>
                     <DndContext {...dndProps('leds')}>
                       <SortableContext
                         items={profile.leds!.map((_, ledIdx) => ledIdx)}
@@ -13041,7 +13058,7 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                       </SortableContext>
                       {dragPreview('leds')}
                     </DndContext>
-                  </Group>
+                  </div>
                 </Table.Td>
               </Table.Tr>
             </Table.Tbody>

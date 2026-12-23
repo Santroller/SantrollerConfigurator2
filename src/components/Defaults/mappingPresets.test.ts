@@ -33,6 +33,29 @@ describe('Fortnite Festival presets', () => {
     expect(whammy?.trigger).toBeDefined();
   });
 
+  it('sends Page Down for pro star power and Escape for start', () => {
+    const mappings = getPresetMappings(preset('festival_pro_guitar'), 'wii', 1, wiiGuitar);
+    const keys = mappings.map((m) => m.mapping?.keycode);
+    expect(keys).toContain(CODE_TO_HID.PageDown);
+    expect(keys).toContain(CODE_TO_HID.Escape);
+    expect(mappings.some((m) => m.mapping?.keycode === CODE_TO_HID.Space)).toBe(false);
+  });
+
+  it('maps a Rock Band guitar plugged in over USB', () => {
+    const mappings = getPresetMappings(
+      preset('festival_pro_guitar'),
+      'usbHost',
+      0,
+      undefined,
+      proto.SubType.RockBandGuitar
+    );
+    const keys = mappings.map((m) => m.mapping?.keycode);
+    for (const code of ['Digit1', 'Digit5', 'ShiftRight', 'PageDown', 'Escape'] as const) {
+      expect(keys).toContain(CODE_TO_HID[code]);
+    }
+    expect(mappings.every((m) => m.input?.usbButton || m.input?.usbAxis)).toBe(true);
+  });
+
   // A Guitar Hero kit as the drum kit guide sets one up: a piezo per pad, and on the kick
   const GHD = proto.GuitarHeroDrumsAxisType;
   const ghPad = (axis: proto.GuitarHeroDrumsAxisType, pin: number): proto.IMapping => ({
