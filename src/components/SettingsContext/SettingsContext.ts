@@ -75,7 +75,11 @@ import {
 import { KeepaliveTimer, startKeepaliveTimer, stopKeepaliveTimer } from './keepaliveTimer';
 import { migrateLedPatterns } from './ledPatternEffect';
 import { truncateProfileName } from './profileName';
-import { fetchBundledRadioFirmware, radioFirmwareVersionOf } from './radioFirmware';
+import {
+  fetchBundledRadioFirmware,
+  radioFirmwareStatus,
+  radioFirmwareVersionOf,
+} from './radioFirmware';
 import { savedDeviceName, savedManufacturerName, savedSellerConfig } from './savedConfigFields';
 import { resizeSellerFavicon, resizeSellerLogo } from './sellerLogo';
 import { remapMappingsForSubType } from './subTypeMappings';
@@ -2691,6 +2695,33 @@ const configStore = create<ConfigState & Actions>()(
       stopKeepaliveTimer(get().keepaliveTimeout);
       const timeout = startKeepaliveTimer(() => get().sendKeepAlive(), KEEPALIVE_INTERVAL_MS);
       await device.sendFeatureReport(proto.ReportId.ReportIdKeepalive, new Uint8Array([0]));
+      if (finishingUpdate && updateApplied) {
+        // What the board reports about itself came from the firmware that was just replaced. The
+        // new one can need things the old one didn't (eg the radio firmware area gaining the CYW43
+        // bluetooth firmware), so ask again
+        try {
+          const info = await readConfigInfo(device, false);
+          const flashTooSmallForOta = !!info.flashTooSmallForOta;
+          set((state) => {
+            state.missingStaticFirmware = !!info.missingStaticFirmware;
+            state.radioFirmwareVersion = info.radioFirmwareVersion ?? null;
+            state.flashTooSmallForOta = flashTooSmallForOta;
+            // The update went in, so a board too small for OTA has nothing left to update to
+            state.uf2Required = needsUf2BeforeOta(firmwareBuild, state.type);
+            state.streamedFirmwareUpload = !!info.streamedFirmwareUpload;
+            state.rpcs3ModeCommand = !!info.rpcs3ModeCommand;
+            state.gpioCount = info.gpioCount || 30;
+          });
+          if (info.radioFirmwareVersion != null) {
+            const image = await fetchBundledRadioFirmware();
+            set((state) => {
+              state.bundledRadioFirmwareVersion = image ? radioFirmwareVersionOf(image) : null;
+            });
+          }
+        } catch (e) {
+          console.error('Failed to read the updated firmware info', e);
+        }
+      }
       const { activeProfiles, deferredMode } = await readActiveProfiles(device);
       const state = get();
       if (state.config.profiles![state.currentProfile]) {
@@ -2722,6 +2753,19 @@ const configStore = create<ConfigState & Actions>()(
       // it yet. Only then, as resending otherwise would overwrite aux the device changed itself
       if (get().pendingSave) {
         await get().saveConfig();
+      }
+      // The radio firmware area isn't part of the app image, so an update that needs a newer one
+      // isn't finished until it's written too. Without it the new firmware may have no bluetooth
+      if (finishingUpdate && updateApplied) {
+        const after = get();
+        const status = radioFirmwareStatus(
+          after.radioFirmwareVersion,
+          after.bundledRadioFirmwareVersion,
+          after.missingStaticFirmware
+        );
+        if (!after.uf2Required && (status === 'missing' || status === 'outdated')) {
+          await after.radioFirmwareUpdate();
+        }
       }
     },
     bootloader: async () => {
