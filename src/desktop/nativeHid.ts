@@ -174,8 +174,12 @@ export class NativeHid extends EventTarget {
   private settleAttempts = 0;
 
   async initialize() {
-    await listen<{ path: string; data: number[] }>('hid-input', ({ payload }) => {
-      this.devices.get(payload.path)?.dispatchInput(payload.data);
+    // Reports that came close together arrive in one event, see INPUT_BATCH_INTERVAL in lib.rs
+    await listen<{ path: string; reports: number[][] }>('hid-input', ({ payload }) => {
+      const device = this.devices.get(payload.path);
+      for (const report of payload.reports) {
+        device?.dispatchInput(report);
+      }
     });
     // The device went away while it was open. Treat it as unplugged straight away, as it may come
     // back on the same path before the next poll would notice it was gone.

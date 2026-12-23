@@ -10,6 +10,7 @@ use std::{
         Mutex,
     },
     thread,
+    time::{Duration, Instant},
 };
 
 use futures_lite::StreamExt;
@@ -28,6 +29,11 @@ mod windows_drivers;
 const BUFFER_SIZE: usize = 4096;
 // How long the worker waits for an input report before it checks for commands again
 const READ_TIMEOUT_MS: i32 = 1;
+// The device can send an input report every millisecond while live values change, and the Linux
+// webview (WebKitGTK) can't take an event that often: each one is a script run through the GTK main
+// loop, so they queued up while the page was busy, and live values fell seconds behind. Reports that
+// come within this long of the last event are held and sent together in the next one.
+const INPUT_BATCH_INTERVAL: Duration = Duration::from_millis(8);
 // Only Santroller devices are listed. On Windows, hidapi asks every device it lists for its
 // strings, which makes some mice and keyboards stutter.
 const SANTROLLER_VID: u16 = 0x1209;
@@ -52,8 +58,9 @@ struct HidDeviceInfo {
 #[derive(Clone, Serialize)]
 struct HidInput {
     path: String,
-    // As read, so with the report id in front for devices that number their reports
-    data: Vec<u8>,
+    // In the order they were read, each as read, so with the report id in front for devices that
+    // number their reports
+    reports: Vec<Vec<u8>>,
 }
 
 #[derive(Clone, Serialize)]
@@ -140,6 +147,24 @@ fn handle_command(device: &HidDevice, command: Command) {
 // Owns the device, so reads and writes never happen at the same time
 fn run_worker(app: AppHandle, path: String, id: u64, device: HidDevice, commands: Receiver<Command>) {
     let mut buf = vec![0; BUFFER_SIZE];
+    let mut held: Vec<Vec<u8>> = Vec::new();
+    // Long enough ago that the first report goes straight out
+    let mut last_emit = Instant::now()
+        .checked_sub(INPUT_BATCH_INTERVAL)
+        .unwrap_or_else(Instant::now);
+    let emit_held = |held: &mut Vec<Vec<u8>>, last_emit: &mut Instant| {
+        if held.is_empty() {
+            return;
+        }
+        let _ = app.emit(
+            "hid-input",
+            HidInput {
+                path: path.clone(),
+                reports: std::mem::take(held),
+            },
+        );
+        *last_emit = Instant::now();
+    };
     let error = loop {
         match commands.try_recv() {
             Ok(Command::Close) | Err(TryRecvError::Disconnected) => break None,
@@ -151,19 +176,18 @@ fn run_worker(app: AppHandle, path: String, id: u64, device: HidDevice, commands
         }
         match device.read_timeout(&mut buf, READ_TIMEOUT_MS) {
             Ok(0) => {}
-            Ok(read) => {
-                let _ = app.emit(
-                    "hid-input",
-                    HidInput {
-                        path: path.clone(),
-                        data: buf[..read].to_vec(),
-                    },
-                );
-            }
+            Ok(read) => held.push(buf[..read].to_vec()),
             // usually the device was unplugged or rebooted
-            Err(e) => break Some(e.to_string()),
+            Err(e) => {
+                emit_held(&mut held, &mut last_emit);
+                break Some(e.to_string());
+            }
+        }
+        if last_emit.elapsed() >= INPUT_BATCH_INTERVAL {
+            emit_held(&mut held, &mut last_emit);
         }
     };
+    emit_held(&mut held, &mut last_emit);
     if let Some(state) = app.try_state::<HidState>() {
         if let Ok(mut devices) = state.devices.lock() {
             // it may have been opened again since
