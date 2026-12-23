@@ -213,6 +213,18 @@ jobs:
           workspaces: 'src-tauri -> target'
           # the portable build compiles the app with other features, so keeps a cache of its own
           key: ${{ matrix.portable && 'portable' || '' }}
+      # Compiles the app while the web job builds the configurator, which the app only needs in
+      # main.rs: with the same arguments as the build below, that build then only compiles main.rs
+      # again around the real configurator. A placeholder stands in for it until then.
+      - name: Compile ahead
+        shell: bash
+        env:
+          ARGS: ${{ matrix.portable && '--features portable' || matrix.args }}
+        run: |
+          mkdir -p dist
+          echo '<!doctype html>' > dist/index.html
+          yarn tauri build --no-bundle $ARGS --config src-tauri/tauri.release.conf.json
+          rm -rf dist
       - name: Wait for the configurator
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

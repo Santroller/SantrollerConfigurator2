@@ -679,8 +679,8 @@ fn is_app_url(url: &Url) -> bool {
         || matches!(url.host_str(), Some("localhost" | "tauri.localhost" | "127.0.0.1"))
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
+// Takes the context from main.rs, see there
+pub fn run(context: tauri::Context<tauri::Wry>) {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -735,6 +735,6 @@ pub fn run() {
             auth::github_login_cancel,
             auth::github_auth_request,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("failed to run the Santroller Configurator");
 }
