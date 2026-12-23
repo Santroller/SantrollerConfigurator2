@@ -177,8 +177,12 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      # A self-hosted runner keeps what it compiled in src-tauri/target from one run to the next,
+      # which checkout would otherwise clean away with everything else git ignores
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
       # The frontend comes from the web job, so there's nothing to build before bundling. Releases
       # are signed for the updater, which local builds don't need.
       - name: Configure the release
@@ -207,7 +211,10 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      # Only for GitHub's runners: the self-hosted Mac took two minutes looking for a cache it then
+      # didn't find, and it keeps its own target directory anyway
       - name: Rust cache
+        if: runner.environment == 'github-hosted'
         uses: swatinem/rust-cache@v2
         with:
           workspaces: 'src-tauri -> target'
