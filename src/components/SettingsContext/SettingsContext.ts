@@ -60,7 +60,7 @@ import { BluetoothConfigDevice } from './BluetoothConfigDevice';
 import { syncEditedCalibrations, unifyCalibrations } from './calibrationSync';
 import { proto } from './config.js';
 import { swapFaceButtonInputs as fixInput } from './faceButtonSwap';
-import { needsUf2BeforeOta, parseVersionReport } from './firmwareVersion';
+import { needsUf2BeforeOta, parseVersionReport, supportsConfigSeek } from './firmwareVersion';
 import {
   AUTH_WORKER_BASE,
   cancelDesktopGithubLogin,
@@ -81,6 +81,18 @@ import {
   radioFirmwareVersionOf,
 } from './radioFirmware';
 import { savedDeviceName, savedManufacturerName, savedSellerConfig } from './savedConfigFields';
+import {
+  cacheBrandingEntry,
+  cachedBrandingEntry,
+  ConfigStreamError,
+  ConfigStreamIo,
+  ConfigStreamResult,
+  decodeSellerEntry,
+  encodeMainConfig,
+  PendingBranding,
+  readBrandingEntry,
+  readConfigStream,
+} from './sellerBranding';
 import { resizeSellerFavicon, resizeSellerLogo } from './sellerLogo';
 import { remapMappingsForSubType } from './subTypeMappings';
 import { migrateAuxSubtypes, migrateConfigSubtypes, subtypeFromStored } from './subtypeNumbering';
@@ -780,6 +792,8 @@ export interface ConfigState {
   console: string;
   sendingKeepAlive: boolean;
   toolInfo?: proto.ISellerConfig;
+  // toolInfo only has the name so far: connecting left the logo out, and it's still on its way
+  brandingPending: boolean;
   simpleMode: boolean;
   seller: boolean;
   sellerCheck: boolean;
@@ -913,6 +927,12 @@ export interface Actions {
   // Throws a Uf2BuildError if the config can't go in a UF2
   buildUf2: (pico2: boolean) => Promise<void>;
   setSellerToolName: (name: string) => void;
+  // Reads the seller branding that connecting left out
+  loadBranding: (
+    device: HIDDevice,
+    branding: PendingBranding,
+    savedBranding: PendingBranding | null
+  ) => void;
   setSellerToolLogo: (image: File) => Promise<void>;
   setSellerToolFavicon: (image: File) => Promise<void>;
   setSimpleMode: (mode: boolean) => void;
@@ -1096,7 +1116,14 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
       .map((x) => [x.deviceid, x])
   );
   aux.states.forEach((x) => (deviceStatus[x.id].cycleState = x.state));
-  const toolInfo = config.guiConfig.find((x) => x.config === 'seller')?.seller || undefined;
+  const seller = config.guiConfig.find((x) => x.config === 'seller')?.seller || undefined;
+  // Read without its branding, which follows once the tool is up (loadBranding)
+  const brandingPending = !seller && !!config.brandingSummary;
+  const toolInfo: proto.ISellerConfig | undefined =
+    seller ??
+    (config.brandingSummary
+      ? { name: config.brandingSummary.name, logo: new Uint8Array() }
+      : undefined);
   document.title = toolInfo?.name || 'Santroller';
   return {
     deviceStatus,
@@ -1105,7 +1132,7 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
     activationListStatus,
     ledStatus,
     config,
-    savedConfig: proto.Config.encode(config).finish(),
+    savedConfig: encodeMainConfig(config),
     updatePercentage: 0,
     // so the repaired config can be saved
     configModified:
@@ -1156,6 +1183,7 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
     sendingKeepAlive: false,
     refreshingBluetooth: false,
     toolInfo,
+    brandingPending,
     simpleMode: !!toolInfo && !localStorage.getItem('auth'),
     bluetoothStates: aux.bluetoothStates ?? [],
     tlvEntries: aux.tlvEntries ?? [],
@@ -1425,6 +1453,7 @@ const configStore = create<ConfigState & Actions>()(
           ledStatus: fresh.ledStatus,
           guiDevices: fresh.guiDevices,
           toolInfo: fresh.toolInfo,
+          brandingPending: fresh.brandingPending,
           ghArcadeSide: fresh.ghArcadeSide,
           authTrace: fresh.authTrace,
           config,
@@ -1444,7 +1473,53 @@ const configStore = create<ConfigState & Actions>()(
         state.configModified = false;
       });
     },
+    loadBranding: (
+      device: HIDDevice,
+      branding: PendingBranding,
+      savedBranding: PendingBranding | null
+    ) => {
+      const load = (async () => {
+        try {
+          const entry = await fetchBranding(device, false, branding);
+          // The saved config's branding is only read too if it's different
+          let savedEntry: Uint8Array | null = null;
+          if (savedBranding) {
+            savedEntry =
+              savedBranding.crc === branding.crc
+                ? entry
+                : await fetchBranding(device, true, savedBranding);
+          }
+          const seller = decodeSellerEntry(entry);
+          set((state) => {
+            if (state.hidDevice !== device || !state.brandingPending) {
+              return;
+            }
+            state.brandingPending = false;
+            state.toolInfo = seller;
+            document.title = seller?.name || 'Santroller';
+            if (savedEntry) {
+              // As it was written: the branding is the end of the main config
+              const full = new Uint8Array(state.savedConfig.length + savedEntry.length);
+              full.set(state.savedConfig);
+              full.set(savedEntry, state.savedConfig.length);
+              state.savedConfig = full;
+            }
+          });
+        } catch (e) {
+          // Without it the config can't be sent back (it would go without its branding), so
+          // saving stays off until the tool reconnects
+          console.error('Failed to read the seller branding', e);
+        }
+      })();
+      brandingLoad = load;
+      load.finally(() => {
+        if (brandingLoad === load) {
+          brandingLoad = null;
+        }
+      });
+    },
     setSellerToolName: async (name: string) => {
+      await waitForBranding();
       const image = new Uint8Array(await (await fetch('/icons/logo.png')).arrayBuffer());
       set((state) => {
         if (!state.toolInfo) {
@@ -1455,6 +1530,7 @@ const configStore = create<ConfigState & Actions>()(
       get().saveConfig();
     },
     setSellerToolLogo: async (image: File) => {
+      await waitForBranding();
       const logo = await resizeSellerLogo(image);
       set((state) => {
         if (!state.toolInfo) {
@@ -1468,6 +1544,7 @@ const configStore = create<ConfigState & Actions>()(
       get().saveConfig();
     },
     setSellerToolFavicon: async (image: File) => {
+      await waitForBranding();
       const favicon = await resizeSellerFavicon(image);
       set((state) => {
         state.toolInfo = {
@@ -2969,10 +3046,17 @@ const configStore = create<ConfigState & Actions>()(
         state.legacyImportWarnings = [];
       }),
     buildUf2: async (pico2: boolean) => {
+      await waitForBranding();
       const { buffer, mainLen, auxLen } = get().buildConfigBuffer(true);
       await buildUf2FromConfig(pico2, { buffer, mainLen, auxLen });
     },
     saveConfig: async (immediate = false, committing = false) => {
+      // The config sent has the branding in it, so it can't go before the branding is here
+      await waitForBranding();
+      if (get().brandingPending) {
+        console.warn('Config write skipped, its branding never arrived');
+        return false;
+      }
       const state = get();
       if (state.updating) {
         console.warn('Config write deferred during firmware update');
@@ -3083,7 +3167,7 @@ const configStore = create<ConfigState & Actions>()(
           config.guiConfig.push({ deviceid: 0, seller });
         }
       }
-      const bufferMain = proto.Config.encode(config).finish();
+      const bufferMain = encodeMainConfig(config);
       const bufferAux = proto.AuxConfigBlock.encode(
         shareable ? withoutPairings(aux) : aux
       ).finish();
@@ -3240,15 +3324,14 @@ const configStore = create<ConfigState & Actions>()(
         ghArcadeSide: state.ghArcadeSide,
         authTrace: state.authTrace,
       };
-      const bufferMain = proto.Config.encode(config).finish();
-      const bufferAux = proto.AuxConfigBlock.encode(aux).finish();
-      const buffer: Uint8Array = new Uint8Array(bufferMain.length + bufferAux.length);
-      buffer.set(bufferMain, 0);
-      buffer.set(bufferAux, bufferMain.length);
-      set((old) => ({
-        ...old,
-        configModified: !equals(bufferMain, old.savedConfig),
-      }));
+      // Until the branding arrives, the config here has a placeholder for it
+      if (!state.brandingPending) {
+        const bufferMain = encodeMainConfig(config);
+        set((old) => ({
+          ...old,
+          configModified: !equals(bufferMain, old.savedConfig),
+        }));
+      }
       return { config, aux };
     },
     removeBluetoothPairing: async (id: number) => {
@@ -3395,8 +3478,13 @@ const configStore = create<ConfigState & Actions>()(
         set((state) => {
           state.refreshingBluetooth = true;
         });
-        const { data, info } = await fetchConfigDataWithRetry(state.hidDevice, false);
-        const aux = proto.AuxConfigBlock.decode(data.slice(info.mainSize), info.auxSize);
+        // Only the aux block is wanted, so the branding can stay where it is
+        const { aux: auxData, info } = await readConfigWithRetry(
+          state.hidDevice,
+          false,
+          supportsConfigSeek(state.firmwareBuild)
+        );
+        const aux = proto.AuxConfigBlock.decode(auxData, info.auxSize);
         set((state) => {
           state.bluetoothStates = aux.bluetoothStates ?? [];
           state.tlvEntries = aux.tlvEntries ?? [];
@@ -3686,25 +3774,28 @@ const configStore = create<ConfigState & Actions>()(
           console.log(e);
         }
         try {
-          const { data, info } = await fetchConfigDataWithRetry(device, false);
+          // The seller branding is left out, as it can be most of the config. It follows once
+          // everything else is up (loadBranding)
+          const skipBranding = supportsConfigSeek(firmwareBuild);
+          const current = await readConfigWithRetry(device, false, skipBranding);
+          const { info } = current;
           // Only the main config counts: the device keeps its aux block (pairings, toggle states)
           // itself and writes it to flash a moment after it changes, so the two can differ for a
           // while (eg just after rebooting from a firmware update) with nothing for the user to save
-          const dataMain = data.slice(0, info.mainSize);
+          const dataMain = current.main;
           let dataSaved: Uint8Array;
+          let savedBranding = current.branding;
           try {
-            const { data: fetchedDataSaved, info: infoSaved } = await fetchConfigDataWithRetry(
-              device,
-              true
-            );
-            dataSaved = fetchedDataSaved.slice(0, infoSaved.mainSize);
+            const saved = await readConfigWithRetry(device, true, skipBranding);
+            dataSaved = saved.main;
+            savedBranding = saved.branding;
           } catch (e) {
             console.error('Failed to get saved config data', e);
             // If fetching the saved config data fails, fall back to using the current config data.
             dataSaved = dataMain;
           }
-          const config = proto.Config.decode(data, info.mainSize);
-          const aux = proto.AuxConfigBlock.decode(data.slice(info.mainSize), info.auxSize);
+          const config = proto.Config.decode(current.main);
+          const aux = proto.AuxConfigBlock.decode(current.aux, info.auxSize);
           const timeout = startKeepaliveTimer(() => get().sendKeepAlive(), KEEPALIVE_INTERVAL_MS);
           const fresh = InitState(config, aux);
           const flashTooSmallForOta = !!info.flashTooSmallForOta;
@@ -3748,6 +3839,9 @@ const configStore = create<ConfigState & Actions>()(
             true
           );
           await device.sendFeatureReport(proto.ReportId.ReportIdLoaded, new Uint8Array([0]));
+          if (current.branding) {
+            get().loadBranding(device, current.branding, savedBranding);
+          }
           if (info.radioFirmwareVersion != null) {
             fetchBundledRadioFirmware().then((image) => {
               const version = image ? radioFirmwareVersionOf(image) : null;
@@ -3991,55 +4085,109 @@ async function readConfigInfo(device: HIDDevice, saved: boolean) {
   return info;
 }
 
-async function fetchConfigData(device: HIDDevice, saved: boolean) {
-  const info = await readConfigInfo(device, saved);
-  if (info.inUseByOtherTool) {
-    throw new ConfigInUseError('the controller is open in another configurator');
-  }
-  if (info.magic >>> 0 !== magic) {
-    console.log('magic didnt match!');
-  }
-  const which = saved ? 'saved' : 'current';
-  const data = new Uint8Array(info.dataSize);
-  // Anything past the chunk size is padding, which some bluetooth hosts pass on. Older firmware
-  // doesn't say how big its chunks are
-  const chunkSize = info.configChunkSize || Infinity;
-  let start = 0;
-  while (start < info.dataSize) {
-    const slice = await receiveFeatureReport(device, proto.ReportId.ReportIdConfig);
-    const toCopy = Math.min(slice.byteLength - 1, chunkSize, info.dataSize - start);
-    if (toCopy <= 0) {
-      throw new ConfigReadError(`${which} config stopped after ${start} of ${info.dataSize} bytes`);
-    }
-    const chunk = new Uint8Array(slice.buffer, slice.byteOffset + 1, toCopy);
-    data.set(chunk, start);
-    start += toCopy;
-  }
+// The config stream has one read position, so only one read goes at a time
+let configStreamQueue: Promise<unknown> = Promise.resolve();
+function withConfigStream<T>(fn: () => Promise<T>): Promise<T> {
+  const run = configStreamQueue.then(fn, fn);
+  configStreamQueue = run.catch(() => undefined);
+  return run;
+}
 
-  // The config is read as a stream of chunks, so a chunk lost or read twice on the way (which
-  // happens now and then over bluetooth) shifts everything after it
-  const crc = new CRC32().calculate(data);
-  if (crc !== info.dataCrc) {
-    throw new ConfigReadError(
-      `${which} config CRC didn't match (got ${crc >>> 0}, expected ${info.dataCrc >>> 0})`
-    );
+function configStreamIo(device: HIDDevice, saved: boolean): ConfigStreamIo {
+  return {
+    readInfo: async () => {
+      const info = await readConfigInfo(device, saved);
+      if (info.inUseByOtherTool) {
+        throw new ConfigInUseError('the controller is open in another configurator');
+      }
+      if (info.magic >>> 0 !== magic) {
+        console.log('magic didnt match!');
+      }
+      return info;
+    },
+    readChunk: async () => {
+      const slice = await receiveFeatureReport(device, proto.ReportId.ReportIdConfig);
+      return new Uint8Array(slice.buffer, slice.byteOffset + 1, slice.byteLength - 1);
+    },
+    seek: (offset: number) => sendCommand(device, { seekConfig: { offset } }),
+  };
+}
+
+// The branding read in the background after connecting, which anything sending the config waits for
+let brandingLoad: Promise<void> | null = null;
+async function waitForBranding() {
+  while (brandingLoad) {
+    await brandingLoad;
   }
+}
+
+async function sendCommand(device: HIDDevice, command: proto.ICommand) {
+  const encoded = proto.Command.encode(proto.Command.create(command)).ldelim().finish();
+  const out = new ArrayBuffer(63);
+  new Uint8Array(out).set(encoded);
+  await device.sendFeatureReport(proto.ReportId.ReportIdCommand, out);
+}
+
+// Reading the config info again restarts the stream from the beginning. Leaving the branding out
+// is only tried once: if it went wrong, the firmware may not have seeked
+async function readConfigWithRetry(
+  device: HIDDevice,
+  saved: boolean,
+  skipBranding = false
+): Promise<ConfigStreamResult> {
+  return withConfigStream(async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await readConfigStream(
+          configStreamIo(device, saved),
+          skipBranding && attempt === 1,
+          saved ? 'saved' : 'current'
+        );
+      } catch (e) {
+        const retry = e instanceof ConfigReadError || e instanceof ConfigStreamError;
+        if (!retry || attempt >= CONFIG_READ_ATTEMPTS) {
+          throw e;
+        }
+        console.warn(`${(e as Error).message}, reading it again`);
+      }
+    }
+  });
+}
+
+async function fetchConfigDataWithRetry(device: HIDDevice, saved: boolean) {
+  const { info, main, aux } = await readConfigWithRetry(device, saved);
+  const data = new Uint8Array(main.length + aux.length);
+  data.set(main);
+  data.set(aux, main.length);
   return { data, info };
 }
 
-// Reading the config info again restarts the stream from the beginning
-async function fetchConfigDataWithRetry(device: HIDDevice, saved: boolean) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await fetchConfigData(device, saved);
-    } catch (e) {
-      if (!(e instanceof ConfigReadError) || attempt >= CONFIG_READ_ATTEMPTS) {
-        throw e;
-      }
-      console.warn(`${e.message}, reading it again`);
-    }
+async function fetchBranding(
+  device: HIDDevice,
+  saved: boolean,
+  branding: PendingBranding
+): Promise<Uint8Array> {
+  const cached = cachedBrandingEntry(branding);
+  if (cached) {
+    return cached;
   }
+  const entry = await withConfigStream(async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await readBrandingEntry(configStreamIo(device, saved), branding);
+      } catch (e) {
+        const retry = e instanceof ConfigReadError || e instanceof ConfigStreamError;
+        if (!retry || attempt >= CONFIG_READ_ATTEMPTS) {
+          throw e;
+        }
+        console.warn(`${(e as Error).message}, reading it again`);
+      }
+    }
+  });
+  cacheBrandingEntry(entry);
+  return entry;
 }
+
 const BLUETOOTH_RECONNECT_ATTEMPTS = 15;
 const BLUETOOTH_RECONNECT_DELAY_MS = 2000;
 
@@ -4347,7 +4495,7 @@ export async function buildUf2FromJson(file: File | null, pico2: boolean) {
     const data = JSON.parse((await file?.text()) ?? '');
     const config = proto.Config.fromObject(data.config);
     const aux = proto.AuxConfigBlock.fromObject(data.aux);
-    const bufferMain = proto.Config.encode(config).finish();
+    const bufferMain = encodeMainConfig(config);
     // Older exports still have them
     const bufferAux = proto.AuxConfigBlock.encode(withoutPairings(aux)).finish();
     const buffer: Uint8Array = new Uint8Array(bufferMain.length + bufferAux.length);

@@ -41,3 +41,12 @@ export function needsUf2BeforeOta(build: number | undefined, deviceType?: string
   const rp2040 = deviceType !== undefined && !deviceType.startsWith('pico2');
   return build === undefined || build < (rp2040 ? MIN_OTA_BUILD : MIN_RP2350_OTA_BUILD);
 }
+
+// From this build the firmware takes SeekConfigCommand, so connecting can leave the seller branding
+// out of the config read and fetch it afterwards. A build that doesn't would fail the CRC check,
+// and the config is read again in full
+const CONFIG_SEEK_BUILD = 3664;
+
+export function supportsConfigSeek(build: number | undefined) {
+  return build !== undefined && build >= CONFIG_SEEK_BUILD;
+}

@@ -100,6 +100,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const deleteProfile = useConfigStore((state) => state.deleteProfile);
   const moveProfile = useConfigStore((state) => state.moveProfile);
   const toolInfo = useConfigStore((state) => state.toolInfo);
+  const brandingPending = useConfigStore((state) => state.brandingPending);
   const simpleMode = useConfigStore((state) => state.simpleMode);
   const configModified = useConfigStore((state) => state.configModified && state.connected);
   // A profile switching modes makes the controller re-enumerate, and until it comes back there's
@@ -432,18 +433,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </Grid.Col>
             <Grid.Col span={0}>
               <Flex direction="column" align="center" gap={4}>
-                <Image
-                  src={
-                    toolInfo?.logo
-                      ? URL.createObjectURL(
-                          new Blob([new Uint8Array(toolInfo.logo)], { type: 'image/png' })
-                        )
-                      : '/Icons/logoSide.png'
-                  }
-                  height={40}
-                  fit="scale-down"
-                  alt="santroller"
-                />
+                {/* Not the Santroller logo while a seller's is on its way */}
+                {brandingPending ? (
+                  <Box h={40} />
+                ) : (
+                  <Image
+                    src={
+                      toolInfo?.logo?.length
+                        ? URL.createObjectURL(
+                            new Blob([new Uint8Array(toolInfo.logo)], { type: 'image/png' })
+                          )
+                        : '/Icons/logoSide.png'
+                    }
+                    height={40}
+                    fit="scale-down"
+                    alt="santroller"
+                  />
+                )}
               </Flex>
             </Grid.Col>
             <Grid.Col span="auto">
