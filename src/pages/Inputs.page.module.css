@@ -7,3 +7,12 @@
 .cardsRoot {
   display: contents;
 }
+
+/* Lifts the cards off the page like a shadow would. Mantine's shadows are blurred, which WebKitGTK (the
+   Linux desktop app) draws on the CPU every frame unless it can use its DMA-BUF renderer: a page full of
+   cards then took 60-95ms a frame to scroll. Offsets without a blur cost nothing. */
+.offscreenCard {
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.45),
+    0 3px 0 rgba(0, 0, 0, 0.2);
+}

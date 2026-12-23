@@ -246,6 +246,9 @@ import {
 import { AllPinsNamed, AnalogPinsNamed, LedPinsNamed } from '@/devices/pico/pins';
 import pageClasses from './Inputs.page.module.css';
 
+// The cards in the lists get their shadow from the offscreenCard class rather than Mantine's shadow
+// prop, which is too slow to scroll in WebKitGTK (see Inputs.page.module.css).
+
 // Lets the browser skip layout and painting for cards that are off screen. A profile can have
 // dozens of mapping cards, which made scrolling lag in WebKitGTK (the Linux desktop app). `auto`
 // remembers each card's real size once it has been laid out, the size here is only a first guess,
@@ -4841,7 +4844,6 @@ export function SantrollerMapping({
         </Flex>
       </LazyModal>
       <Card
-        shadow="sm"
         padding="lg"
         radius="md"
         withBorder
@@ -6373,7 +6375,6 @@ function SantrollerLed({
         </Flex>
       </LazyModal>
       <Card
-        shadow="sm"
         padding="lg"
         radius="md"
         withBorder
@@ -9880,7 +9881,6 @@ function SantrollerAssignmentList({
       </LazyModal>
       <div ref={setNodeRef} style={sortStyle} {...attributes}>
         <Card
-          shadow="sm"
           padding="lg"
           radius="md"
           withBorder
