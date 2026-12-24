@@ -101,6 +101,22 @@ describe('remapMappingsForSubType', () => {
     expect(remapMappingsForSubType(proto.SubType.ProGuitarMustang, profile)).toHaveLength(1);
   });
 
+  it('keeps star power between 5 fret guitars, and makes it select on anything else', () => {
+    const starPower: proto.IMapping = {
+      mapping: { gamepadButton: proto.GamepadButtonType.Gamepad_StarPower },
+      input: gpio(2),
+    };
+    const switchTo = (subType: proto.SubType) =>
+      remapMappingsForSubType(
+        proto.SubType.GuitarHeroGuitar,
+        profileWith(subType, [starPower])
+      )!.map((m) => m.mapping);
+    expect(switchTo(proto.SubType.RockBandGuitar)).toEqual([starPower.mapping]);
+    expect(switchTo(proto.SubType.LiveGuitar)).toEqual([
+      { gamepadButton: proto.GamepadButtonType.Gamepad_Back },
+    ]);
+  });
+
   it('turns the sticks and triggers a wheel uses into wheel axes when switching to a wheel', () => {
     const profile = profileWith(proto.SubType.Wheel, [
       {

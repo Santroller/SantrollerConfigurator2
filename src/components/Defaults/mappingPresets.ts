@@ -83,6 +83,7 @@ function festivalGuitar(pro: boolean) {
         return [withOutput(mapping, key(strumDown))];
       // Pro's overdrive is Page Down in both Festival and Stage Tour, Start opens the menu
       case proto.GamepadButtonType.Gamepad_Back:
+      case proto.GamepadButtonType.Gamepad_StarPower:
         return [withOutput(mapping, key(pro ? 'PageDown' : 'Space'))];
       case proto.GamepadButtonType.Gamepad_Start:
         return pro ? [withOutput(mapping, key('Escape'))] : [];
@@ -437,6 +438,7 @@ function sourceOutputName(out: proto.IOutput): string | undefined {
     case proto.GamepadButtonType.Gamepad_DpadDown:
       return 'keyboard.presetLabels.strumDown';
     case proto.GamepadButtonType.Gamepad_Back:
+    case proto.GamepadButtonType.Gamepad_StarPower:
       return 'keyboard.presetLabels.starPower';
     case proto.GamepadButtonType.Gamepad_Start:
       return 'keyboard.presetLabels.menu';

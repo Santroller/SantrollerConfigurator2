@@ -235,7 +235,10 @@ import {
   useConfigStore,
   type Ps4ModeValue,
 } from '@/components/SettingsContext/SettingsContext';
-import { countMappingsDroppedBySubType } from '@/components/SettingsContext/subTypeMappings';
+import {
+  countMappingsDroppedBySubType,
+  supportsStarPower,
+} from '@/components/SettingsContext/subTypeMappings';
 import { calibratesAsTrigger } from '@/components/SettingsContext/triggerDeadzone';
 import { CODE_TO_HID, hidKeyName, MEDIA_KEYS, mediaKeyName } from '@/devices/keyboard';
 import {
@@ -2069,6 +2072,11 @@ function MappingBox({
               })
         }
       />
+      {mapping.mapping?.gamepadButton === proto.GamepadButtonType.Gamepad_StarPower && (
+        <Text size="xs" c="dimmed">
+          {t('inputs.star_power_hint')}
+        </Text>
+      )}
       {isActionOutput(mapping.mapping) && (
         <Text size="xs" c="dimmed">
           {t(
@@ -2108,6 +2116,17 @@ const HOST_ONLY_OUTPUTS = new Set([
   'Gamepad_RightGripTouch',
   'Gamepad_Misc',
 ]);
+
+// The names in an output enum in the order they're listed, with both selects next to each other
+function outputKeys(e: StandardEnum<unknown>): string[] {
+  const keys = Object.keys(e).filter((key) => isNaN(Number(key)));
+  if (!keys.includes('Gamepad_StarPower')) {
+    return keys;
+  }
+  return keys
+    .filter((key) => key !== 'Gamepad_StarPower')
+    .flatMap((key) => (key === 'Gamepad_Back' ? ['Gamepad_StarPower', key] : [key]));
+}
 
 function DropdownOutputBox<
   T extends StandardEnum<unknown>,
@@ -2185,7 +2204,11 @@ function DropdownOutputBox<
     (e3 && e3[val3 as keyof T3]) ||
     (e4 && e4[val4 as keyof T4]) ||
     (valMidi && MIDI_INPUT_KINDS.find((kind) => valMidi[kind]))) as string;
-  const listed = (key: string) => hostInput || key === v || !HOST_ONLY_OUTPUTS.has(key);
+  const listed = (key: string) =>
+    key === v ||
+    (key === 'Gamepad_StarPower'
+      ? !hostInput && supportsStarPower(type)
+      : hostInput || !HOST_ONLY_OUTPUTS.has(key));
   const allActionOptions = useActionOptions();
   const actionOptions = dispatchAction ? allActionOptions : [];
   const extraLabel = [...(extraOptions ?? []), ...actionOptions].find((x) => x.value === v)?.label;
@@ -2212,7 +2235,7 @@ function DropdownOutputBox<
             : !v
               ? t('inputs.unmapped')
               : t(
-                  `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, v, legendMode)}`
+                  `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, v, legendMode, hostInput)}`
                 )}
       </InputBase>
     ) : (
@@ -2329,19 +2352,18 @@ function DropdownOutputBox<
               .map((item) => (
                 <Combobox.Option value={item} key={item} selected={item === v}>
                   {t(
-                    `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, item, legendMode)}`
+                    `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, item, legendMode, hostInput)}`
                   )}
                 </Combobox.Option>
               ))}
           {e2 &&
-            Object.keys(e2)
-              .filter((key) => isNaN(Number(key)))
+            outputKeys(e2)
               .filter((key) => !filterSecondEnum || filterSecondEnum(key, v))
               .filter(listed)
               .map((item) => (
                 <Combobox.Option value={item} key={item} selected={item === v}>
                   {t(
-                    `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, item, legendMode)}`
+                    `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, item, legendMode, hostInput)}`
                   )}
                 </Combobox.Option>
               ))}
@@ -2351,18 +2373,17 @@ function DropdownOutputBox<
               .map((item) => (
                 <Combobox.Option value={item} key={item} selected={item === v}>
                   {t(
-                    `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, item, legendMode)}`
+                    `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, item, legendMode, hostInput)}`
                   )}
                 </Combobox.Option>
               ))}
           {e4 &&
-            Object.keys(e4)
-              .filter((key) => isNaN(Number(key)))
+            outputKeys(e4)
               .filter(listed)
               .map((item) => (
                 <Combobox.Option value={item} key={item} selected={item === v}>
                   {t(
-                    `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, item, legendMode)}`
+                    `${label}.${FixLabel(mode ?? proto.FaceButtonMappingMode.LegendBased, type, item, legendMode, hostInput)}`
                   )}
                 </Combobox.Option>
               ))}
@@ -2394,7 +2415,8 @@ function FixIcon(
   subtype: proto.SubType,
   label: string,
   legendMode: LegendMode,
-  icon: boolean = true
+  icon: boolean = true,
+  hostInput: boolean = false
 ) {
   let calcLabel = label;
   if (
@@ -2411,6 +2433,13 @@ function FixIcon(
     if (calcLabel === 'Gamepad_DpadDown') {
       calcLabel = 'GuitarHeroGuitar_StrumDown';
     }
+  }
+  // The two selects a 5 fret guitar can be mapped to, only one of which a real one has
+  if (icon && calcLabel === 'Gamepad_StarPower') {
+    calcLabel = 'Gamepad_Back';
+  }
+  if (!icon && !hostInput && calcLabel === 'Gamepad_Back' && supportsStarPower(subtype)) {
+    return 'Generic/Gamepad_BackMenu';
   }
   // No wheel art either, so show the gamepad axis each wheel axis is sent on
   if (icon && calcLabel in WHEEL_ICONS) {
@@ -2487,9 +2516,10 @@ function FixLabel(
   mode: proto.FaceButtonMappingMode,
   subtype: proto.SubType,
   label: string,
-  legendMode: LegendMode
+  legendMode: LegendMode,
+  hostInput: boolean = false
 ) {
-  return FixIcon(mode, subtype, label, legendMode, false)?.replace('/', '.');
+  return FixIcon(mode, subtype, label, legendMode, false, hostInput)?.replace('/', '.');
 }
 
 export function SantrollerLabel({
@@ -12297,26 +12327,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                   />
                 </>
               )}
-            </>
-          )}
-          {(profile.opts.deviceToEmulate === proto.SubType.GuitarHeroGuitar ||
-            profile.opts.deviceToEmulate === proto.SubType.RockBandGuitar) && (
-            <>
-              <Space h="md" />
-              <Switch
-                label={t('main.selectToDpadLeft.label')}
-                description={t('main.selectToDpadLeft.description')}
-                checked={!!profile.opts.selectToDpadLeft}
-                onChange={(event) =>
-                  updateProfile(
-                    {
-                      ...profile,
-                      opts: { ...profile.opts, selectToDpadLeft: event.currentTarget.checked },
-                    },
-                    profileIdx
-                  )
-                }
-              />
             </>
           )}
           {RPCS3_PASSTHROUGH_SUBTYPES.includes(profile.opts.deviceToEmulate) && (

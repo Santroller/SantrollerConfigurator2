@@ -7,6 +7,7 @@ import {
 import { getInputSlotKind, remapSlotChoices } from '@/components/Inputs/slotRemap';
 import { proto } from '@/components/SettingsContext/config';
 import { MAX_PROFILE_NAME_BYTES } from '@/components/SettingsContext/profileName';
+import { migrateSelectToDpadLeft } from '@/components/SettingsContext/starPower';
 import { LegacyImportContext } from './context';
 import { convertHostMidiSettings } from './families/hostMidi';
 import { convertInstrumentPeripheralSettings } from './families/instrumentPeripherals';
@@ -273,6 +274,7 @@ export function importLegacyConfig(data: Uint8Array, name = 'Imported'): LegacyI
     );
   }
 
+  migrateSelectToDpadLeft({ profiles });
   const config = proto.Config.fromObject({
     devices: ctx.devices,
     profiles,

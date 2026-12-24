@@ -34,6 +34,11 @@ const INSTRUMENT_OUTPUTS: Partial<Record<OutputKey, proto.SubType[]>> = {
   wheelButton: [proto.SubType.Wheel],
 };
 
+// The guitars Gamepad_StarPower can be mapped on, others only have the one select button
+export function supportsStarPower(subType: proto.SubType | null | undefined): boolean {
+  return subType === proto.SubType.GuitarHeroGuitar || subType === proto.SubType.RockBandGuitar;
+}
+
 function setOutputKey(output: proto.IOutput | null | undefined): OutputKey | undefined {
   if (!output) {
     return undefined;
@@ -139,6 +144,14 @@ function convertWheelAxes(m: proto.IMapping, subType: proto.SubType): proto.IMap
   return mapping === m.mapping ? m : { ...m, mapping };
 }
 
+// Star power goes back to being plain select on a type that can't have it
+function convertStarPower(m: proto.IMapping, subType: proto.SubType): proto.IMapping {
+  return m.mapping?.gamepadButton === proto.GamepadButtonType.Gamepad_StarPower &&
+    !supportsStarPower(subType)
+    ? { ...m, mapping: { gamepadButton: proto.GamepadButtonType.Gamepad_Back } }
+    : m;
+}
+
 function suitsSubType(m: proto.IMapping, subType: proto.SubType | null | undefined): boolean {
   const key = setOutputKey(m.mapping);
   const allowed = key && INSTRUMENT_OUTPUTS[key];
@@ -162,7 +175,10 @@ export function remapMappingsForSubType(
     .map((m) =>
       subType != null
         ? convertWheelAxes(
-            convertStrum(convertGuitarFamily(m, subType), prevSubType, subType),
+            convertStarPower(
+              convertStrum(convertGuitarFamily(m, subType), prevSubType, subType),
+              subType
+            ),
             subType
           )
         : m

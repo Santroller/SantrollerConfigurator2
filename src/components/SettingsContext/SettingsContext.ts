@@ -94,6 +94,7 @@ import {
   readConfigStream,
 } from './sellerBranding';
 import { resizeSellerFavicon, resizeSellerLogo } from './sellerLogo';
+import { migrateSelectToDpadLeft } from './starPower';
 import { remapMappingsForSubType } from './subTypeMappings';
 import { migrateAuxSubtypes, migrateConfigSubtypes, subtypeFromStored } from './subtypeNumbering';
 import { centerTilt } from './tiltCenter';
@@ -1030,6 +1031,7 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
   const fixedDeadzones = fixAbsoluteTriggerDeadzones(config);
   const migratedTriggers = migrateMappingTriggers(config);
   const migratedLedPatterns = migrateLedPatterns(config);
+  const migratedStarPower = migrateSelectToDpadLeft(config);
   // after the triggers, which it starts the velocity ranges at
   const migratedVelocityFloors = migrateMidiVelocityFloors(config);
   config.profiles?.forEach((profile) => {
@@ -1143,6 +1145,7 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
       migratedSlotIds ||
       migratedTriggers ||
       migratedLedPatterns ||
+      migratedStarPower ||
       migratedVelocityFloors,
     waitingForReload: false,
     reloadLost: false,

@@ -334,7 +334,7 @@ export function findMappingIndex(
   if (!profile?.mappings) {
     return -1;
   }
-  return profile.mappings.findIndex((m) => {
+  const index = profile.mappings.findIndex((m) => {
     if (!m.mapping) {
       return false;
     }
@@ -355,6 +355,18 @@ export function findMappingIndex(
         return false;
     }
   });
+  // The guitar's select button can be mapped to star power instead
+  return index === -1 && isSelect(target)
+    ? profile.mappings.findIndex((m) => isStarPower(m.mapping))
+    : index;
+}
+
+function isSelect(target: PinMappingTarget) {
+  return target.type === 'gamepadButton' && target.id === proto.GamepadButtonType.Gamepad_Back;
+}
+
+function isStarPower(output: proto.IOutput | null | undefined) {
+  return output?.gamepadButton === proto.GamepadButtonType.Gamepad_StarPower;
 }
 
 /**
@@ -410,8 +422,13 @@ function gpioMapping(
     resolved.type === 'ghAxis' || resolved.type === 'rbAxis' || resolved.type === 'djhAxis';
   // On the pin's single input device, which moves with the target when it's rewired
   const input = singleInputFor(guidePin(pin, isAnalog), existing?.input);
+  // Rewiring a select button that's mapped to star power keeps it that way
+  const output =
+    isSelect(resolved) && isStarPower(existing?.mapping)
+      ? existing!.mapping
+      : { [resolved.type]: resolved.id };
   const mapping: proto.IMapping = existing
-    ? { ...existing, mapping: { [resolved.type]: resolved.id }, input }
+    ? { ...existing, mapping: output, input }
     : // The turntable's crossfader and effects dial rest in the middle of their travel
       {
         mapping: { [resolved.type]: resolved.id },

@@ -372,10 +372,6 @@
       "label": "Include gamepad support on the Wireless Legacy Adapter",
       "description": "Off by default. Combines the WLA descriptor with a Gamepad one, so that gamepads get working sticks and triggers outside of Rock Band 4. Turn this off for now to play Stage Tour, as it currently doesn't handle the combined descriptor correctly."
     },
-    "selectToDpadLeft": {
-      "label": "Map Select to D-pad Left on Xbox One/Series, PS4/5 and Switch",
-      "description": "Send Select as D-pad Left instead when plugged into an Xbox One/Series, PS4/5 or Switch.Rock Band 4 and Fortnite Festival can use D-pad Left to activate star power, which can work better than Select."
-    },
     "gameCubeAdapterWinUsb": {
       "label": "Use WinUSB for Dolphin",
       "description": "On Windows, use the WinUSB driver so Dolphin can use the adapter without installing a driver with Zadig. Most other PC games read the adapter through SDL, which can't see it with WinUSB, so leave this off unless you're playing in Dolphin. Consoles aren't affected either way."
@@ -508,6 +504,7 @@
   },
   "inputs": {
     "title": "Inputs",
+    "star_power_hint": "Sends D-pad Left on Xbox One/Series, PS4/5 and Switch, where games use it to activate star power, and Select on everything else. Use Select (Menu) to always send Select.",
     "input_behavior_help": "Virtual switches & held input help",
     "led_icon": "LED icon",
     "mapping_title": "Input #{{num}}",
@@ -2926,6 +2923,8 @@
       "Gamepad_LeftGripTouch": "Left Grip Touch",
       "Gamepad_RightGripTouch": "Right Grip Touch",
       "Gamepad_Misc": "Misc Button",
+      "Gamepad_StarPower": "Select (Star Power)",
+      "Gamepad_BackMenu": "Select (Menu)",
       "Gamepad_South": "South Button",
       "Gamepad_East": "East Button",
       "Gamepad_West": "West Button",
@@ -7397,7 +7396,7 @@
             "<strong>Key bindings:</strong> Pick the key for every fret, strum direction and menu button.",
             "<strong>Presets:</strong> Load bindings for Lead Guitar, Pro Guitar, Drums or Pro Drums in one click.",
             "<strong>Consoles:</strong> A Keyboard profile works on PS4, PS5 and Xbox without authentication.",
-            "<strong>Overdrive:</strong> Turn on 'Select to D-pad Left' in the profile options so Select triggers Overdrive."
+            "<strong>Overdrive:</strong> Map a button to 'Select (Star Power)' for Overdrive. It sends D-pad Left on Xbox One/Series, PS4/5 and Switch, and Select everywhere else."
           ]
         },
         "gamepad": {
@@ -7562,7 +7561,7 @@
         "body": "On PC, Fortnite Festival works with both guitar controllers and keyboards:",
         "options": [
           "<strong>Xbox One guitar mode on Windows:</strong> Use a Rock Band guitar profile in Xbox One mode for a standard guitar identity. Santroller does not emulate WLA when Windows is detected, even if WLA is enabled for consoles.",
-          "<strong>Guitar:</strong> Use a Guitar Hero or Rock Band profile with XInput. Turn on <strong>Send Select as D-pad Left</strong> in the profile options so Overdrive works.",
+          "<strong>Guitar:</strong> Use a Guitar Hero or Rock Band profile with XInput. Map a button to <strong>Select (Star Power)</strong> for Overdrive.",
           "<strong>Keyboard:</strong> Use a Keyboard profile if you'd rather bind your own keys."
         ]
       },
