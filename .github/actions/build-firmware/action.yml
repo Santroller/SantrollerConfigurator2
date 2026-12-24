@@ -62,9 +62,18 @@ runs:
         echo "$TOOLS_DIR/pioasm/pioasm" >> $GITHUB_PATH
         echo "picotool_DIR=$TOOLS_DIR/picotool/picotool" >> $GITHUB_ENV
         echo "pioasm_DIR=$TOOLS_DIR/pioasm/pioasm" >> $GITHUB_ENV
+    # The Xbox adapter firmware the build downloads from Microsoft. The build checks the hashes of
+    # what is restored here, and only downloads (and needs cabextract) when it's missing.
+    - name: Restore the Xbox adapter firmware
+      id: adapter-firmware
+      uses: actions/cache/restore@v4
+      with:
+        path: Santroller/build_configurator/firmware/xone_dongle_*.bin
+        key: xbox-adapter-firmware-${{ hashFiles('Santroller/cmake/DownloadFirmware.cmake') }}
     # build-essential and make come with the runner, so only update the package lists if
     # cabextract can't be installed without
     - name: Install build dependencies
+      if: steps.adapter-firmware.outputs.cache-hit != 'true'
       shell: bash
       run: |
         sudo apt-get install -y cabextract || { sudo apt-get update && sudo apt-get install -y cabextract; }
@@ -122,7 +131,8 @@ runs:
         # time, so check what it is rather than when it was installed
         echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
         echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
-    # What `yarn build_santroller` does, for this variant only
+    # What `yarn build_santroller` does, for this variant only, and without debug info as the elf
+    # isn't kept
     - name: Build
       shell: bash
       env:
@@ -130,8 +140,18 @@ runs:
       run: |
         mkdir -p Santroller/build_configurator
         cd Santroller/build_configurator
-        cmake .. -DSANTROLLER_VARIANT_DRIVER=ON "-DSANTROLLER_BOARD_VARIANTS=$VARIANT"
+        cmake .. -DSANTROLLER_VARIANT_DRIVER=ON -DSANTROLLER_DEBUG_INFO=OFF "-DSANTROLLER_BOARD_VARIANTS=$VARIANT"
         cmake --build .
+    # A failed download only warns, so check that both are there before keeping them
+    - name: Save the Xbox adapter firmware
+      if: >-
+        steps.adapter-firmware.outputs.cache-hit != 'true' &&
+        hashFiles('Santroller/build_configurator/firmware/xone_dongle_02e6.bin') != '' &&
+        hashFiles('Santroller/build_configurator/firmware/xone_dongle_02fe.bin') != ''
+      uses: actions/cache/save@v4
+      with:
+        path: Santroller/build_configurator/firmware/xone_dongle_*.bin
+        key: ${{ steps.adapter-firmware.outputs.cache-primary-key }}
     - name: Show how much ccache saved
       shell: bash
       run: ccache --show-stats
