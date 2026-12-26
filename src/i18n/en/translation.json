@@ -3366,6 +3366,8 @@
     "inUse": "This controller is already open in another configurator, over USB or Bluetooth. Close that one and this will open the controller by itself. Using both at once would mix up their changes.",
     "configLoadFailedTitle": "Couldn't read the config from the controller",
     "configLoadFailed": "The controller's settings are untouched, but they can't be edited until they have been read. Try again, and if it keeps failing, send us the error below.",
+    "configUnreadable": "The controller's config was read, but this configurator can't understand it. It may have been left behind by a very early version of Santroller 2. Save the unreadable config and send it to us if you'd like help with it. To start again, use Factory Reset, or load a config you exported earlier, then save your changes.",
+    "exportUnreadable": "Save unreadable config",
     "configLoadRetry": "Try again",
     "firmwareNewerTitle": "Controller firmware is newer than this configurator",
     "firmwareNewer": "This controller was updated by a newer version of the configurator. Update the configurator before changing any settings, as this version may not understand everything the firmware does.",

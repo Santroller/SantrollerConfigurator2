@@ -719,6 +719,20 @@ function replaceProfiles(state: ConfigState, profiles: proto.IProfile[], editedI
   });
 }
 
+export interface UnreadableConfig {
+  main: Uint8Array;
+  savedMain: Uint8Array;
+  auxSize: number;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary);
+}
+
 export interface ConfigState {
   deviceStatus: { [id: string]: DeviceStatus };
   mappingStatus: { [id: number]: MappingStatus }[];
@@ -737,6 +751,9 @@ export interface ConfigState {
   // here isn't the controller's and saving it would replace the controller's
   configLoadError: 'inUse' | 'failed' | null;
   configLoadErrorMessage?: string;
+  // The config was read off the controller intact, but this tool can't make sense of it (eg it's from a
+  // very early build). Only then can it be replaced, as trying again gives the same bytes
+  unreadableConfig: UnreadableConfig | null;
   latest: boolean;
   // The firmware is newer than the one this tool ships
   firmwareNewer: boolean;
@@ -907,6 +924,8 @@ export interface Actions {
   };
   buildConfig: () => { config: proto.IConfig; aux: proto.IAuxConfigBlock };
   exportConfig: () => void;
+  // Saves the bytes of a config that couldn't be decoded, to send in with a bug report
+  exportUnreadableConfig: () => void;
   loadConfig: (file: File | null) => void;
   // Each file becomes a profile of its own
   importLegacyConfig: (files: File[]) => void;
@@ -1157,6 +1176,7 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
     hung: false,
     hungOnConnect: false,
     configLoadError: null,
+    unreadableConfig: null,
     detecting: false,
     pinPairScanning: false,
     pinPairs: {},
@@ -2708,6 +2728,7 @@ const configStore = create<ConfigState & Actions>()(
         state.hung = false;
         state.hungOnConnect = false;
         state.configLoadError = null;
+        state.unreadableConfig = null;
         state.updating = false;
         state.hidDevice = undefined;
       });
@@ -2880,6 +2901,33 @@ const configStore = create<ConfigState & Actions>()(
       document.body.appendChild(element);
       element.click();
     },
+    exportUnreadableConfig: () => {
+      const { unreadableConfig, configLoadErrorMessage, firmwareVersion, firmwareBuild, type } =
+        get();
+      if (!unreadableConfig) {
+        return;
+      }
+      const { main, savedMain, auxSize } = unreadableConfig;
+      const contents = {
+        error: configLoadErrorMessage,
+        firmwareVersion,
+        firmwareBuild,
+        type,
+        configuratorVersion: `${__CONFIGURATOR_VERSION__} (${__CONFIGURATOR_COMMIT__})`,
+        main: bytesToBase64(main),
+        savedMain: bytesToBase64(savedMain),
+        // Only its size, as it has the bluetooth pairing keys in it
+        auxSize,
+      };
+      const element = document.createElement('a');
+      element.href = URL.createObjectURL(
+        new Blob([JSON.stringify(contents)], { type: 'text/json' })
+      );
+      element.download = 'unreadable-config.json';
+      document.body.appendChild(element);
+      element.click();
+      element.remove();
+    },
     loadConfig: async (file: File | null) => {
       try {
         const data = JSON.parse((await file?.text()) ?? '');
@@ -2983,6 +3031,11 @@ const configStore = create<ConfigState & Actions>()(
       });
     },
     replaceConfig: async (config, aux, extra) => {
+      const { unreadableConfig, hidDevice } = get();
+      if (unreadableConfig) {
+        // Connecting stopped before telling the device the tool is up
+        await hidDevice?.sendFeatureReport(proto.ReportId.ReportIdLoaded, new Uint8Array([0]));
+      }
       stopKeepaliveTimer(get().keepaliveTimeout);
       const timeout = startKeepaliveTimer(() => get().sendKeepAlive(), KEEPALIVE_INTERVAL_MS);
       set(
@@ -3036,14 +3089,17 @@ const configStore = create<ConfigState & Actions>()(
       }
     },
     factoryReset: async () => {
-      const { config } = get().buildConfig();
+      // With a config that couldn't be read, the one here isn't this controller's
+      const peripheralBoot = get().unreadableConfig
+        ? undefined
+        : get().buildConfig().config.peripheralBoot;
       await get().replaceConfig(
         proto.Config.create({
           devices: [],
           profiles: [],
           xboxOneLegacyAdapter: true,
           // Whether this board boots as a peripheral is part of how it was flashed, not its setup
-          peripheralBoot: config.peripheralBoot,
+          peripheralBoot,
         }),
         proto.AuxConfigBlock.create({ states: [], bluetoothStates: [], tlvEntries: [] })
       );
@@ -3780,6 +3836,8 @@ const configStore = create<ConfigState & Actions>()(
         } catch (e) {
           console.log(e);
         }
+        let unreadableConfig: UnreadableConfig | null = null;
+        let boardState: Partial<ConfigState> = {};
         try {
           // The seller branding is left out, as it can be most of the config. It follows once
           // everything else is up (loadBranding)
@@ -3801,14 +3859,31 @@ const configStore = create<ConfigState & Actions>()(
             // If fetching the saved config data fails, fall back to using the current config data.
             dataSaved = dataMain;
           }
+          const flashTooSmallForOta = !!info.flashTooSmallForOta;
+          // What the board says about itself, which is good even if its config can't be decoded
+          boardState = {
+            type: deviceType,
+            gpioCount: info.gpioCount || 30,
+            latest,
+            firmwareNewer,
+            missingStaticFirmware: !!info.missingStaticFirmware,
+            radioFirmwareVersion: info.radioFirmwareVersion ?? null,
+            // A board that can't take OTA only needs the UF2 when there's something to update to
+            uf2Required:
+              needsUf2BeforeOta(firmwareBuild, deviceType) || (flashTooSmallForOta && !latest),
+            flashTooSmallForOta,
+            streamedFirmwareUpload: !!info.streamedFirmwareUpload,
+            rpcs3ModeCommand: !!info.rpcs3ModeCommand,
+          };
+          unreadableConfig = {
+            main: dataMain,
+            savedMain: dataSaved,
+            auxSize: current.aux.length,
+          };
           const config = proto.Config.decode(current.main);
           const aux = proto.AuxConfigBlock.decode(current.aux, info.auxSize);
           const timeout = startKeepaliveTimer(() => get().sendKeepAlive(), KEEPALIVE_INTERVAL_MS);
           const fresh = InitState(config, aux);
-          const flashTooSmallForOta = !!info.flashTooSmallForOta;
-          // A board that can't take OTA only needs the UF2 when there's something to update to
-          const uf2Required =
-            needsUf2BeforeOta(firmwareBuild, deviceType) || (flashTooSmallForOta && !latest);
           set(
             (old) => ({
               ...old,
@@ -3824,19 +3899,10 @@ const configStore = create<ConfigState & Actions>()(
               updating: false,
               hidDevice: device,
               crc: info.dataCrc,
-              type: deviceType,
-              gpioCount: info.gpioCount || 30,
-              latest,
-              firmwareNewer,
+              ...boardState,
               firmwareVersion,
               firmwareBuild,
               updateError: undefined,
-              missingStaticFirmware: !!info.missingStaticFirmware,
-              radioFirmwareVersion: info.radioFirmwareVersion ?? null,
-              uf2Required,
-              flashTooSmallForOta,
-              streamedFirmwareUpload: !!info.streamedFirmwareUpload,
-              rpcs3ModeCommand: !!info.rpcs3ModeCommand,
               keepaliveTimeout: timeout,
               activeProfiles,
               deferredMode,
@@ -3877,11 +3943,18 @@ const configStore = create<ConfigState & Actions>()(
           set(
             (old) => ({
               ...old,
+              ...boardState,
               connected: true,
               hidDevice: device,
               firmwareVersion,
               firmwareBuild,
               crc: 0,
+              unreadableConfig,
+              // Anything from the last controller connected mustn't end up on this one, if its config
+              // gets replaced
+              ...(unreadableConfig
+                ? { savedConfig: new Uint8Array(), bluetoothStates: [], tlvEntries: [] }
+                : {}),
               configLoadError: inUse ? 'inUse' : 'failed',
               configLoadErrorMessage: e instanceof Error ? e.message : String(e),
             }),

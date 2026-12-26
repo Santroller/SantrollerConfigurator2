@@ -88,11 +88,15 @@ export function ConnectPage() {
   const hung = useConfigStore((state) => state.hung);
   const configLoadError = useConfigStore((state) => state.configLoadError);
   const configLoadErrorMessage = useConfigStore((state) => state.configLoadErrorMessage);
+  const unreadableConfig = useConfigStore((state) => state.unreadableConfig);
+  const exportUnreadableConfig = useConfigStore((state) => state.exportUnreadableConfig);
   const hidDevice = useConfigStore((state) => state.hidDevice);
   const connectDevice = useConfigStore((state) => state.connectDevice);
   const hungOnConnect = useConfigStore((state) => state.hungOnConnect);
-  // The config here isn't the controller's, so there's nothing to export or replace
-  const noConfig = hung || !!configLoadError;
+  // Reading it again won't help with these, so let it be replaced. Not when the firmware is newer, as
+  // then the config is likely fine and it's this configurator that needs updating
+  const canReplaceUnreadable = !!unreadableConfig && !firmwareNewer;
+  const cantReplace = hung || (!!configLoadError && !canReplaceUnreadable);
   // A controller that stopped responding after its config was read still has that config here, and
   // exporting it may be the only way to keep changes that never got saved
   const canExport = !configLoadError && !hungOnConnect;
@@ -401,31 +405,31 @@ export function ConnectPage() {
             </Button>
             <Space h="md" />
             <FileButton
-              disabled={updating || noConfig}
+              disabled={updating || cantReplace}
               onChange={loadConfig}
               accept="application/json"
             >
               {(props) => (
-                <Button disabled={updating || noConfig} {...props}>
+                <Button disabled={updating || cantReplace} {...props}>
                   {t('connect.load')}
                 </Button>
               )}
             </FileButton>
             <Space h="md" />
             <FileButton
-              disabled={updating || noConfig}
+              disabled={updating || cantReplace}
               onChange={importLegacy}
               accept={LEGACY_CONFIG_ACCEPT}
               multiple
             >
               {(props) => (
-                <Button disabled={updating || noConfig} {...props}>
+                <Button disabled={updating || cantReplace} {...props}>
                   {t('connect.importLegacy')}
                 </Button>
               )}
             </FileButton>
             <Space h="md" />
-            <Button disabled={updating || noConfig} color="red" onClick={openResetModal}>
+            <Button disabled={updating || cantReplace} color="red" onClick={openResetModal}>
               {t('connect.factoryReset.button')}
             </Button>
           </>
@@ -501,7 +505,7 @@ export function ConnectPage() {
             title={t('connect.configLoadFailedTitle')}
             icon={<IconExclamationCircle />}
           >
-            {t('connect.configLoadFailed')}
+            {t(canReplaceUnreadable ? 'connect.configUnreadable' : 'connect.configLoadFailed')}
             {configLoadErrorMessage && (
               <>
                 <Space h="xs" />
@@ -509,14 +513,27 @@ export function ConnectPage() {
               </>
             )}
             <Space h="xs" />
-            <Button
-              size="xs"
-              variant="default"
-              disabled={!hidDevice}
-              onClick={() => hidDevice && connectDevice(hidDevice)}
-            >
-              {t('connect.configLoadRetry')}
-            </Button>
+            <Group gap="xs">
+              <Button
+                size="xs"
+                variant="default"
+                disabled={!hidDevice || updating}
+                onClick={() => hidDevice && connectDevice(hidDevice)}
+              >
+                {t('connect.configLoadRetry')}
+              </Button>
+              {unreadableConfig && (
+                <Button size="xs" variant="default" onClick={exportUnreadableConfig}>
+                  {t('connect.exportUnreadable')}
+                </Button>
+              )}
+              {/* Advanced mode has its own button for this */}
+              {canReplaceUnreadable && simpleMode && (
+                <Button size="xs" color="red" disabled={updating} onClick={openResetModal}>
+                  {t('connect.factoryReset.button')}
+                </Button>
+              )}
+            </Group>
           </Alert>
         )}
         <Space h="md" />
