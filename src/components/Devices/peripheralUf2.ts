@@ -21,7 +21,7 @@ export interface PeripheralBootPins {
 export const DEFAULT_PERIPHERAL_BOOT: PeripheralBootPins = {
   sda: 0,
   scl: 1,
-  idPin: 2,
+  idPin: -1,
 };
 
 /** Whether the connected main Pico (its reported board type) is a Pico 2 */

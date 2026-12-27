@@ -166,10 +166,7 @@ export function PeripheralFlashStep(props: GuideStepProps) {
           onChange={(value) => {
             const sda = Number(value);
             // Keep the ID pin off the bus
-            const idPin =
-              pins.idPin === sda || pins.idPin === sda + 1
-                ? (HEADER_PINS.find((pin) => pin !== sda && pin !== sda + 1) ?? pins.idPin)
-                : pins.idPin;
+            const idPin = pins.idPin === sda || pins.idPin === sda + 1 ? -1 : pins.idPin;
             setPins({ sda, scl: sda + 1, idPin });
           }}
           allowDeselect={false}
@@ -184,10 +181,13 @@ export function PeripheralFlashStep(props: GuideStepProps) {
           value={String(pins.idPin)}
           onChange={(value) => setPins({ idPin: Number(value) })}
           allowDeselect={false}
-          data={HEADER_PINS.filter((pin) => pin !== pins.sda && pin !== pins.scl).map((pin) => ({
-            value: String(pin),
-            label: `GP${pin}`,
-          }))}
+          data={[
+            { value: '-1', label: t(`${P}.periph-flash.idNone`) },
+            ...HEADER_PINS.filter((pin) => pin !== pins.sda && pin !== pins.scl).map((pin) => ({
+              value: String(pin),
+              label: `GP${pin}`,
+            })),
+          ]}
         />
         <Button
           color="blue"
@@ -242,12 +242,14 @@ export function PeripheralWiringStep({
   const address = peripheral?.device.peripheral?.address;
   const mainPin = (pin: number | null | undefined) =>
     pin != null && pin >= 0 ? gpPin(pin) : t(`${P}.periph-wiring.mainUnset`);
+  // Without an ID pin there's nothing to wire for it, and the secondary Pico is always on 0x75
+  const hasIdPin = boot.idPin >= 0;
   const pinText = {
     mainSda: mainPin(mainI2c?.sda),
     mainScl: mainPin(mainI2c?.scl),
     secSda: gpPin(boot.sda),
     secScl: gpPin(boot.scl),
-    secId: gpPin(boot.idPin),
+    secId: hasIdPin ? gpPin(boot.idPin) : '',
   };
 
   const wiringSteps = [
@@ -255,6 +257,9 @@ export function PeripheralWiringStep({
   ];
   if (power === 'vbus') {
     wiringSteps[POWER_STEP] = t(`${P}.periph-wiring.powerVbus`);
+  }
+  if (hasIdPin) {
+    wiringSteps.push(t(`${P}.periph-wiring.idStep`, pinText));
   }
 
   const guideContent = (
@@ -264,7 +269,9 @@ export function PeripheralWiringStep({
       {/* Two secondary Picos is a peripheral guide setup: its text wires VSYS, the hub guide VBUS */}
       {power === 'vsys' && (
         <Alert color="blue" variant="light" icon={<IconCpu size={16} />}>
-          <Text size="sm">{t(`${P}.periph-wiring.secondBody`, pinText)}</Text>
+          <Text size="sm">
+            {t(`${P}.periph-wiring.${hasIdPin ? 'secondBody' : 'secondBodyNoId'}`, pinText)}
+          </Text>
         </Alert>
       )}
     </Stack>
@@ -277,12 +284,14 @@ export function PeripheralWiringStep({
     power === 'vbus'
       ? ['VBUS', pinWithLabel(40, 'VBUS'), pinWithLabel(40, 'VBUS')]
       : ['VSYS', pinWithLabel(39, 'VSYS'), pinWithLabel(39, 'VSYS')],
-    [
+  ];
+  if (hasIdPin) {
+    rows.push([
       'ID',
       '-',
       t(address === 0x76 ? `${P}.periph-wiring.idToGnd` : `${P}.periph-wiring.idOpen`, pinText),
-    ],
-  ];
+    ]);
+  }
 
   const workbenchContent = (
     <Stack gap="md">
