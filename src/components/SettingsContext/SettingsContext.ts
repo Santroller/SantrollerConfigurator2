@@ -269,6 +269,25 @@ function stopFirmwareApplyProgress() {
     firmwareApplyTimer = undefined;
   }
 }
+// A controller can drop off USB while it's still being read, like when it applies a mode it held off
+// switching to until the last connection closed. How many times to start again on what comes back
+const CONNECT_ATTEMPTS = 3;
+// A failed transfer can be reported just before the disconnect that caused it
+const DISCONNECT_SETTLE_MS = 100;
+let connectAttemptId = 0;
+let lastHidArrival: { device: HIDDevice; id: number } | undefined;
+
+// The controller that turned up since this connection attempt started, if one does in time
+async function waitForHidArrival(id: number) {
+  const deadline = Date.now() + RELOAD_RECONNECT_TIMEOUT_MS;
+  while (id === connectAttemptId && Date.now() < deadline) {
+    if (lastHidArrival?.id === id) {
+      return lastHidArrival.device;
+    }
+    await delay(DISCONNECT_SETTLE_MS);
+  }
+  return undefined;
+}
 type DeviceType = keyof Omit<proto.IDevice, 'deviceid' | 'gate' | 'syncCalibration'>;
 // The fields every device has, so the one left is its kind
 const NON_KIND_DEVICE_FIELDS = new Set(['deviceid', 'gate', 'syncCalibration']);
@@ -893,7 +912,7 @@ export interface Actions {
   // Shows the WebUSB chooser to pick the controller again after it restarted, or takes one already picked
   reconnectWebUsb: (picked?: USBDevice) => Promise<void>;
   connectBluetooth: () => void;
-  connectDevice: (device: HIDDevice) => Promise<void>;
+  connectDevice: (device: HIDDevice, attempt?: number) => Promise<void>;
   firmwareUpdate: () => void;
   // Writes the radio firmware area this tool ships, when the controller's is missing or older
   radioFirmwareUpdate: () => Promise<void>;
@@ -3805,9 +3824,58 @@ const configStore = create<ConfigState & Actions>()(
       bluetoothDevice.addEventListener('disconnect', () => onBluetoothDisconnect(bluetoothDevice));
       await get().connectDevice(bluetoothDevice as unknown as HIDDevice);
     },
-    connectDevice: async (device: HIDDevice) => {
+    connectDevice: async (device: HIDDevice, attempt = 1) => {
+      const id = ++connectAttemptId;
       stopReloadReconnectTimer();
       stopInUseRetryTimer();
+      // The disconnect handlers only look at hidDevice, which isn't set until the config is read, so
+      // a controller that goes away before then has to be dealt with here. Returns whether it did
+      const recoverIfLost = async () => {
+        await delay(DISCONNECT_SETTLE_MS);
+        if (id !== connectAttemptId) {
+          return true;
+        }
+        if (device.opened) {
+          return false;
+        }
+        device.removeEventListener('inputreport', get().onReport);
+        const current = get().hidDevice;
+        if (current && current !== device) {
+          return true;
+        }
+        stopKeepaliveTimer(get().keepaliveTimeout);
+        // Not waitingForReload, as reconnecting that way would keep the config that was here before
+        // instead of reading this controller's
+        set((state) => {
+          state.hidDevice = undefined;
+          state.connected = false;
+          state.waitingForReload = false;
+          state.keepaliveTimeout = undefined;
+          state.hung = false;
+          state.hungOnConnect = false;
+          state.configLoadError = null;
+          state.unreadableConfig = null;
+        });
+        if (device instanceof WebUsbConfigDevice || device instanceof BluetoothConfigDevice) {
+          return true;
+        }
+        const returned = attempt < CONNECT_ATTEMPTS ? await waitForHidArrival(id) : undefined;
+        if (id !== connectAttemptId || get().hidDevice) {
+          return true;
+        }
+        if (returned) {
+          try {
+            await get().connectDevice(returned, attempt + 1);
+            return true;
+          } catch (e) {
+            console.error('Failed to open the controller after it came back', e);
+          }
+        }
+        set((state) => {
+          state.reloadLost = true;
+        });
+        return true;
+      };
       set((state) => {
         state.uf2Required = true;
       });
@@ -3940,6 +4008,9 @@ const configStore = create<ConfigState & Actions>()(
         } catch (e) {
           const inUse = e instanceof ConfigInUseError;
           console.error('Failed to load config on connect', e);
+          if (!inUse && (await recoverIfLost())) {
+            return;
+          }
           set(
             (old) => ({
               ...old,
@@ -3985,6 +4056,10 @@ const configStore = create<ConfigState & Actions>()(
             true
           );
         } else {
+          console.error('Failed to connect', e);
+          if (await recoverIfLost()) {
+            return;
+          }
           device.removeEventListener('inputreport', get().onReport);
           if (device.opened) {
             await device.close();
@@ -4357,6 +4432,9 @@ const disconnect = async (e: any) => {
   }
 };
 const connect = (e: any) => {
+  if (e.device.collections[0]?.usagePage === 0xff00) {
+    lastHidArrival = { device: e.device, id: connectAttemptId };
+  }
   void tryHidReconnect(e.device);
 };
 if (navigator.hid) {
