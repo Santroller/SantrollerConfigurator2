@@ -13,6 +13,7 @@ import {
   IconDeviceFloppy,
   IconDeviceGamepad2,
   IconDeviceGamepad3,
+  IconDotsVertical,
   IconGitCompare,
   IconGridDots,
   IconGuitarPick,
@@ -48,6 +49,7 @@ import {
   Grid,
   Group,
   Image,
+  Menu,
   Modal,
   NavLink,
   Space,
@@ -303,63 +305,73 @@ export function Layout({ children }: { children: React.ReactNode }) {
   };
   const targetProfile = profileToDelete !== null ? profiles[profileToDelete] : null;
 
-  // Buttons shown on each profile's nav row; the link itself navigates, so clicks must not reach it
-  const profileAction = (
-    title: string,
-    icon: React.ReactNode,
-    onClick: () => void,
-    color = 'gray',
-    disabled = false
-  ) => (
-    <ActionIcon
-      size="xs"
-      variant="subtle"
-      color={color}
-      title={title}
-      disabled={disabled}
-      onClick={(e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        onClick();
-      }}
-    >
-      {icon}
-    </ActionIcon>
-  );
   // Standby lighting and the global profile are always last, so they can't be moved and nothing moves
   // below them
   const movableProfiles = profiles.filter((x) => !isPinnedProfile(x)).length;
-  const profileActions = (i: number) => (
-    <>
-      {movableProfiles > 1 && !isPinnedProfile(profiles[i]) && (
-        <>
-          {profileAction(
-            t('main.move_profile_up', 'Move up'),
-            <IconChevronUp size={13} />,
-            () => moveProfile(i, i - 1),
-            'gray',
-            i === 0
+  const profileActions = (i: number) => {
+    const pinned = isPinnedProfile(profiles[i]);
+    if (pinned && profiles.length <= 1) {
+      return null;
+    }
+    return (
+      <Menu position="bottom-end" withinPortal>
+        <Menu.Target>
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            color="gray"
+            title={t('main.profile_actions')}
+            aria-label={t('main.profile_actions')}
+            // The row is a link, so clicks must not reach it
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+            }}
+          >
+            <IconDotsVertical size={14} />
+          </ActionIcon>
+        </Menu.Target>
+        {/* React events bubble out of the portal to the row's link too */}
+        <Menu.Dropdown onClick={(e) => e.stopPropagation()}>
+          {movableProfiles > 1 && !pinned && (
+            <>
+              {/* Stays open so a profile can be moved several places in one go */}
+              <Menu.Item
+                closeMenuOnClick={false}
+                leftSection={<IconChevronUp size={14} />}
+                disabled={i === 0}
+                onClick={() => moveProfile(i, i - 1)}
+              >
+                {t('main.move_profile_up', 'Move up')}
+              </Menu.Item>
+              <Menu.Item
+                closeMenuOnClick={false}
+                leftSection={<IconChevronDown size={14} />}
+                disabled={i === movableProfiles - 1}
+                onClick={() => moveProfile(i, i + 1)}
+              >
+                {t('main.move_profile_down', 'Move down')}
+              </Menu.Item>
+            </>
           )}
-          {profileAction(
-            t('main.move_profile_down', 'Move down'),
-            <IconChevronDown size={13} />,
-            () => moveProfile(i, i + 1),
-            'gray',
-            i === movableProfiles - 1
+          {!pinned && (
+            <Menu.Item leftSection={<IconCopy size={14} />} onClick={() => cloneProfile(i)}>
+              {t('main.clone_profile')}
+            </Menu.Item>
           )}
-        </>
-      )}
-      {!isPinnedProfile(profiles[i]) &&
-        profileAction(t('main.clone_profile'), <IconCopy size={13} />, () => cloneProfile(i))}
-      {profiles.length > 1 &&
-        profileAction(
-          t('main.delete_profile'),
-          <IconTrash size={13} />,
-          () => setProfileToDelete(i),
-          'red'
-        )}
-    </>
-  );
+          {profiles.length > 1 && (
+            <Menu.Item
+              color="red"
+              leftSection={<IconTrash size={14} />}
+              onClick={() => setProfileToDelete(i)}
+            >
+              {t('main.delete_profile')}
+            </Menu.Item>
+          )}
+        </Menu.Dropdown>
+      </Menu>
+    );
+  };
 
   return (
     <>
@@ -647,7 +659,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           wrap="nowrap"
                           style={{ width: '100%' }}
                         >
-                          <span>{x.opts.name}</span>
+                          <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                            {x.opts.name}
+                          </span>
                           <Group gap={4} wrap="nowrap">
                             {shadowedBy[i] && (
                               <Tooltip
@@ -676,7 +690,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                               </Tooltip>
                             )}
                             {instanceCount === 1 && (
-                              <Badge>{t('main.profile_active', 'Active')}</Badge>
+                              <Badge size="xs" style={{ flexShrink: 0 }}>
+                                {t('main.profile_active', 'Active')}
+                              </Badge>
                             )}
                             {!simpleMode && profileActions(i)}
                           </Group>
@@ -717,9 +733,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           wrap="nowrap"
                           style={{ width: '100%' }}
                         >
-                          <span>{`${x.opts.name} (${instanceIdx + 1})`}</span>
+                          <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                            {`${x.opts.name} (${instanceIdx + 1})`}
+                          </span>
                           <Group gap={4} wrap="nowrap">
-                            <Badge>{t('main.profile_active', 'Active')}</Badge>
+                            <Badge size="xs" style={{ flexShrink: 0 }}>
+                              {t('main.profile_active', 'Active')}
+                            </Badge>
                             {!simpleMode && profileActions(i)}
                           </Group>
                         </Group>

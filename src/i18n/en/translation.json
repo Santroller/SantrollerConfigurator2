@@ -403,6 +403,7 @@
     "profile_name": {
       "label": "Profile name"
     },
+    "profile_actions": "Profile actions",
     "clone_profile": "Clone Profile",
     "delete_profile": "Delete Profile",
     "move_profile_up": "Move up (profiles are checked in order)",
