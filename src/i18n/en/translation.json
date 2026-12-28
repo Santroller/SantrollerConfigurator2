@@ -26,6 +26,10 @@
       "label": "Configure over Bluetooth while no profile uses it",
       "description": "Advertise over Bluetooth just for the configurator when no profile is emulating a Bluetooth controller. Turn this off to keep Bluetooth quiet until a Bluetooth profile is active."
     },
+    "bluetooth_only_while_host_awake": {
+      "label": "Only connect controllers while the console or PC is on",
+      "description": "Disconnect Bluetooth controllers when the console or PC this is plugged into turns off or goes to sleep, and don't let them reconnect until it's back on. They can't be used to turn it on, and won't connect at all without a USB connection to a console or PC. Pairing a new controller still works."
+    },
     "bluetooth_timeout": {
       "label": "Turn Bluetooth off after (seconds)",
       "description": "When this controller is used over Bluetooth, turn Bluetooth off once no buttons have been pressed for this long. The next press turns it back on and reconnects. Use 0 to keep it on."
