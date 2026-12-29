@@ -69,6 +69,7 @@ const COMPATIBILITY_TABLE: CompatibilityRow[] = [
   { id: 'pc_bluetooth', ecosystem: 'pc', status: 'nativeWireless', statusColor: 'teal' },
   { id: 'gh_arcade', ecosystem: 'pc', status: 'nativeProtocol', statusColor: 'teal' },
   { id: 'ps3', ecosystem: 'playstation', status: 'nativePlugAndPlay', statusColor: 'teal' },
+  { id: 'ps_portals', ecosystem: 'playstation', status: 'noAuthNeeded', statusColor: 'teal' },
   { id: 'ps2_usb', ecosystem: 'playstation', status: 'nativeUsb', statusColor: 'teal' },
   { id: 'ps2_port', ecosystem: 'playstation', status: 'nativeProtocol', statusColor: 'teal' },
   { id: 'ps2_pademu', ecosystem: 'playstation', status: 'setupRequired', statusColor: 'orange' },
@@ -83,6 +84,7 @@ const COMPATIBILITY_TABLE: CompatibilityRow[] = [
   { id: 'xbone_native', ecosystem: 'xbox', status: 'authRequired', statusColor: 'yellow' },
   { id: 'wii_rb', ecosystem: 'nintendo', status: 'nativeUsb', statusColor: 'teal' },
   { id: 'wii_gh', ecosystem: 'nintendo', status: 'nativeWireless', statusColor: 'teal' },
+  { id: 'wii_portals', ecosystem: 'nintendo', status: 'nativeUsb', statusColor: 'teal' },
   { id: 'wii_ext', ecosystem: 'nintendo', status: 'nativeProtocol', statusColor: 'teal' },
   { id: 'switch', ecosystem: 'nintendo', status: 'nativePlugAndPlay', statusColor: 'teal' },
   { id: 'gamecube', ecosystem: 'nintendo', status: 'nativeProtocol', statusColor: 'teal' },
@@ -145,6 +147,7 @@ const EMULATION_MODES = [
   { id: 'wheel', color: 'orange' },
   { id: 'consolePorts', color: 'cyan' },
   { id: 'pcModes', color: 'lime' },
+  { id: 'toyPortals', color: 'grape' },
   { id: 'keyboardMidiMic', color: 'yellow' },
 ];
 

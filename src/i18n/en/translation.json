@@ -6641,7 +6641,7 @@
           "The PS3 and Xbox 360 uDraw's buttons and tilt can be mapped too",
           "No tablet? A gamepad's stick and trigger can move the pen instead"
         ],
-        "warning": "Tablet support is new and hasn't been tested with real tablets or consoles yet."
+        "warning": "Tablet support is new, and not every tablet and console combination has been tested yet."
       },
       "usb_skylanders_portals": {
         "name": "Skylanders Portals of Power",
@@ -7237,6 +7237,13 @@
           "connection": "Direct USB",
           "notes": "Works out of the box. The PS3 doesn't authenticate controllers. Wheels appear as a Logitech G27, since PS3 racing games only take wheels they know."
         },
+        "ps_portals": {
+          "console": "PlayStation 3 / 4 / 5",
+          "games": "Skylanders, Disney Infinity, LEGO Dimensions",
+          "recommendedMode": "Skylanders / Disney Infinity / LEGO Dimensions Portal",
+          "connection": "Direct USB, with a real portal on the USB Host port",
+          "notes": "Passes on a real portal made for any console, as long as it's for the same game series. The PlayStation doesn't authenticate portals."
+        },
         "ps2_usb": {
           "console": "PlayStation 2",
           "games": "Rock Band 1 & 2, GH World Tour, GH5, Band Hero",
@@ -7305,8 +7312,8 @@
         },
         "x360": {
           "console": "Xbox 360",
-          "games": "Guitar Hero, Rock Band (including Pro Keys and Pro Guitar), DJ Hero, GH Live, uDraw, dance, racing, arcade stick and flight stick games",
-          "recommendedMode": "Xbox 360 Guitar / Drums / Turntable / Pro Keys / Pro Guitar / Drawing Tablet / Wheel / Dance Pad / Gamepad",
+          "games": "Guitar Hero, Rock Band (including Pro Keys and Pro Guitar), DJ Hero, GH Live, uDraw, Skylanders, Disney Infinity, LEGO Dimensions, dance, racing, arcade stick and flight stick games",
+          "recommendedMode": "Xbox 360 Guitar / Drums / Turntable / Pro Keys / Pro Guitar / Drawing Tablet / Toy Portal / Wheel / Dance Pad / Gamepad",
           "connection": "Direct USB",
           "notes": "Santroller handles Xbox 360 authentication itself, so no extra hardware is needed. A Microphone profile on its own shows up as the Logitech USB Microphone for singing."
         },
@@ -7319,8 +7326,8 @@
         },
         "xbone_native": {
           "console": "Xbox One / Series X|S",
-          "games": "Rock Band 4, Guitar Hero Live, racing games and other Xbox One / Series games",
-          "recommendedMode": "Xbox One Gamepad / Instrument / GH Live Guitar / Wheel, or Wireless Legacy Adapter",
+          "games": "Rock Band 4, Guitar Hero Live, Skylanders, Disney Infinity, LEGO Dimensions, racing games and other Xbox One / Series games",
+          "recommendedMode": "Xbox One Gamepad / Instrument / GH Live Guitar / Toy Portal / Wheel, or Wireless Legacy Adapter",
           "connection": "USB Host passthrough or I2C auth chip",
           "notes": "Authenticate with official or most third-party Xbox One controllers on the USB Host port, or with an auth chip taken from an Xbox One controller and wired over I2C.",
           "pluginOrAuth": "<auth>Xbox One controller or I2C auth chip</auth>"
@@ -7339,6 +7346,13 @@
           "connection": "Bluetooth, USB (Brainslug) or Wii extension cable",
           "notes": "Santroller can act as a Wii Remote over Bluetooth using a Pico W or a USB Bluetooth dongle. This works on an unmodified Wii with retail discs. Otherwise, use Brainslug on a modded Wii or wire up a Wii extension cable.",
           "pluginOrAuth": "<wii>Bluetooth (Pico W or USB dongle)</wii> or <brainslug>Brainslug (USB)</brainslug>"
+        },
+        "wii_portals": {
+          "console": "Nintendo Wii & Wii U",
+          "games": "Skylanders, Disney Infinity, LEGO Dimensions",
+          "recommendedMode": "Skylanders / Disney Infinity / LEGO Dimensions Portal",
+          "connection": "Direct USB, with a real portal on the USB Host port",
+          "notes": "Passes on a real portal made for any console, as long as it's for the same game series."
         },
         "wii_ext": {
           "console": "Nintendo Wii & Wii U",
@@ -7384,10 +7398,10 @@
         },
         "rpcs3": {
           "console": "RPCS3 (PS3 emulator)",
-          "games": "Guitar Hero, Rock Band, DJ Hero, Guitar Hero Live",
-          "recommendedMode": "PS3 instrument (switches automatically)",
+          "games": "Guitar Hero, Rock Band, DJ Hero, Guitar Hero Live, Skylanders, Disney Infinity, LEGO Dimensions",
+          "recommendedMode": "PS3 instrument or Toy Portal (switches automatically)",
           "connection": "Direct USB",
-          "notes": "Rock Band, DJ Hero and GH Live instruments use USB passthrough with no setup. Guitar Hero guitars need a one-time setup with RPCS3's SDL pad handler.",
+          "notes": "Rock Band, DJ Hero and GH Live instruments and toy portals use USB passthrough with no setup. Guitar Hero guitars need a one-time setup with RPCS3's SDL pad handler.",
           "pluginOrAuth": "<rpcs3>RPCS3 setup guide</rpcs3>"
         }
       }
@@ -7511,6 +7525,17 @@
             "<strong>PD-Loader:</strong> Project DIVA Arcade on PC",
             "<strong>Guitar Hero Arcade:</strong> acts as the cabinet's guitar",
             "<strong>Tip:</strong> the configurator can't connect while these modes are forced, so add a hold button trigger to the rule and plug in without holding it to configure the device"
+          ]
+        },
+        "toyPortals": {
+          "title": "Toy Portals",
+          "badge": "Portal",
+          "description": "Passes a real portal on the USB Host port through to a different console from the one it was made for.",
+          "features": [
+            "<strong>Skylanders:</strong> any console's portal over USB, or the Bluetooth one for tablets, with sound for portals with a speaker",
+            "<strong>Disney Infinity</strong> and <strong>LEGO Dimensions:</strong> any console's portal over USB. These are new and haven't been tested with real portals yet",
+            "<strong>Same game series only:</strong> a portal can't be used for another series",
+            "<strong>Consoles:</strong> PS3, PS4, PS5, Wii, Wii U, Xbox 360, Xbox One and RPCS3. Xbox One needs authentication"
           ]
         },
         "keyboardMidiMic": {
