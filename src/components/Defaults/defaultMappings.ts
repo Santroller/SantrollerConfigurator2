@@ -3448,6 +3448,9 @@ export function getBluetoothDefaults(
       midiPassthroughMapping(deviceId, proto.MidiInputSourceType.MidiInputSourceType_Bluetooth),
     ];
   }
+  if (subType === proto.SubType.Skylanders || emulatedType === proto.SubType.Skylanders) {
+    return [];
+  }
   return getHostDefaults(subType, emulatedType, (output, analog) =>
     analog
       ? { btAxis: { deviceid: deviceId, axis: output } }
@@ -3535,9 +3538,7 @@ export const USB_HOST_SUBTYPES: proto.SubType[] = [
   proto.SubType.Skylanders,
 ];
 
-export const BLUETOOTH_HOST_SUBTYPES: proto.SubType[] = USB_HOST_SUBTYPES.filter(
-  (subType) => subType !== proto.SubType.Skylanders
-);
+export const BLUETOOTH_HOST_SUBTYPES: proto.SubType[] = USB_HOST_SUBTYPES;
 
 export const USB_HOST_INPUT_SUBTYPES: proto.SubType[] = [
   proto.SubType.Gamepad,

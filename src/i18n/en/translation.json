@@ -2669,6 +2669,7 @@
     "BtControllerTypeSwitch": "Nintendo Switch Controller",
     "BtControllerTypeXboxOne": "Xbox One Controller",
     "BtControllerTypeGhlIos": "Guitar Hero Live (iOS)",
+    "BtControllerTypeSkylanders": "Skylanders Trap Team (Tablet)",
     "BtControllerTypeWii": "Wii Remote",
     "BtControllerTypeWiiUPro": "Wii U Pro Controller",
     "BtControllerTypeSantroller": "Santroller"

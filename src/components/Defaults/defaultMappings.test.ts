@@ -3,6 +3,7 @@ import { proto } from '@/components/SettingsContext/config';
 import {
   BLUETOOTH_HOST_SUBTYPES,
   getAssignmentHostType,
+  getBluetoothDefaults,
   getDefaultMappings,
   getPs2Defaults,
   getWiiDefaults,
@@ -539,9 +540,9 @@ describe('MIDI passthrough defaults', () => {
 });
 
 describe('Skylanders portals', () => {
-  it('are a USB input, but not a Bluetooth one', () => {
+  it('are a USB and a Bluetooth input', () => {
     expect(USB_HOST_SUBTYPES).toContain(proto.SubType.Skylanders);
-    expect(BLUETOOTH_HOST_SUBTYPES).not.toContain(proto.SubType.Skylanders);
+    expect(BLUETOOTH_HOST_SUBTYPES).toContain(proto.SubType.Skylanders);
   });
 
   it('have nothing to map', () => {
@@ -550,6 +551,8 @@ describe('Skylanders portals', () => {
     expect(getDefaultMappings('usbHost', Skylanders, 1, undefined, Skylanders)).toEqual([]);
     expect(getDefaultMappings('usbHost', Skylanders, 1, undefined, Gamepad)).toEqual([]);
     expect(getDefaultMappings('usbHost', Gamepad, 1, undefined, Skylanders)).toEqual([]);
+    expect(getBluetoothDefaults(Skylanders)).toEqual([]);
+    expect(getBluetoothDefaults(Skylanders, 1, Gamepad)).toEqual([]);
   });
 });
 
