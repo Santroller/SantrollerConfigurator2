@@ -228,7 +228,7 @@ function wiiInputPrefixes(type: proto.WiiExtType): { axes: string[]; buttons: st
     case T.WiiThqUdrawTablet:
       return { axes: ['WiiAxisUDraw'], buttons: ['WiiButtonUDraw'] };
     case T.WiiUbisoftDrawsomeTablet:
-      return { axes: ['WiiAxisDrawsome'], buttons: [] };
+      return { axes: ['WiiAxisDrawsome'], buttons: ['WiiButtonDrawsome'] };
     default:
       // No extension, not initialised or Motion Plus: nothing to narrow it down by
       return null;

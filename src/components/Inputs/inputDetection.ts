@@ -27,7 +27,9 @@ export type OutputEnumField =
   | 'kbmButton'
   | 'mouseButton'
   | 'mouseAxis'
-  | 'wheelAxis';
+  | 'wheelAxis'
+  | 'tabletButton'
+  | 'tabletAxis';
 
 const outputEnums: Record<OutputEnumField, Record<string, string | number>> = {
   gamepadButton: proto.GamepadButtonType,
@@ -56,6 +58,8 @@ const outputEnums: Record<OutputEnumField, Record<string, string | number>> = {
   mouseButton: proto.MouseButtonType,
   mouseAxis: proto.MouseAxisType,
   wheelAxis: proto.WheelAxisType,
+  tabletButton: proto.TabletButtonType,
+  tabletAxis: proto.TabletAxisType,
 };
 
 interface OutputFields {
@@ -87,6 +91,8 @@ const outputFieldsBySubType: Partial<Record<proto.SubType, OutputFields>> = {
   [proto.SubType.PopNMusic]: { button: 'popnButton', axis: 'gamepadAxis' },
   [proto.SubType.ProjectDiva]: { axis: 'divaAxis' },
   [proto.SubType.ProKeys]: { button: 'proKeyboardButton', axis: 'proKeyboardAxis' },
+  [proto.SubType.DrawingTablet]: { button: 'tabletButton', axis: 'tabletAxis' },
+  [proto.SubType.DrawsomeTablet]: { button: 'tabletButton', axis: 'tabletAxis' },
   [proto.SubType.KeyboardMouse]: { button: 'mouseButton', axis: 'mouseAxis', keys: true },
 };
 

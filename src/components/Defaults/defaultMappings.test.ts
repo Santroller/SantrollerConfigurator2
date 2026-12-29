@@ -592,3 +592,99 @@ describe('host type of an assignment', () => {
     ).toBe(true);
   });
 });
+
+describe('Drawing tablet defaults', () => {
+  const { DrawingTablet, DrawsomeTablet, Gamepad, GuitarHeroGuitar } = proto.SubType;
+  const { Tablet_PenX, Tablet_PenY, Tablet_PenPressure } = proto.TabletAxisType;
+  const { Tablet_PenDetected } = proto.TabletButtonType;
+  const uDraw = { wiiExtType: proto.WiiExtType.WiiThqUdrawTablet };
+  const drawsome = { wiiExtType: proto.WiiExtType.WiiUbisoftDrawsomeTablet };
+  const range = (mappings: proto.IMapping[], tabletAxis: proto.TabletAxisType) => {
+    const mapping = mappings.find((m) => m.mapping?.tabletAxis === tabletAxis);
+    return [mapping?.min, mapping?.max];
+  };
+
+  it('scales the Wii tablets to their drawing area, from the top left', () => {
+    const u = getWiiDefaults(DrawingTablet, 1, uDraw);
+    expect(range(u, Tablet_PenX)).toEqual([0x56, 0x7a5]);
+    expect(range(u, Tablet_PenY)).toEqual([0x5a5, 0x5e]);
+    expect(range(u, Tablet_PenPressure)).toEqual([0x10, 505]);
+    const d = getWiiDefaults(DrawingTablet, 1, drawsome);
+    expect(range(d, Tablet_PenX)).toEqual([0, 0x27ff]);
+    expect(range(d, Tablet_PenY)).toEqual([0, 0x15ff]);
+    for (const mappings of [u, d]) {
+      expect(mappings.some((m) => m.mapping?.tabletButton === Tablet_PenDetected)).toBe(true);
+    }
+  });
+
+  it('centres the stick while the pen of a Wii tablet is lifted', () => {
+    for (const status of [uDraw, drawsome]) {
+      const y = getWiiDefaults(Gamepad, 1, status).find(
+        (m) => m.mapping?.gamepadAxis === proto.GamepadAxisType.Gamepad_LeftStickY
+      )!;
+      expect(y.input?.shifted?.shift?.wiiButton).toBeTruthy();
+      // up is the max on a stick, and only the Drawsome counts down from the top
+      expect(y.max! < y.min!).toBe(status === drawsome);
+    }
+  });
+
+  it.each(['usbHost', 'bt'])('passes a tablet on %s through as a pen', (device) => {
+    const mappings = getDefaultMappings(device, DrawingTablet, 1);
+    const has = (output: proto.IOutput) =>
+      mappings.some(
+        (m) =>
+          (output.tabletAxis != null && m.mapping?.tabletAxis === output.tabletAxis) ||
+          (output.gamepadButton != null && m.mapping?.gamepadButton === output.gamepadButton)
+      );
+    for (const tabletAxis of [Tablet_PenX, Tablet_PenY, Tablet_PenPressure]) {
+      expect(has({ tabletAxis })).toBe(true);
+    }
+    // the PS3 and 360 uDraw have buttons for their menus
+    expect(has({ gamepadButton: proto.GamepadButtonType.Gamepad_Start })).toBe(true);
+    expect(mappings.some((m) => m.mapping?.tabletButton === Tablet_PenDetected)).toBe(true);
+  });
+
+  it('reads a tablet as a gamepad for anything else', () => {
+    for (const emulated of [Gamepad, GuitarHeroGuitar]) {
+      const mappings = getDefaultMappings('usbHost', emulated, 1, undefined, DrawingTablet);
+      expect(
+        mappings.some(
+          (m) => m.input?.usbAxis?.axis?.gamepadAxis === proto.GamepadAxisType.Gamepad_RightTrigger
+        )
+      ).toBe(true);
+      expect(mappings.some((m) => m.mapping?.tabletAxis || m.mapping?.tabletButton)).toBe(false);
+      // it has an accelerometer, but no gyro or touchpad to read
+      const reads = (gamepadAxis: proto.GamepadAxisType) =>
+        mappings.some((m) => m.input?.usbAxis?.axis?.gamepadAxis === gamepadAxis);
+      expect(reads(proto.GamepadAxisType.Gamepad_AccelX)).toBe(true);
+      expect(reads(proto.GamepadAxisType.Gamepad_GyroX)).toBe(false);
+      expect(reads(proto.GamepadAxisType.Gamepad_Touch1X)).toBe(false);
+    }
+  });
+
+  it('maps a Drawsome the same way as a uDraw', () => {
+    for (const status of [uDraw, drawsome]) {
+      expect(getWiiDefaults(DrawsomeTablet, 1, status)).toEqual(
+        getWiiDefaults(DrawingTablet, 1, status)
+      );
+    }
+    for (const host of [DrawingTablet, Gamepad]) {
+      expect(getDefaultMappings('usbHost', DrawsomeTablet, 1, undefined, host)).toEqual(
+        getDefaultMappings('usbHost', DrawingTablet, 1, undefined, host)
+      );
+    }
+  });
+
+  it('moves the pen with a gamepad, up being the top', () => {
+    const mappings = getDefaultMappings('usbHost', DrawingTablet, 1, undefined, Gamepad);
+    expect(range(mappings, Tablet_PenX)).toEqual([0, 65535]);
+    expect(range(mappings, Tablet_PenY)).toEqual([65535, 0]);
+    // the only gamepad axes a tablet has are its accelerometer's
+    const { Gamepad_AccelX, Gamepad_AccelY, Gamepad_AccelZ } = proto.GamepadAxisType;
+    expect(mappings.flatMap((m) => m.mapping?.gamepadAxis ?? [])).toEqual([
+      Gamepad_AccelX,
+      Gamepad_AccelY,
+      Gamepad_AccelZ,
+    ]);
+  });
+});

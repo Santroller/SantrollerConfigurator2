@@ -482,7 +482,11 @@ export function ps4ModeFields(value: Ps4ModeValue) {
   return { ps4OrPs5Mode: value === 'true', ps4OrPs5Auto: value === 'auto' };
 }
 // Only exist as HID devices, so they always stay in HID mode on Windows
-export const hidOnlySubtypes = [proto.SubType.KeyboardMania];
+export const hidOnlySubtypes = [
+  proto.SubType.KeyboardMania,
+  proto.SubType.DrawingTablet,
+  proto.SubType.DrawsomeTablet,
+];
 export class MappingStatus {
   [immerable] = true;
   constructor(id: number, mapping: proto.IMapping) {

@@ -69,6 +69,8 @@ export const WII_EXTENSION_SUBTYPES = [
   proto.SubType.GuitarHeroDrums,
   proto.SubType.DjHeroTurntable,
   proto.SubType.Taiko,
+  proto.SubType.DrawingTablet,
+  proto.SubType.DrawsomeTablet,
 ];
 export const PS2_SUBTYPES = [
   proto.SubType.Gamepad,

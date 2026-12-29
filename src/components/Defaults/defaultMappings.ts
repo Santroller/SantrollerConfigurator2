@@ -76,6 +76,116 @@ function wiiAxis(
   };
 }
 
+// The raw range each Wii tablet's pen covers, from the left, the top and the lightest touch, matching the
+// firmware's drawing_tablet.hpp
+const WII_UDRAW = {
+  x: { axis: proto.WiiAxisType.WiiAxisUDrawPenX, min: 0x56, max: 0x7a5 },
+  // the uDraw counts up from the bottom
+  y: { axis: proto.WiiAxisType.WiiAxisUDrawPenY, min: 0x5a5, max: 0x5e },
+  pressure: { axis: proto.WiiAxisType.WiiAxisUDrawPenPressure, min: 0x10, max: 505 },
+  detected: proto.WiiButtonType.WiiButtonUDrawPenDetected,
+};
+const WII_DRAWSOME = {
+  x: { axis: proto.WiiAxisType.WiiAxisDrawsomePenX, min: 0, max: 0x27ff },
+  y: { axis: proto.WiiAxisType.WiiAxisDrawsomePenY, min: 0, max: 0x15ff },
+  pressure: { axis: proto.WiiAxisType.WiiAxisDrawsomePenPressure, min: 0x10, max: 0x7ff },
+  detected: proto.WiiButtonType.WiiButtonDrawsomePenDetected,
+};
+
+// They only differ in which tablet a Wii sees
+const isTablet = (subType: proto.SubType) =>
+  subType === proto.SubType.DrawingTablet || subType === proto.SubType.DrawsomeTablet;
+
+function getWiiTabletDefaults(
+  subType: proto.SubType,
+  deviceid: number,
+  uDraw: boolean
+): proto.IMapping[] {
+  const tablet = uDraw ? WII_UDRAW : WII_DRAWSOME;
+  const pen = isTablet(subType);
+  const pressure: proto.IMapping = {
+    ...wiiAxis(
+      tablet.pressure.axis,
+      deviceid,
+      pen
+        ? { tabletAxis: proto.TabletAxisType.Tablet_PenPressure }
+        : { gamepadAxis: proto.GamepadAxisType.Gamepad_RightTrigger }
+    ),
+    min: tablet.pressure.min,
+    max: tablet.pressure.max,
+  };
+  if (pen) {
+    return [
+      {
+        ...wiiAxis(tablet.x.axis, deviceid, { tabletAxis: proto.TabletAxisType.Tablet_PenX }),
+        min: tablet.x.min,
+        max: tablet.x.max,
+      },
+      {
+        ...wiiAxis(tablet.y.axis, deviceid, { tabletAxis: proto.TabletAxisType.Tablet_PenY }),
+        min: tablet.y.min,
+        max: tablet.y.max,
+      },
+      pressure,
+      wiiButton(tablet.detected, deviceid, {
+        tabletButton: proto.TabletButtonType.Tablet_PenDetected,
+      }),
+      ...(uDraw
+        ? [
+            wiiButton(proto.WiiButtonType.WiiButtonUDrawPenButton1, deviceid, {
+              tabletButton: proto.TabletButtonType.Tablet_PenButton1,
+            }),
+            wiiButton(proto.WiiButtonType.WiiButtonUDrawPenButton2, deviceid, {
+              tabletButton: proto.TabletButtonType.Tablet_PenButton2,
+            }),
+          ]
+        : []),
+    ];
+  }
+  // The stick follows the pen, and goes back to the centre when it's lifted
+  const stick = (
+    { axis, min, max }: { axis: proto.WiiAxisType; min: number; max: number },
+    gamepadAxis: proto.GamepadAxisType
+  ): proto.IMapping => {
+    const mapping = wiiAxis(axis, deviceid, { gamepadAxis });
+    return {
+      ...mapping,
+      input: {
+        shifted: {
+          input: mapping.input,
+          shift: { wiiButton: { button: tablet.detected, deviceid } },
+          invertShift: false,
+        },
+      },
+      min,
+      max,
+      center: Math.round((min + max) / 2),
+    };
+  };
+  return [
+    stick(tablet.x, proto.GamepadAxisType.Gamepad_LeftStickX),
+    // sticks have up at the max
+    stick(
+      { ...tablet.y, min: tablet.y.max, max: tablet.y.min },
+      proto.GamepadAxisType.Gamepad_LeftStickY
+    ),
+    pressure,
+    ...(uDraw
+      ? [
+          wiiButton(proto.WiiButtonType.WiiButtonUDrawPenClick, deviceid, {
+            gamepadButton: proto.GamepadButtonType.Gamepad_A,
+          }),
+          wiiButton(proto.WiiButtonType.WiiButtonUDrawPenButton1, deviceid, {
+            gamepadButton: proto.GamepadButtonType.Gamepad_B,
+          }),
+          wiiButton(proto.WiiButtonType.WiiButtonUDrawPenButton2, deviceid, {
+            gamepadButton: proto.GamepadButtonType.Gamepad_X,
+          }),
+        ]
+      : []),
+  ];
+}
+
 function wiiStickToDpad(
   axis: proto.WiiAxisType,
   deviceid: number,
@@ -683,6 +793,17 @@ export function getGpioDefaults(subType: proto.SubType): proto.IMapping[] {
         gpioButton({ gamepadButton: proto.GamepadButtonType.Gamepad_Back }),
         gpioButton({ gamepadButton: proto.GamepadButtonType.Gamepad_Start }),
         gpioButton({ gamepadButton: proto.GamepadButtonType.Gamepad_Guide }),
+      ];
+
+    // No pen detect, as the pen counts as always being there without one
+    case proto.SubType.DrawingTablet:
+    case proto.SubType.DrawsomeTablet:
+      return [
+        gpioAxis({ tabletAxis: proto.TabletAxisType.Tablet_PenX }, 0),
+        gpioAxis({ tabletAxis: proto.TabletAxisType.Tablet_PenY }, 0),
+        gpioAxis({ tabletAxis: proto.TabletAxisType.Tablet_PenPressure }, 0),
+        gpioButton({ tabletButton: proto.TabletButtonType.Tablet_PenButton1 }),
+        gpioButton({ tabletButton: proto.TabletButtonType.Tablet_PenButton2 }),
       ];
 
     // Microsoft's wheel layout: the paddles are the shoulder buttons
@@ -1308,61 +1429,9 @@ export function getWiiDefaults(
     ];
   }
 
-  // 6. uDraw Tablet
-  if (isUDraw) {
-    return [
-      wiiAxis(
-        proto.WiiAxisType.WiiAxisUDrawPenX,
-        deviceId,
-        { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickX },
-        32767
-      ),
-      wiiAxis(
-        proto.WiiAxisType.WiiAxisUDrawPenY,
-        deviceId,
-        { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickY },
-        32767
-      ),
-      wiiAxis(
-        proto.WiiAxisType.WiiAxisUDrawPenPressure,
-        deviceId,
-        { gamepadAxis: proto.GamepadAxisType.Gamepad_RightTrigger },
-        0
-      ),
-      wiiButton(proto.WiiButtonType.WiiButtonUDrawPenClick, deviceId, {
-        gamepadButton: proto.GamepadButtonType.Gamepad_A,
-      }),
-      wiiButton(proto.WiiButtonType.WiiButtonUDrawPenButton1, deviceId, {
-        gamepadButton: proto.GamepadButtonType.Gamepad_B,
-      }),
-      wiiButton(proto.WiiButtonType.WiiButtonUDrawPenButton2, deviceId, {
-        gamepadButton: proto.GamepadButtonType.Gamepad_X,
-      }),
-    ];
-  }
-
-  // 7. Drawsome Tablet
-  if (isDrawsome) {
-    return [
-      wiiAxis(
-        proto.WiiAxisType.WiiAxisDrawsomePenX,
-        deviceId,
-        { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickX },
-        32767
-      ),
-      wiiAxis(
-        proto.WiiAxisType.WiiAxisDrawsomePenY,
-        deviceId,
-        { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickY },
-        32767
-      ),
-      wiiAxis(
-        proto.WiiAxisType.WiiAxisDrawsomePenPressure,
-        deviceId,
-        { gamepadAxis: proto.GamepadAxisType.Gamepad_RightTrigger },
-        0
-      ),
-    ];
+  // 6. uDraw and Drawsome tablets
+  if (isUDraw || isDrawsome) {
+    return getWiiTabletDefaults(subType, deviceId, isUDraw);
   }
 
   if (isClassicProExt) {
@@ -3320,6 +3389,23 @@ const MOTION_AXES = [
   proto.GamepadAxisType.Gamepad_GyroZ,
 ];
 
+// The PS3 and 360 uDraw only have an accelerometer
+const ACCEL_AXES = MOTION_AXES.slice(0, 3);
+
+// Hosts read motion in the same scale outputs use, so it passes through uncalibrated. Controllers
+// without motion leave it to the output's resting pose.
+const motionDefaults = (
+  axes: proto.GamepadAxisType[],
+  makeInput: (output: proto.IOutput, analog: boolean) => proto.IInput
+): proto.IMapping[] =>
+  axes.map((gamepadAxis) => ({
+    mapping: { gamepadAxis },
+    input: makeInput({ gamepadAxis }, true),
+    min: 0,
+    max: 65535,
+    center: 32767,
+  }));
+
 // Touchpad fingers, a Steam controller's left and right pads, as PS4 / PS5 touchpads send them
 const TOUCH_AXES = [
   proto.GamepadAxisType.Gamepad_Touch1X,
@@ -3332,6 +3418,63 @@ const TOUCH_BUTTONS = [
   proto.GamepadButtonType.Gamepad_Touch2,
 ];
 
+// A gamepad as a pen: the left stick moves it, with its up at the top, and the right trigger presses it
+// The PS3 and 360 uDraw have a gamepad's buttons, which their menus need, and an accelerometer. A PC's pen
+// ignores them.
+function getTabletExtraDefaults(
+  makeInput: (output: proto.IOutput, analog: boolean) => proto.IInput
+): proto.IMapping[] {
+  const type = proto.GamepadButtonType;
+  const buttons = [
+    type.Gamepad_A,
+    type.Gamepad_B,
+    type.Gamepad_X,
+    type.Gamepad_Y,
+    type.Gamepad_DpadUp,
+    type.Gamepad_DpadDown,
+    type.Gamepad_DpadLeft,
+    type.Gamepad_DpadRight,
+    type.Gamepad_Back,
+    type.Gamepad_Start,
+    type.Gamepad_Guide,
+  ].map((gamepadButton) => ({
+    mapping: { gamepadButton },
+    input: makeInput({ gamepadButton }, false),
+  }));
+  return [...buttons, ...motionDefaults(ACCEL_AXES, makeInput)];
+}
+
+function getGamepadPenDefaults(
+  makeInput: (output: proto.IOutput, analog: boolean) => proto.IInput
+): proto.IMapping[] {
+  const { Gamepad_LeftStickX, Gamepad_LeftStickY, Gamepad_RightTrigger } = proto.GamepadAxisType;
+  const { Tablet_PenX, Tablet_PenY, Tablet_PenPressure } = proto.TabletAxisType;
+  const { Gamepad_A, Gamepad_B } = proto.GamepadButtonType;
+  const { Tablet_PenButton1, Tablet_PenButton2 } = proto.TabletButtonType;
+  const axis = (gamepadAxis: proto.GamepadAxisType, tabletAxis: proto.TabletAxisType) => ({
+    mapping: { tabletAxis },
+    input: makeInput({ gamepadAxis }, true),
+    min: 0,
+    max: 65535,
+    center: 0,
+  });
+  const button = (
+    gamepadButton: proto.GamepadButtonType,
+    tabletButton: proto.TabletButtonType
+  ) => ({
+    mapping: { tabletButton },
+    input: makeInput({ gamepadButton }, false),
+  });
+  return [
+    axis(Gamepad_LeftStickX, Tablet_PenX),
+    { ...axis(Gamepad_LeftStickY, Tablet_PenY), min: 65535, max: 0 },
+    axis(Gamepad_RightTrigger, Tablet_PenPressure),
+    button(Gamepad_A, Tablet_PenButton1),
+    button(Gamepad_B, Tablet_PenButton2),
+    ...getTabletExtraDefaults(makeInput),
+  ];
+}
+
 // The input side always uses the host device's own outputs, as that is how the firmware
 // decodes the host device's report, while the mapping uses the emulated type's outputs.
 function getHostDefaults(
@@ -3339,18 +3482,38 @@ function getHostDefaults(
   emulatedType: proto.SubType,
   makeInput: (output: proto.IOutput, analog: boolean) => proto.IInput
 ): proto.IMapping[] {
-  // Hosts read motion in the same scale outputs use, so it passes through uncalibrated. Controllers
-  // without motion leave it to the output's resting pose.
-  const motion: proto.IMapping[] =
+  if (isTablet(emulatedType)) {
+    if (hostType === proto.SubType.Gamepad) {
+      return getGamepadPenDefaults(makeInput);
+    }
+    if (hostType !== proto.SubType.DrawingTablet) {
+      return [];
+    }
+    return [
+      ...getGpioDefaults(hostType).map((m) => {
+        const analog = m.mapping?.tabletAxis != null;
+        return {
+          mapping: m.mapping,
+          input: makeInput(m.mapping!, analog),
+          ...(analog ? { min: 0, max: 65535, center: 0 } : {}),
+        };
+      }),
+      {
+        mapping: { tabletButton: proto.TabletButtonType.Tablet_PenDetected },
+        input: makeInput({ tabletButton: proto.TabletButtonType.Tablet_PenDetected }, false),
+      },
+      ...getTabletExtraDefaults(makeInput),
+    ];
+  }
+  // To everything else a tablet is a gamepad: the firmware reads its pen as the left stick and right trigger,
+  // and the PS3 and 360 uDraw have a gamepad's buttons too
+  const layout = hostType === proto.SubType.DrawingTablet ? proto.SubType.Gamepad : hostType;
+  const motion =
     hostType === proto.SubType.Gamepad
-      ? MOTION_AXES.map((gamepadAxis) => ({
-          mapping: { gamepadAxis },
-          input: makeInput({ gamepadAxis }, true),
-          min: 0,
-          max: 65535,
-          center: 32767,
-        }))
-      : [];
+      ? motionDefaults(MOTION_AXES, makeInput)
+      : hostType === proto.SubType.DrawingTablet
+        ? motionDefaults(ACCEL_AXES, makeInput)
+        : [];
   // Hosts read touchpads in the full axis range too, so they pass through uncalibrated
   const touch: proto.IMapping[] =
     hostType === proto.SubType.Gamepad
@@ -3368,9 +3531,9 @@ function getHostDefaults(
           })),
         ]
       : [];
-  return getGpioDefaults(hostType)
+  return getGpioDefaults(layout)
     .flatMap((m) => {
-      const mapping = convertHostOutput(m.mapping!, hostType, emulatedType);
+      const mapping = convertHostOutput(m.mapping!, layout, emulatedType);
       if (!mapping) {
         return [];
       }
@@ -3533,6 +3696,7 @@ export const USB_HOST_SUBTYPES: proto.SubType[] = [
   proto.SubType.Dancepad,
   proto.SubType.Taiko,
   proto.SubType.Wheel,
+  proto.SubType.DrawingTablet,
   proto.SubType.KeyboardMouse,
   proto.SubType.Microphone,
   proto.SubType.Skylanders,
@@ -3554,6 +3718,7 @@ export const USB_HOST_INPUT_SUBTYPES: proto.SubType[] = [
   proto.SubType.Dancepad,
   proto.SubType.Taiko,
   proto.SubType.Wheel,
+  proto.SubType.DrawingTablet,
   proto.SubType.KeyboardMouse,
   proto.SubType.Midi,
 ];
@@ -3576,6 +3741,7 @@ const SUBTYPE_OUTPUT_KEYS: Partial<Record<keyof proto.IOutput, proto.SubType>> =
     proto.SubType.ProKeys,
     proto.SubType.KeyboardMania,
     proto.SubType.Wheel,
+    proto.SubType.DrawingTablet,
   ];
   for (const st of specificSubTypes) {
     for (const m of getGpioDefaults(st)) {

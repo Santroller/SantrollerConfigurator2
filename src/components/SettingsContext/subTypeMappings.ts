@@ -32,6 +32,8 @@ const INSTRUMENT_OUTPUTS: Partial<Record<OutputKey, proto.SubType[]>> = {
   proKeyboardButton: [proto.SubType.ProKeys],
   wheelAxis: [proto.SubType.Wheel],
   wheelButton: [proto.SubType.Wheel],
+  tabletAxis: [proto.SubType.DrawingTablet, proto.SubType.DrawsomeTablet],
+  tabletButton: [proto.SubType.DrawingTablet, proto.SubType.DrawsomeTablet],
 };
 
 // The guitars Gamepad_StarPower can be mapped on, others only have the one select button

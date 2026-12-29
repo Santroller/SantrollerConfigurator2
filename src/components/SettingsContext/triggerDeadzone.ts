@@ -29,6 +29,8 @@ export function calibratesAsTrigger(mapping: proto.IMapping): boolean {
     output.ghaAxis != null ||
     // everything on a wheel but the steering is a pedal or lever
     (output.wheelAxis != null && output.wheelAxis !== proto.WheelAxisType.Wheel_Steering) ||
+    // a pen's position has no centre to rest at
+    output.tabletAxis != null ||
     output.midiControl != null
   );
 }

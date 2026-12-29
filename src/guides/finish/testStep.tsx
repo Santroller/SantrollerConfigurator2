@@ -33,6 +33,8 @@ const OUTPUT_ENUMS: [keyof proto.IOutput, Record<number, string>][] = [
   ['proKeyboardAxis', proto.ProKeyboardAxisType],
   ['wheelButton', proto.WheelButtonType],
   ['wheelAxis', proto.WheelAxisType],
+  ['tabletButton', proto.TabletButtonType],
+  ['tabletAxis', proto.TabletAxisType],
   ['gamepadButton', proto.GamepadButtonType],
   ['gamepadAxis', proto.GamepadAxisType],
 ];

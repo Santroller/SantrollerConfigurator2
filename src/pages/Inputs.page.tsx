@@ -1802,6 +1802,34 @@ function OutputBox({
           dispatchMidi={dispatchMidi}
         />
       );
+    // The PS3 and 360 uDraw have a gamepad's buttons and an accelerometer as well as the pen
+    case proto.SubType.DrawingTablet:
+    case proto.SubType.DrawsomeTablet:
+      return (
+        <DropdownOutputBox
+          {...boxProps}
+          label={label}
+          title={title}
+          mode={mode}
+          legendMode={legendMode}
+          type={type}
+          midi={midi}
+          e={proto.TabletAxisType}
+          e2={proto.TabletButtonType}
+          val={mapping?.tabletAxis ?? undefined}
+          val2={mapping?.tabletButton ?? undefined}
+          e3={hostInput ? proto.GamepadAxisType : TABLET_MOTION_AXES}
+          val3={mapping?.gamepadAxis ?? undefined}
+          e4={proto.GamepadButtonType}
+          val4={mapping?.gamepadButton ?? undefined}
+          valMidi={valMidi}
+          dispatch={(axis) => dispatch({ tabletAxis: axis }, true, true)}
+          dispatch2={(button) => dispatch({ tabletButton: button }, false, false)}
+          dispatch3={gamepadAxisCallback}
+          dispatch4={gamepadButtonCallback}
+          dispatchMidi={dispatchMidi}
+        />
+      );
     case proto.SubType.DisneyInfinity:
     case proto.SubType.Skylanders:
     case proto.SubType.LegoDimensions:
@@ -1953,6 +1981,14 @@ function MidiOutputBox({
   );
 }
 
+// The part of the gamepad axis enum a tablet can send
+const TABLET_MOTION_AXES = Object.fromEntries(
+  (['Gamepad_AccelX', 'Gamepad_AccelY', 'Gamepad_AccelZ'] as const).flatMap((name) => [
+    [name, proto.GamepadAxisType[name]],
+    [proto.GamepadAxisType[name], name],
+  ])
+) as unknown as typeof proto.GamepadAxisType;
+
 // The controller types RPCS3's USB passthrough knows about, matching the firmware
 const RPCS3_PASSTHROUGH_SUBTYPES: proto.SubType[] = [
   proto.SubType.Gamepad,
@@ -1966,6 +2002,8 @@ const RPCS3_PASSTHROUGH_SUBTYPES: proto.SubType[] = [
   proto.SubType.ProGuitarMustang,
   proto.SubType.ProGuitarSquier,
   proto.SubType.Skylanders,
+  proto.SubType.DrawingTablet,
+  proto.SubType.DrawsomeTablet,
 ];
 
 function actionInput(mapping: proto.IMapping, action: proto.IOutput): proto.IInput {
@@ -4748,6 +4786,8 @@ export function SantrollerMapping({
     proto.DJHTurntableAxisType[mapping.mapping.djhAxis ?? -1] ||
     proto.WheelAxisType[mapping.mapping.wheelAxis ?? -1] ||
     proto.WheelButtonType[mapping.mapping.wheelButton ?? -1] ||
+    proto.TabletAxisType[mapping.mapping.tabletAxis ?? -1] ||
+    proto.TabletButtonType[mapping.mapping.tabletButton ?? -1] ||
     (mapping.mapping.proKeyMultiple != null ? 'ProKeyboard_Keys' : undefined) ||
     (mapping.mapping.proKeySingle != null ? 'ProKeyboard_Key' : undefined) ||
     proto.ProKeyboardAxisType[mapping.mapping.proKeyboardAxis ?? -1] ||
@@ -6187,6 +6227,8 @@ function SantrollerLed({
           proto.DJHTurntableAxisType[mapping.mapping.djhAxis ?? -1] ||
           proto.WheelAxisType[mapping.mapping.wheelAxis ?? -1] ||
           proto.WheelButtonType[mapping.mapping.wheelButton ?? -1] ||
+          proto.TabletAxisType[mapping.mapping.tabletAxis ?? -1] ||
+          proto.TabletButtonType[mapping.mapping.tabletButton ?? -1] ||
           (mapping.mapping.proKeyMultiple != null ? 'ProKeyboard_Keys' : undefined) ||
           (mapping.mapping.proKeySingle != null ? 'ProKeyboard_Key' : undefined) ||
           proto.ProKeyboardAxisType[mapping.mapping.proKeyboardAxis ?? -1] ||
@@ -6333,6 +6375,8 @@ function SantrollerLed({
       proto.DJHTurntableAxisType[mapping.mapping.djhAxis ?? -1] ||
       proto.WheelAxisType[mapping.mapping.wheelAxis ?? -1] ||
       proto.WheelButtonType[mapping.mapping.wheelButton ?? -1] ||
+      proto.TabletAxisType[mapping.mapping.tabletAxis ?? -1] ||
+      proto.TabletButtonType[mapping.mapping.tabletButton ?? -1] ||
       (mapping.mapping.proKeyMultiple != null ? 'ProKeyboard_Keys' : undefined) ||
       (mapping.mapping.proKeySingle != null ? 'ProKeyboard_Key' : undefined) ||
       proto.ProKeyboardAxisType[mapping.mapping.proKeyboardAxis ?? -1] ||

@@ -180,7 +180,7 @@ describe('Wii input choices by extension', () => {
     expect(
       axes.filter((key) => drawsome.axis(key)).every((key) => key.startsWith('WiiAxisDrawsome'))
     ).toBe(true);
-    expect(buttons.filter((key) => drawsome.button(key))).toEqual([]);
+    expect(buttons.filter((key) => drawsome.button(key))).toEqual(['WiiButtonDrawsomePenDetected']);
   });
 
   it('offers everything when the extension is unknown', () => {

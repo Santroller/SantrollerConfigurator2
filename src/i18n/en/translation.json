@@ -652,6 +652,8 @@
     "WiiButtonUDrawPenClick": "UDraw Drawing Tablet - Pen Click",
     "WiiButtonUDrawPenButton1": "UDraw Drawing Tablet - Pen Button 1",
     "WiiButtonUDrawPenButton2": "UDraw Drawing Tablet - Pen Button 2",
+    "WiiButtonUDrawPenDetected": "UDraw Drawing Tablet - Pen Detected",
+    "WiiButtonDrawsomePenDetected": "Drawsome Drawing Tablet - Pen Detected",
     "WiiButtonTaTaConLeftDrumRim": "Taiko no Tatsujin Drums - Left Drum Rim",
     "WiiButtonTaTaConLeftDrumCenter": "Taiko no Tatsujin Drums - Left Drum Centre",
     "WiiButtonTaTaConRightDrumRim": "Taiko no Tatsujin Drums - Right Drum Rim",
@@ -2894,7 +2896,9 @@
     "PowerGigGuitar": "Power Gig Guitar",
     "RockRevolutionGuitar": "Rock Revolution Guitar",
     "Midi": "MIDI Instrument",
-    "Microphone": "Microphone"
+    "Microphone": "Microphone",
+    "DrawingTablet": "Drawing Tablet (uDraw)",
+    "DrawsomeTablet": "Drawing Tablet (Drawsome)"
   },
   "outputs": {
     "projectDivaTouch": "Slider touch {{index}}",
@@ -3069,6 +3073,13 @@
     "Wheel_DialUp": "Dial Up",
     "Wheel_DialDown": "Dial Down",
     "Wheel_DialEnter": "Dial Enter",
+    "Tablet_PenX": "Pen X Position",
+    "Tablet_PenY": "Pen Y Position",
+    "Tablet_PenPressure": "Pen Pressure",
+    "Tablet_PenDetected": "Pen Detected",
+    "Tablet_PenTip": "Pen Tip",
+    "Tablet_PenButton1": "Pen Button 1",
+    "Tablet_PenButton2": "Pen Button 2",
     "PopNMusic_Button1": "Pop'n Button 1 (White Left)",
     "PopNMusic_Button2": "Pop'n Button 2 (Yellow Left)",
     "PopNMusic_Button3": "Pop'n Button 3 (Green Left)",
