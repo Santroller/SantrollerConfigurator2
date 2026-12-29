@@ -59,6 +59,7 @@ import { splitExtraTargets } from './assignmentTargets';
 import { BluetoothConfigDevice } from './BluetoothConfigDevice';
 import { syncEditedCalibrations, unifyCalibrations } from './calibrationSync';
 import { proto } from './config.js';
+import { couldBeConfiguredController, rememberController } from './controllerIdentity';
 import { swapFaceButtonInputs as fixInput } from './faceButtonSwap';
 import { needsUf2BeforeOta, parseVersionReport, supportsConfigSeek } from './firmwareVersion';
 import {
@@ -2809,6 +2810,7 @@ const configStore = create<ConfigState & Actions>()(
       if (!device.opened) {
         await device.open();
       }
+      void rememberController(device);
       const finishingUpdate = get().applyingUpdate;
       stopFirmwareApplyProgress();
       // The bootloader rolls back if the new firmware doesn't start, and a bad flash would leave
@@ -3277,6 +3279,8 @@ const configStore = create<ConfigState & Actions>()(
       if (crc === state.crc) {
         return buffer.slice(0, mainLen);
       }
+      // The write reloads the device, so what else is plugged in has to be known before that
+      void rememberController(state.hidDevice);
       set((state) => {
         state.writing = true;
         state.crc = crc;
@@ -3904,6 +3908,11 @@ const configStore = create<ConfigState & Actions>()(
         await device.close();
         return;
       }
+      // Picking a different controller has to read its config, not give it the one that was here
+      if (!couldBeConfiguredController(device as unknown as HIDDevice)) {
+        await get().connectDevice(device as unknown as HIDDevice);
+        return;
+      }
       await get().reconnect(device as unknown as HIDDevice);
     },
     connectBluetooth: async () => {
@@ -4076,6 +4085,7 @@ const configStore = create<ConfigState & Actions>()(
             }),
             true
           );
+          void rememberController(device);
           await device.sendFeatureReport(proto.ReportId.ReportIdLoaded, new Uint8Array([0]));
           if (current.branding) {
             get().loadBranding(device, current.branding, savedBranding);
@@ -4483,7 +4493,8 @@ async function tryHidReconnect(device: HIDDevice) {
     hidReconnecting ||
     !state.waitingForReload ||
     state.hidDevice ||
-    device.collections[0]?.usagePage !== 0xff00
+    device.collections[0]?.usagePage !== 0xff00 ||
+    !couldBeConfiguredController(device)
   ) {
     return false;
   }
@@ -4567,7 +4578,10 @@ async function tryWebUsbReconnect(usbDevice: USBDevice) {
       console.log('WebUSB reconnect failed', err);
       return false;
     }
-    if (useConfigStore.getState().hidDevice) {
+    if (
+      useConfigStore.getState().hidDevice ||
+      !couldBeConfiguredController(device as unknown as HIDDevice)
+    ) {
       await device.close();
       return false;
     }

@@ -88,6 +88,11 @@ export class NativeHidDevice extends EventTarget {
     return this.info.productName ?? '';
   }
 
+  // Not in WebHID
+  get serialNumber() {
+    return this.info.serialNumber;
+  }
+
   async open() {
     try {
       const descriptor = await invoke<number[]>('hid_open', { path: this.info.path });

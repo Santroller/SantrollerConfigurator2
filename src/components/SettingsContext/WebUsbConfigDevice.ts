@@ -112,6 +112,11 @@ export class WebUsbConfigDevice extends EventTarget {
     return this.device.productName ?? 'Santroller';
   }
 
+  // Not in WebHID
+  get serialNumber() {
+    return this.device.serialNumber;
+  }
+
   get opened() {
     return this.device.opened;
   }
