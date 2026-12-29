@@ -450,6 +450,10 @@ function midiProGuitarAxis(
 // ---------------------------------------------------------------------------
 export function getGpioDefaults(subType: proto.SubType): proto.IMapping[] {
   switch (subType) {
+    // A portal's messages are passed straight through, it has nothing to map
+    case proto.SubType.Skylanders:
+      return [];
+
     case proto.SubType.GuitarHeroGuitar:
       return [
         gpioAxis({ ghAxis: proto.GuitarHeroGuitarAxisType.GuitarHeroGuitar_Whammy }, 0),
@@ -3416,6 +3420,9 @@ export function getUsbHostDefaults(
   if (subType === proto.SubType.Microphone || emulatedType === proto.SubType.Microphone) {
     return [];
   }
+  if (subType === proto.SubType.Skylanders || emulatedType === proto.SubType.Skylanders) {
+    return [];
+  }
   // A USB MIDI device, or a Pro instrument, which plays what its own MIDI out would
   if (emulatedType === proto.SubType.Midi && MIDI_PASSTHROUGH_HOST_TYPES.includes(subType)) {
     return [midiPassthroughMapping(deviceId, proto.MidiInputSourceType.MidiInputSourceType_USB)];
@@ -3525,7 +3532,12 @@ export const USB_HOST_SUBTYPES: proto.SubType[] = [
   proto.SubType.Wheel,
   proto.SubType.KeyboardMouse,
   proto.SubType.Microphone,
+  proto.SubType.Skylanders,
 ];
+
+export const BLUETOOTH_HOST_SUBTYPES: proto.SubType[] = USB_HOST_SUBTYPES.filter(
+  (subType) => subType !== proto.SubType.Skylanders
+);
 
 export const USB_HOST_INPUT_SUBTYPES: proto.SubType[] = [
   proto.SubType.Gamepad,

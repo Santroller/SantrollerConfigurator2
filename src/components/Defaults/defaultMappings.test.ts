@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { proto } from '@/components/SettingsContext/config';
 import {
+  BLUETOOTH_HOST_SUBTYPES,
   getAssignmentHostType,
   getDefaultMappings,
   getPs2Defaults,
   getWiiDefaults,
+  USB_HOST_SUBTYPES,
 } from './defaultMappings';
 
 describe('Classic Controller trigger defaults', () => {
@@ -533,6 +535,21 @@ describe('MIDI passthrough defaults', () => {
     const mappings = getDefaultMappings('midiSerial', proto.SubType.ProKeys, 3);
     expect(mappings.length).toBeGreaterThan(0);
     expect(mappings.some((m) => m.mapping?.midiPassthrough)).toBe(false);
+  });
+});
+
+describe('Skylanders portals', () => {
+  it('are a USB input, but not a Bluetooth one', () => {
+    expect(USB_HOST_SUBTYPES).toContain(proto.SubType.Skylanders);
+    expect(BLUETOOTH_HOST_SUBTYPES).not.toContain(proto.SubType.Skylanders);
+  });
+
+  it('have nothing to map', () => {
+    const { Skylanders, Gamepad } = proto.SubType;
+    expect(getDefaultMappings('gpio', Skylanders)).toEqual([]);
+    expect(getDefaultMappings('usbHost', Skylanders, 1, undefined, Skylanders)).toEqual([]);
+    expect(getDefaultMappings('usbHost', Skylanders, 1, undefined, Gamepad)).toEqual([]);
+    expect(getDefaultMappings('usbHost', Gamepad, 1, undefined, Skylanders)).toEqual([]);
   });
 });
 

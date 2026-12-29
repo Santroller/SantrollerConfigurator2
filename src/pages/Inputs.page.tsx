@@ -89,6 +89,7 @@ import {
 } from '@mantine/core';
 import { useDisclosure, useLocalStorage, useTimeout } from '@mantine/hooks';
 import {
+  BLUETOOTH_HOST_SUBTYPES,
   DeviceStatusLike,
   getAssignmentHostType,
   getDefaultMappings,
@@ -1964,6 +1965,7 @@ const RPCS3_PASSTHROUGH_SUBTYPES: proto.SubType[] = [
   proto.SubType.ProKeys,
   proto.SubType.ProGuitarMustang,
   proto.SubType.ProGuitarSquier,
+  proto.SubType.Skylanders,
 ];
 
 function actionInput(mapping: proto.IMapping, action: proto.IOutput): proto.IInput {
@@ -2799,6 +2801,9 @@ function createBiEnum<T extends number>(map: Record<string, T>): StandardEnum<T>
 
 const USB_HOST_SUBTYPES_ENUM = createBiEnum(
   Object.fromEntries(USB_HOST_SUBTYPES.map((st) => [proto.SubType[st], st]))
+);
+const BLUETOOTH_HOST_SUBTYPES_ENUM = createBiEnum(
+  Object.fromEntries(BLUETOOTH_HOST_SUBTYPES.map((st) => [proto.SubType[st], st]))
 );
 
 // The controller types a SNES / joybus slot can be assigned to, without "Disconnected"
@@ -8478,7 +8483,7 @@ export function SantrollerAssignment({
         {mapping.bluetoothType && (
           <DropdownBox
             title="activation.bluetoothType"
-            e={USB_HOST_SUBTYPES_ENUM}
+            e={BLUETOOTH_HOST_SUBTYPES_ENUM}
             val={mapping.bluetoothType}
             label="subType"
             dispatch={(bluetoothType) => dispatch({ bluetoothType })}
@@ -8750,7 +8755,7 @@ export function SantrollerAssignment({
             />
             <DropdownBox
               title="activation.bluetoothType"
-              e={USB_HOST_SUBTYPES_ENUM}
+              e={BLUETOOTH_HOST_SUBTYPES_ENUM}
               val={mapping.bluetoothDevice.subtype ?? proto.SubType.Gamepad}
               label="subType"
               dispatch={(subtype) =>
@@ -9355,7 +9360,7 @@ export function ControllerSourcesEditor({
         {hType === 'bluetoothType' && (
           <DropdownBox
             title="activation.bluetoothType"
-            e={USB_HOST_SUBTYPES_ENUM}
+            e={BLUETOOTH_HOST_SUBTYPES_ENUM}
             val={item.bluetoothType ?? proto.SubType.Gamepad}
             label="subType"
             dispatch={(bluetoothType) => onUpdateSource(idx, { bluetoothType })}
@@ -9415,7 +9420,7 @@ export function ControllerSourcesEditor({
         {hType === 'bluetoothDevice' && (
           <DropdownBox
             title="activation.bluetoothType"
-            e={USB_HOST_SUBTYPES_ENUM}
+            e={BLUETOOTH_HOST_SUBTYPES_ENUM}
             val={item.bluetoothDevice?.subtype ?? proto.SubType.Gamepad}
             label="subType"
             dispatch={(subtype) =>
@@ -11187,13 +11192,13 @@ function BlankProfileWizard({
           dispatch={(val) => {
             setDeviceToEmulate(val);
             setDefaultPreset('');
-            // A microphone plays what a USB microphone on the host port picks up, so the profile
-            // follows one being plugged in
+            // A microphone plays what a USB microphone on the host port picks up, and a portal passes
+            // on the one plugged in there, so the profile follows one being plugged in
             if (
-              val === proto.SubType.Microphone &&
-              !hostAssignments.some((a) => a.usbType === proto.SubType.Microphone)
+              (val === proto.SubType.Microphone || val === proto.SubType.Skylanders) &&
+              !hostAssignments.some((a) => a.usbType === val)
             ) {
-              const hosts = [{ usbType: proto.SubType.Microphone }];
+              const hosts = [{ usbType: val }];
               setHostAssignments(hosts);
               setClaimLocalInputs(false);
               syncToProfile({
