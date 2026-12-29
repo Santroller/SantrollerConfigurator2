@@ -1302,7 +1302,7 @@
       },
       "backup": {
         "title": "Back up your config",
-        "body": "On the main page, <strong>Export Current Config</strong> downloads your settings as a file. <strong>Load Config from File</strong> restores it later, including onto another board. Bluetooth pairings aren't included."
+        "body": "On the main page, <strong>Export Current Config</strong> downloads your settings as a file. <strong>Load Config from File</strong> restores it later, including onto another board, or adds just some of its profiles to the config you have. Bluetooth pairings aren't included."
       },
       "santroller1Import": {
         "title": "Import your settings",
@@ -3373,6 +3373,24 @@
     "bootloader": "Jump to bootloader",
     "export": "Export Current Config",
     "load": "Load Config from File",
+    "loadConfig": {
+      "failed": "Couldn't read this file. Pick a config that was saved with Export Current Config.",
+      "replace": "Replace the whole config",
+      "replaceDesc": "Everything set up here now is swapped for what's in the file.",
+      "merge": "Add profiles to this config",
+      "mergeDesc": "Your profiles stay as they are, and the ones you pick are added along with the devices they use.",
+      "profiles": "Profiles to add",
+      "alreadyHasOne": "This config already has one, and there can only be one",
+      "adding": "Devices that will be added: {{devices}}",
+      "kept": "Already here with different settings, which will be kept: {{devices}}",
+      "skipped": "Not added, as these profiles don't need them or they can't be used with your devices: {{devices}}",
+      "clashTitle": "Some pins would be used twice",
+      "clash": "The new profiles were made for different wiring. You can still add them, but these pins will need changing:",
+      "clashPin": "GP{{pin}}, also used by {{device}}",
+      "confirmReplace": "Replace config",
+      "confirmMerge_one": "Add {{count}} profile",
+      "confirmMerge_other": "Add {{count}} profiles"
+    },
     "importLegacy": "Import Santroller 1 Config",
     "legacyImportTitle": "Some of the Santroller 1 config couldn't be imported exactly",
     "legacyImportDismiss": "Dismiss",

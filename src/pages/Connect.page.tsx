@@ -15,7 +15,6 @@ import {
   Button,
   Code,
   CopyButton,
-  FileButton,
   Flex,
   Group,
   List,
@@ -33,6 +32,7 @@ import {
 import { Layout } from '@/components/Layout/Layout';
 import { LegacyImportButton } from '@/components/Legacy/LegacyImportButton';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
+import { LoadConfigButton } from '@/components/LoadConfig/LoadConfigButton';
 import { MigratePrompt } from '@/components/Migrate/MigratePrompt';
 import { useMigrate } from '@/components/Migrate/migrateStore';
 import { INSTALL_FILTERS } from '@/components/Migrate/webBackend';
@@ -75,7 +75,6 @@ export function ConnectPage() {
   const disconnect = useConfigStore((state) => state.disconnect);
   const bootloader = useConfigStore((state) => state.bootloader);
   const exportConfig = useConfigStore((state) => state.exportConfig);
-  const loadConfig = useConfigStore((state) => state.loadConfig);
   const legacyImportWarnings = useConfigStore((state) => state.legacyImportWarnings);
   const clearLegacyImportWarnings = useConfigStore((state) => state.clearLegacyImportWarnings);
   const firmwareUpdate = useConfigStore((state) => state.firmwareUpdate);
@@ -403,17 +402,7 @@ export function ConnectPage() {
               {t('connect.export')}
             </Button>
             <Space h="md" />
-            <FileButton
-              disabled={updating || cantReplace}
-              onChange={loadConfig}
-              accept="application/json"
-            >
-              {(props) => (
-                <Button disabled={updating || cantReplace} {...props}>
-                  {t('connect.load')}
-                </Button>
-              )}
-            </FileButton>
+            <LoadConfigButton disabled={updating || cantReplace} canMerge={canExport} />
             <Space h="md" />
             <LegacyImportButton disabled={updating || cantReplace} />
             <Space h="md" />

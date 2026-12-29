@@ -1,7 +1,7 @@
 /// <reference types="w3c-web-hid" />
 import { createContext, useContext } from 'react';
 import i18next from 'i18next';
-import { immerable } from 'immer';
+import { current, immerable } from 'immer';
 import { create, useStore, type StoreApi } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { isPinnedProfile, profileInsertIndex } from '@/components/SettingsContext/pinnedProfiles';
@@ -74,6 +74,7 @@ import {
 } from './githubAuth';
 import { KeepaliveTimer, startKeepaliveTimer, stopKeepaliveTimer } from './keepaliveTimer';
 import { migrateLedPatterns } from './ledPatternEffect';
+import { mergeProfiles } from './mergeProfiles';
 import { truncateProfileName } from './profileName';
 import {
   fetchBundledRadioFirmware,
@@ -950,6 +951,8 @@ export interface Actions {
   // Saves the bytes of a config that couldn't be decoded, to send in with a bug report
   exportUnreadableConfig: () => void;
   loadConfig: (file: File | null) => void;
+  // Adds some of the profiles of a config from readConfigFile (by position), and the devices they use
+  addProfilesFromConfig: (file: ConfigFile, picked: number[]) => void;
   // Each file becomes a profile of its own
   importLegacyConfig: (files: File[], options?: LegacyImportOptions) => Promise<void>;
   // Imports a single device config and its branding from Santroller 1 Builder's config.bin
@@ -1057,7 +1060,9 @@ function migrateVersion2SlotIds(config: proto.IConfig): boolean {
   return changed;
 }
 
-function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState {
+// Brings a config from an older configurator up to date. Returns whether that changed anything that
+// needs saving.
+function repairConfig(config: proto.Config, aux: proto.AuxConfigBlock): boolean {
   // first, as the fix-ups below go by subtype
   const migratedSubtypes = migrateConfigSubtypes(config);
   migrateAuxSubtypes(aux);
@@ -1099,6 +1104,36 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
       });
     });
   });
+  return (
+    migratedSubtypes ||
+    splitTargets ||
+    centeredTilt ||
+    fixedDeadzones ||
+    migratedSlotIds ||
+    migratedTriggers ||
+    migratedLedPatterns ||
+    migratedStarPower ||
+    migratedVelocityFloors
+  );
+}
+
+export type ConfigFile = { config: proto.Config; aux: proto.AuxConfigBlock };
+
+// Reads a config saved by exportConfig. Throws when it isn't one.
+export async function readConfigFile(file: File): Promise<ConfigFile> {
+  const data = JSON.parse(await file.text());
+  if (!data?.config || typeof data.config !== 'object') {
+    throw new Error('Not an exported config');
+  }
+  const config = proto.Config.fromObject(data.config);
+  const aux = proto.AuxConfigBlock.fromObject(data.aux ?? {});
+  repairConfig(config, aux);
+  return { config, aux };
+}
+
+function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState {
+  // so the repaired config can be saved
+  const configModified = repairConfig(config, aux);
   const deviceStatus: Record<string, DeviceStatus> = {};
   for (const x of config.devices || []) {
     const parentIdStr = x.deviceid.toString();
@@ -1178,17 +1213,7 @@ function InitState(config: proto.Config, aux: proto.AuxConfigBlock): ConfigState
     config,
     savedConfig: encodeMainConfig(config),
     updatePercentage: 0,
-    // so the repaired config can be saved
-    configModified:
-      migratedSubtypes ||
-      splitTargets ||
-      centeredTilt ||
-      fixedDeadzones ||
-      migratedSlotIds ||
-      migratedTriggers ||
-      migratedLedPatterns ||
-      migratedStarPower ||
-      migratedVelocityFloors,
+    configModified,
     waitingForReload: false,
     reloadLost: false,
     webUsbFirmwareTooOld: false,
@@ -2960,6 +2985,73 @@ const configStore = create<ConfigState & Actions>()(
       } catch (e) {
         console.log(e);
       }
+    },
+    addProfilesFromConfig: ({ config, aux }: ConfigFile, picked: number[]) => {
+      set((state) => {
+        const before = current(state);
+        const merge = mergeProfiles(
+          {
+            profiles: before.config.profiles ?? [],
+            devices: before.deviceStatus,
+            guiDevices: before.guiDevices,
+          },
+          config,
+          picked
+        );
+        if (merge.firstAdded === -1) {
+          return;
+        }
+        for (const { device, type, parentId, sourceId } of merge.addedDevices) {
+          const id = device.deviceid.toString();
+          const status = new DeviceStatus(id, type, device, parentId);
+          status.cycleState = aux.states.find((x) => x.id === sourceId)?.state ?? 0;
+          status.toggleState = aux.toggleStates.find((x) => x.id === sourceId)?.state ?? false;
+          state.deviceStatus[id] = status;
+        }
+        state.guiDevices = merge.guiDevices;
+        // Devices that sync their calibration keep the one they have here, so existing profiles go first
+        const existing = new Set((before.config.profiles ?? []).map((x) => x.opts.uid));
+        const isExisting = (x: proto.IProfile) => existing.has(x.opts.uid);
+        let ordered = [
+          ...merge.profiles.filter(isExisting),
+          ...merge.profiles.filter((x) => !isExisting(x)),
+        ];
+        const devices = storeDevices(state);
+        for (const id of merge.sharedDeviceIds) {
+          if (devices.find((x) => x.deviceid === id)?.syncCalibration) {
+            ordered = unifyCalibrations(devices, ordered, id);
+          }
+        }
+        const byUid = new Map(ordered.map((x) => [x.opts.uid, x]));
+        const profiles = merge.profiles.map((x) => byUid.get(x.opts.uid)!);
+        const lastUid = before.config.profiles?.[before.lastProfile]?.opts.uid;
+        state.config = { ...state.config, profiles };
+        state.lastProfile = Math.max(
+          0,
+          profiles.findIndex((x) => x.opts.uid === lastUid)
+        );
+        state.currentProfile = merge.firstAdded;
+        state.mappingStatus = profiles.map((p) =>
+          Object.fromEntries((p.mappings ?? []).map((x, i) => [i, new MappingStatus(i, x)]))
+        );
+        state.activationStatus = profiles.map((p) =>
+          Object.fromEntries(
+            (p.assignments ?? []).map((x, listIdx) => [
+              listIdx,
+              (x.assignments ?? []).map((a, i) => new ActivationStatus(i, a)),
+            ])
+          )
+        );
+        state.activationListStatus = profiles.map((p) =>
+          Object.fromEntries(
+            (p.assignments ?? []).map((_, listIdx) => [listIdx, new ActivationListStatus(listIdx)])
+          )
+        );
+        state.ledStatus = profiles.map((p) =>
+          Object.fromEntries((p.leds ?? []).map((x, i) => [i, new LedStatus(i, x)]))
+        );
+      });
+      get().saveConfig();
     },
     importLegacyConfig: async (files: File[], options?: LegacyImportOptions) => {
       if (!files.length) {
