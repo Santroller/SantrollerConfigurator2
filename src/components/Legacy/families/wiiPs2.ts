@@ -415,8 +415,8 @@ function ps2Slot(
   const key = [pins.mosi, pins.miso, pins.sck, pins.att, pins.ack].join(',');
   ctx.addDevice('psx', key, (dev) => {
     setSpi(dev.spi, pins.mosi, pins.miso, pins.sck);
-    dev.attPin = pins.att ?? -1;
-    dev.ackPin = pins.ack ?? -1;
+    dev.attPin = pins.att ?? 0;
+    dev.ackPin = pins.ack ?? 0;
   });
   state.devices.add(key);
   if (state.devices.size > 1) {
@@ -664,11 +664,11 @@ export function convertWiiPs2Settings(ctx: LegacyImportContext): proto.IProfileA
   }
   if (old.hasPs2Output) {
     ctx.addDevice('psxEmulation', 'main', (dev) => {
-      dev.dataPin = old.ps2OutputMiso ?? -1;
-      dev.commandPin = old.ps2OutputMosi ?? -1;
-      dev.attentionPin = old.ps2OutputAtt ?? -1;
-      dev.clockPin = old.ps2OutputSck ?? -1;
-      dev.acknowledgePin = old.ps2OutputAck ?? -1;
+      dev.dataPin = old.ps2OutputMiso ?? 0;
+      dev.commandPin = old.ps2OutputMosi ?? 0;
+      dev.attentionPin = old.ps2OutputAtt ?? 0;
+      dev.clockPin = old.ps2OutputSck ?? 0;
+      dev.acknowledgePin = old.ps2OutputAck ?? 0;
     });
     assignments.push({ ps2Emulation: {} });
   }

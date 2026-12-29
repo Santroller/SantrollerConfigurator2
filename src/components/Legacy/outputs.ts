@@ -1,5 +1,5 @@
 import { proto } from '@/components/SettingsContext/config';
-import { ConvertedInput, INT16_OFFSET, LegacyImportContext } from './context';
+import { ConvertedInput, INT16_OFFSET, LegacyImportContext, oldAxisRange } from './context';
 import { convertInput } from './inputs';
 import { legacy } from './legacy';
 
@@ -160,8 +160,7 @@ export function addAxisMapping(
   const mapping: proto.IMapping = { mapping: output, input: converted.input, ...converted.mapping };
   const offset = converted.isUint ? 0 : INT16_OFFSET;
   const scale = converted.scale ?? 1;
-  const oldMin = min ?? (converted.isUint ? 0 : -32767);
-  const oldMax = max ?? (converted.isUint ? 65535 : 32767);
+  const [oldMin, oldMax] = oldAxisRange(min, max, converted.isUint);
   const toNewInput = (v: number) => Math.round(v * scale) + offset;
   const toNew = (v: number) => (trigger ? Math.round(v) : Math.round(v) + INT16_OFFSET);
   if (converted.digitalToAnalog) {
@@ -689,8 +688,7 @@ const CORE_OUTPUTS: Partial<Record<LegacyOutputKind, OutputConverter>> = {
     if (!converted) {
       return;
     }
-    const min = o!.min ?? (converted.isUint ? 0 : -32767);
-    const max = o!.max ?? (converted.isUint ? 65535 : 32767);
+    const [min, max] = oldAxisRange(o!.min, o!.max, converted.isUint);
     const deadzone = o!.deadzone ?? 0;
     if (converted.digitalToAnalog) {
       // A digital input that set a pressure, use the digital input directly

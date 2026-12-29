@@ -31,7 +31,7 @@ function direct(ctx: LegacyImportContext, { serializedDirectInput: d }: legacy.I
   const pinMode = analog
     ? proto.PinMode.Floating
     : (PIN_MODES[d!.pinMode!] ?? proto.PinMode.PullUp);
-  const pin = d!.pin ?? -1;
+  const pin = d!.pin ?? 0;
   const input: proto.IInput = d!.peripheral
     ? { peripheral: { deviceid: peripheralDevice(ctx), pin, pinMode, analog } }
     : { gpio: { pin, pinMode, analog } };
@@ -173,11 +173,11 @@ function multiplexer(
     'multiplexer',
     [m!.pin, m!.pinS0, m!.pinS1, m!.pinS2, m!.pinS3].join(','),
     (dev) => {
-      dev.inputPin = m!.pin ?? -1;
-      dev.s0Pin = m!.pinS0 ?? -1;
-      dev.s1Pin = m!.pinS1 ?? -1;
-      dev.s2Pin = m!.pinS2 ?? -1;
-      dev.s3Pin = sixteen ? (m!.pinS3 ?? -1) : -1;
+      dev.inputPin = m!.pin ?? 0;
+      dev.s0Pin = m!.pinS0 ?? 0;
+      dev.s1Pin = m!.pinS1 ?? 0;
+      dev.s2Pin = m!.pinS2 ?? 0;
+      dev.s3Pin = sixteen ? (m!.pinS3 ?? 0) : -1;
       dev.sixteenChannel = sixteen;
       dev.slow = slow;
     }
@@ -191,8 +191,8 @@ function multiplexer(
 }
 
 function matrix(ctx: LegacyImportContext, { serializedMatrixInput: m }: legacy.ISerializedInput) {
-  const pin = m!.pin ?? -1;
-  const outPin = m!.outPin ?? -1;
+  const pin = m!.pin ?? 0;
+  const outPin = m!.outPin ?? 0;
   const deviceid = ctx.addDevice('matrix', 'main', (matrix) => {
     matrix.activeLow = true;
   });
@@ -248,7 +248,7 @@ function encoder(ctx: LegacyImportContext, { serializedEncoderInput: e }: legacy
     });
   }
   const deviceid = ctx.addDevice('encoder', `${e!.pin}`, (dev) => {
-    dev.dataPin = e!.pin ?? -1;
+    dev.dataPin = e!.pin ?? 0;
   });
   return {
     input: { encoder: { deviceid, type: proto.EncoderInputType.EncoderDelta } },

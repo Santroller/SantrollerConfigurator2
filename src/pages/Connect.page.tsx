@@ -31,7 +31,7 @@ import {
   RELEASES_URL,
 } from '@/components/DesktopDownload/DesktopDownloadButton';
 import { Layout } from '@/components/Layout/Layout';
-import { LEGACY_CONFIG_ACCEPT } from '@/components/Legacy/importLegacyConfig';
+import { LegacyImportButton } from '@/components/Legacy/LegacyImportButton';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
 import { MigratePrompt } from '@/components/Migrate/MigratePrompt';
 import { useMigrate } from '@/components/Migrate/migrateStore';
@@ -76,7 +76,6 @@ export function ConnectPage() {
   const bootloader = useConfigStore((state) => state.bootloader);
   const exportConfig = useConfigStore((state) => state.exportConfig);
   const loadConfig = useConfigStore((state) => state.loadConfig);
-  const importLegacy = useConfigStore((state) => state.importLegacyConfig);
   const legacyImportWarnings = useConfigStore((state) => state.legacyImportWarnings);
   const clearLegacyImportWarnings = useConfigStore((state) => state.clearLegacyImportWarnings);
   const firmwareUpdate = useConfigStore((state) => state.firmwareUpdate);
@@ -416,18 +415,7 @@ export function ConnectPage() {
               )}
             </FileButton>
             <Space h="md" />
-            <FileButton
-              disabled={updating || cantReplace}
-              onChange={importLegacy}
-              accept={LEGACY_CONFIG_ACCEPT}
-              multiple
-            >
-              {(props) => (
-                <Button disabled={updating || cantReplace} {...props}>
-                  {t('connect.importLegacy')}
-                </Button>
-              )}
-            </FileButton>
+            <LegacyImportButton disabled={updating || cantReplace} />
             <Space h="md" />
             <Button disabled={updating || cantReplace} color="red" onClick={openResetModal}>
               {t('connect.factoryReset.button')}

@@ -1,5 +1,6 @@
 import i18next from 'i18next';
 import { create } from 'zustand';
+import { needsUsbHostChoice } from '@/components/Legacy/importLegacyConfig';
 import { BluetoothConfigDevice } from '@/components/SettingsContext/BluetoothConfigDevice';
 import { proto } from '@/components/SettingsContext/config.js';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
@@ -53,6 +54,13 @@ export interface MigrateSource {
   // The config on the controller itself, rather than a preset saved in Santroller 1
   fromDevice: boolean;
   selected: boolean;
+  // Bringing it over needs to know what its USB host is for
+  asksUsbHost: boolean;
+}
+
+// Whether what's picked to bring over needs to know what the USB host is for
+export function asksUsbHost(sources: MigrateSource[]) {
+  return sources.some((source) => source.selected && source.asksUsbHost);
 }
 
 // The config read off the controller, kept until it's safely on the new firmware
@@ -74,6 +82,8 @@ export type MigrateFlow =
       // Why the controller's own config couldn't be read
       deviceError?: string;
       presetsError?: string;
+      // Whether to bring over USB host inputs, once that's been answered (see asksUsbHost)
+      usbHostInputs?: boolean;
     }
   | { step: 'bootloader' }
   // The website needs to be allowed to use the Pico now that it's in its bootloader
@@ -124,6 +134,7 @@ interface MigrateState {
   chooseSantroller1: (device: Santroller1Device) => Promise<void>;
   addPresetsFile: (file: File | null) => Promise<void>;
   toggleSource: (index: number) => void;
+  setUsbHostInputs: (usbHostInputs: boolean) => void;
   installSantroller1: (onDone: () => void) => Promise<void>;
   installBootsel: (chip: Chip, onDone: () => void) => Promise<void>;
   // Whether the connected controller can be reflashed from here (see canReflash)
@@ -359,11 +370,13 @@ export const useMigrate = create<MigrateState>((set, get) => {
       let deviceError: string | undefined;
       let presetsError: string | undefined;
       try {
+        const data = await backend().readSantroller1Config(device.serial);
         sources.push({
           name: i18next.t('migrate.deviceConfigName'),
-          data: await backend().readSantroller1Config(device.serial),
+          data,
           fromDevice: true,
           selected: true,
+          asksUsbHost: needsUsbHostChoice(data),
         });
       } catch (e) {
         deviceError = String(e);
@@ -371,7 +384,12 @@ export const useMigrate = create<MigrateState>((set, get) => {
       try {
         const file = await backend().readSavedPresets();
         for (const preset of file ? parseSavedPresets(file) : []) {
-          sources.push({ ...preset, fromDevice: false, selected: false });
+          sources.push({
+            ...preset,
+            fromDevice: false,
+            selected: false,
+            asksUsbHost: needsUsbHostChoice(preset.data),
+          });
         }
       } catch (e) {
         presetsError = String(e);
@@ -398,7 +416,12 @@ export const useMigrate = create<MigrateState>((set, get) => {
           sources: [
             // Picking the file again replaces what it added
             ...current.sources.filter((source) => source.fromDevice),
-            ...presets.map((preset) => ({ ...preset, fromDevice: false, selected: true })),
+            ...presets.map((preset) => ({
+              ...preset,
+              fromDevice: false,
+              selected: true,
+              asksUsbHost: needsUsbHostChoice(preset.data),
+            })),
           ],
         });
       } catch (e) {
@@ -417,14 +440,24 @@ export const useMigrate = create<MigrateState>((set, get) => {
         ),
       });
     },
+    setUsbHostInputs: (usbHostInputs) => {
+      const flow = get().flow;
+      if (flow.step === 'choose') {
+        setFlow({ ...flow, usbHostInputs });
+      }
+    },
     installSantroller1: async (onDone) => {
       const flow = get().flow;
       const chip = flow.step === 'choose' ? chipForBoard(flow.device.board) : undefined;
       if (flow.step !== 'choose' || !chip) {
         return;
       }
-      const { device } = flow;
+      const { device, usbHostInputs } = flow;
       const selected = flow.sources.filter((source) => source.selected);
+      const ask = asksUsbHost(flow.sources);
+      if (ask && usbHostInputs === undefined) {
+        return;
+      }
       const run = ++runId;
       set({ backup: undefined, updateChip: null });
       try {
@@ -466,17 +499,14 @@ export const useMigrate = create<MigrateState>((set, get) => {
             return;
           }
           setFlow({ step: 'importing' });
-          await useConfigStore
-            .getState()
-            .importLegacyConfig(
-              selected.map(
-                (source) =>
-                  new File(
-                    [source.data as BlobPart],
-                    santroller1FileName(source.name, device.board)
-                  )
-              )
-            );
+          await useConfigStore.getState().importLegacyConfig(
+            selected.map(
+              (source) =>
+                new File([source.data as BlobPart], santroller1FileName(source.name, device.board))
+            ),
+            // An answer given before unpicking what it was for doesn't apply to the rest
+            ask ? { usbHostInputs } : undefined
+          );
           // Applying it reloads the controller, so let it come back before the guide carries on. Over
           // WebUSB it only comes back once it's picked again, so that waits on the user instead
           const reloaded = await waitFor(

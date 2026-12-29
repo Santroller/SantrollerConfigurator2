@@ -348,7 +348,7 @@ export function hostOutput(
 function usbHostDevice(ctx: LegacyImportContext) {
   return ctx.addDevice('usbHost', 'main', (dev) => {
     // The old firmware put D- on the pin after D+
-    dev.firstPin = ctx.old.usbHostDp ?? -1;
+    dev.firstPin = ctx.old.usbHostDp ?? 0;
     dev.dmFirst = false;
     // The Adafruit Feather USB host board's 5V enable pin, which the new firmware drives itself
     dev.enable5v = !!ctx.old.adafruitHost;
@@ -391,6 +391,14 @@ function hostInput(
   h: legacy.ISerializedUsbHostInput | legacy.ISerializedBluetoothInput,
   bluetooth: boolean
 ): ConvertedInput | undefined {
+  if (!bluetooth) {
+    ctx.readsUsbHost = true;
+    if (!ctx.importUsbHostInputs) {
+      // Authenticating still needs the host itself
+      usbHostDevice(ctx);
+      return undefined;
+    }
+  }
   const type = h.type ?? UT.UsbHostInputType_X;
   if (
     type === UT.UsbHostInputType_KeyboardInput ||

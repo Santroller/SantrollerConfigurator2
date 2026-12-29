@@ -44,10 +44,24 @@ export function enabledChildren(combined: {
   return outputs.filter((_, i) => i >= mask.length * 8 || (mask[i >> 3] >> (i & 7)) & 1);
 }
 
+// The range an axis was calibrated to. Like any other field, an end at 0 is missing, but with both of them
+// missing there's no range to use, so it's the full one.
+export function oldAxisRange(
+  min: number | null | undefined,
+  max: number | null | undefined,
+  isUint: boolean
+): [number, number] {
+  if (!min && !max) {
+    return isUint ? [0, 65535] : [-32767, 32767];
+  }
+  return [min ?? 0, max ?? 0];
+}
+
 export function busBlock(groups: Record<number, string>, pin: number | null | undefined) {
   return pin != null && pin >= 0 ? parseInt(groups[pin] ?? '0', 10) || 0 : 0;
 }
 
+// Santroller 1 left out fields that were 0, so a missing pin is GP0. Pins that weren't set are -1.
 // These set the pins on a bus created by the device registry, keeping its default clock
 export function setI2c(
   bus: proto.II2CDevice | null | undefined,
@@ -57,8 +71,8 @@ export function setI2c(
   if (!bus) {
     return;
   }
-  bus.sda = sda ?? -1;
-  bus.scl = scl ?? -1;
+  bus.sda = sda ?? 0;
+  bus.scl = scl ?? 0;
   bus.block = busBlock(I2CGroups, bus.sda);
 }
 
@@ -71,9 +85,9 @@ export function setSpi(
   if (!bus) {
     return;
   }
-  bus.mosi = mosi ?? -1;
-  bus.miso = miso ?? -1;
-  bus.sck = sck ?? -1;
+  bus.mosi = mosi ?? 0;
+  bus.miso = miso ?? 0;
+  bus.sck = sck ?? 0;
   bus.block = busBlock(SPIGroups, bus.sck >= 0 ? bus.sck : bus.mosi);
 }
 
@@ -85,8 +99,8 @@ export function setUart(
   if (!bus) {
     return;
   }
-  bus.tx = tx ?? -1;
-  bus.rx = rx ?? -1;
+  bus.tx = tx ?? 0;
+  bus.rx = rx ?? 0;
   bus.block = busBlock(UARTGroups, bus.tx >= 0 ? bus.tx : bus.rx);
 }
 
@@ -121,6 +135,8 @@ export class LegacyImportContext {
     proto.IProfileAssignmentInfo,
     { deviceKind: string; slotId: number }
   >();
+  // Set once a binding that reads a controller on the USB host is converted, even if it's left out
+  readsUsbHost = false;
   private readonly deviceKeys = new Map<string, number>();
   private readonly slotKeys = new Map<string, number>();
   private readonly slotCounts = new Map<string, number>();
@@ -128,7 +144,9 @@ export class LegacyImportContext {
 
   constructor(
     readonly old: legacy.SerializedConfiguration,
-    readonly subType: proto.SubType
+    readonly subType: proto.SubType,
+    // Off when the USB host is only there for a controller that authenticates with the console
+    readonly importUsbHostInputs = true
   ) {}
 
   // Adds a warning (a translation key and its params) unless the same one was already added

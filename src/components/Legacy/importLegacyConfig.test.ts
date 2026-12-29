@@ -3,7 +3,7 @@ import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 import { proto } from '@/components/SettingsContext/config';
 import { CODE_TO_HID } from '@/devices/keyboard';
-import { importLegacyConfig, importLegacyConfigs } from './importLegacyConfig';
+import { importLegacyConfig, importLegacyConfigs, needsUsbHostChoice } from './importLegacyConfig';
 import { legacy } from './legacy';
 
 const fixture = (name: string) => readFileSync(join(__dirname, '__fixtures__', name));
@@ -428,5 +428,150 @@ describe('importLegacyConfigs', () => {
         { data: new Uint8Array([0xff, 0xff, 0xff]), name: 'broken' },
       ])
     ).toThrow(/^broken: /);
+  });
+});
+
+describe('USB host choice', () => {
+  const DT = legacy.DeviceControllerType;
+  const LIB = legacy.InstrumentButtonType;
+  const pin = (n: number): legacy.ISerializedInput => ({
+    serializedDirectInput: { pin: n, pinMode: legacy.DevicePinMode.DevicePinMode_PullUp },
+  });
+  const usbGreen: legacy.ISerializedInput = {
+    serializedUsbHostInput: { type: legacy.UsbHostInputType.UsbHostInputType_Green },
+  };
+  const button = (
+    type: legacy.InstrumentButtonType,
+    input: legacy.ISerializedInput
+  ): legacy.ISerializedOutput => ({ serializedGuitarButton: { type, input } });
+  const usbHost: legacy.ISerializedOutput = {
+    serializedCombinedUsbHostOutput: {
+      outputs: [button(LIB.InstrumentButtonType_Green, usbGreen)],
+    },
+  };
+  const encode = (bindings: legacy.ISerializedOutput[]) =>
+    legacy.SerializedConfiguration.encode(
+      legacy.SerializedConfiguration.create({
+        deviceType: DT.DeviceControllerType_GuitarHeroGuitar,
+        usbHostDp: 16,
+        ps4Instruments: true,
+        bindings,
+      })
+    ).finish();
+  const local = button(LIB.InstrumentButtonType_Green, pin(14));
+
+  it('only asks when the config is a controller with and without the USB host', () => {
+    expect(needsUsbHostChoice(encode([local, usbHost]))).toBe(true);
+    expect(needsUsbHostChoice(encode([local]))).toBe(false);
+    // an adapter, which is only played with what's plugged in
+    expect(needsUsbHostChoice(encode([usbHost]))).toBe(false);
+    const tilt: legacy.ISerializedOutput = {
+      serializedGuitarAxis: { type: legacy.GuitarAxisType.GuitarAxisType_Tilt, input: pin(9) },
+    };
+    expect(needsUsbHostChoice(encode([tilt, usbHost]))).toBe(false);
+    // buttons whose pins were never set
+    const unset = button(LIB.InstrumentButtonType_Red, pin(-1));
+    const halfSet = button(LIB.InstrumentButtonType_Blue, {
+      serializedMacroInput: { child1: pin(1), child2: pin(-1) },
+    });
+    expect(needsUsbHostChoice(encode([unset, halfSet, usbHost]))).toBe(false);
+    expect(needsUsbHostChoice(encode([unset, local, usbHost]))).toBe(true);
+    expect(needsUsbHostChoice(new Uint8Array([0xff, 0xff]))).toBe(false);
+  });
+
+  it('keeps the USB host and console auth when leaving out its inputs', () => {
+    const data = encode([local, usbHost]);
+    const [all, auth] = [true, false].map((usbHostInputs) =>
+      importLegacyConfigs([{ data, name: 'guitar' }], { usbHostInputs })
+    );
+    expect(all.config.profiles[0].mappings).toHaveLength(2);
+    expect(all.config.profiles[0].assignments).toHaveLength(2);
+
+    const [profile] = auth.config.profiles;
+    expect(auth.config.devices.map((d) => d.usbHost?.firstPin)).toEqual([16]);
+    expect(profile.mappings.map((m) => m.input?.gpio?.pin)).toEqual([14]);
+    expect(profile.assignments).toHaveLength(1);
+    expect(profile.assignments[0].assignments).toHaveLength(1);
+    expect(profile.assignments[0].assignments[0].consoleType?.ps4OrPs5Mode).toBe(true);
+    expect(auth.warnings).toEqual([]);
+    // importing without an answer (eg the seller import) brings everything over
+    expect(importLegacyConfigs([{ data, name: 'guitar' }]).config).toEqual(all.config);
+  });
+
+  it('keeps the inputs of an adapter imported alongside a config that asks', () => {
+    const { config } = importLegacyConfigs(
+      [
+        { data: encode([local, usbHost]), name: 'guitar' },
+        { data: encode([usbHost]), name: 'adapter' },
+      ],
+      { usbHostInputs: false }
+    );
+    const [guitar, adapter] = config.profiles;
+    expect(guitar.mappings.some((m) => m.input?.usbButton)).toBe(false);
+    expect(adapter.mappings).toHaveLength(1);
+    expect(adapter.mappings[0].input?.usbButton).toBeTruthy();
+  });
+});
+
+// Santroller 1 left out fields that were 0, and wrote -1 for pins that weren't set
+describe('fields left out for being 0', () => {
+  const load = (config: legacy.ISerializedConfiguration) =>
+    importLegacyConfig(
+      legacy.SerializedConfiguration.encode(legacy.SerializedConfiguration.create(config)).finish()
+    ).config;
+  const back = (input: legacy.ISerializedInput): legacy.ISerializedOutput => ({
+    serializedControllerButton: { type: legacy.StandardButtonType.StandardButtonType_Back, input },
+  });
+
+  it('reads a missing pin as GP0', () => {
+    const { profiles } = load({
+      bindings: [
+        back({ serializedDirectInput: {} }),
+        back({
+          serializedMacroInput: {
+            child1: { serializedDirectInput: { pin: 1 } },
+            child2: { serializedDirectInput: {} },
+          },
+        }),
+        back({ serializedDirectInput: { pin: -1 } }),
+      ],
+    });
+    const [button, shortcut, unset] = profiles[0].mappings;
+    expect(button.input?.gpio?.pin).toBe(0);
+    expect(shortcut.input?.shortcut?.inputs?.map((i) => i.gpio?.pin)).toEqual([1, 0]);
+    expect(unset.input?.gpio?.pin).toBe(-1);
+  });
+
+  it('reads missing device pins as GP0', () => {
+    const { devices } = load({
+      ledType: legacy.LedType.LedType_Ws2812Grb,
+      ledCount: 1,
+      hasMax1704X: true,
+      max1704XScl: 1,
+      bindings: [],
+    });
+    expect(devices.find((d) => d.ws2812)?.ws2812?.pin).toBe(0);
+    expect(devices.find((d) => d.max1704x)?.max1704x?.i2c).toMatchObject({ sda: 0, scl: 1 });
+  });
+
+  it('keeps an axis that ends at 0 inverted', () => {
+    const whammy = (range: { min?: number; max?: number }): legacy.ISerializedOutput => ({
+      serializedGuitarAxis: {
+        type: legacy.GuitarAxisType.GuitarAxisType_Whammy,
+        input: {
+          serializedDirectInput: { pin: 28, pinMode: legacy.DevicePinMode.DevicePinMode_Analog },
+        },
+        ...range,
+      },
+    });
+    const { profiles } = load({
+      deviceType: legacy.DeviceControllerType.DeviceControllerType_GuitarHeroGuitar,
+      bindings: [whammy({ min: 60000 }), whammy({ max: 60000 }), whammy({})],
+    });
+    expect(profiles[0].mappings.map((m) => [m.min, m.max])).toEqual([
+      [60000, 0],
+      [0, 60000],
+      [0, 65535],
+    ]);
   });
 });

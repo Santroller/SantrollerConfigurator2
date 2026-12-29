@@ -39,7 +39,6 @@ import {
   Center,
   Checkbox,
   Divider,
-  FileButton,
   Group,
   Image,
   List,
@@ -55,7 +54,7 @@ import {
   Title,
 } from '@mantine/core';
 import { getProfileSlotLabel, getRuleSummaryParts } from '@/components/Inputs/inputRegistry';
-import { LEGACY_CONFIG_ACCEPT } from '@/components/Legacy/importLegacyConfig';
+import { LegacyImportButton } from '@/components/Legacy/LegacyImportButton';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
 import { MigrateChooser } from '@/components/Migrate/MigratePrompt';
 import { proto } from '@/components/SettingsContext/config';
@@ -1075,7 +1074,6 @@ function ProfileList() {
 export function SetupImportStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const updating = useConfigStore((state) => state.updating);
-  const importLegacyConfig = useConfigStore((state) => state.importLegacyConfig);
   const warnings = useConfigStore((state) => state.legacyImportWarnings);
   const flashedHere = useSetupPath((state) => state.flashedHere);
 
@@ -1089,13 +1087,7 @@ export function SetupImportStep(props: GuideStepProps) {
       <StepSections keys={['santroller1Import']} />
       <StepActions>
         <Group>
-          <FileButton onChange={importLegacyConfig} accept={LEGACY_CONFIG_ACCEPT} multiple>
-            {(buttonProps) => (
-              <Button {...buttonProps} disabled={updating} leftSection={<IconUpload size={16} />}>
-                {t('connect.importLegacy')}
-              </Button>
-            )}
-          </FileButton>
+          <LegacyImportButton disabled={updating} leftSection={<IconUpload size={16} />} />
         </Group>
       </StepActions>
       <Alert variant="light" color="orange" icon={<IconAlertTriangle size={18} />}>

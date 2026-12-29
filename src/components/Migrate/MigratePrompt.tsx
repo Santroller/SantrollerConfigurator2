@@ -25,9 +25,10 @@ import {
   Text,
 } from '@mantine/core';
 import { desktopOs } from '@/components/DesktopDownload/DesktopDownloadButton';
+import { UsbHostChoice } from '@/components/Legacy/UsbHostChoice';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { isAndroid, WebUsbConfigDevice } from '@/components/SettingsContext/WebUsbConfigDevice';
-import { MigrateBackup, useMigrate } from './migrateStore';
+import { asksUsbHost, MigrateBackup, useMigrate } from './migrateStore';
 import {
   Chip,
   chipForBoard,
@@ -296,6 +297,7 @@ function MigrateModal() {
   const backup = useMigrate((state) => state.backup);
   const updateChip = useMigrate((state) => state.updateChip);
   const toggleSource = useMigrate((state) => state.toggleSource);
+  const setUsbHostInputs = useMigrate((state) => state.setUsbHostInputs);
   const addPresetsFile = useMigrate((state) => state.addPresetsFile);
   const request = useMigrate((state) => state.request);
   const installSantroller1 = useMigrate((state) => state.installSantroller1);
@@ -376,6 +378,9 @@ function MigrateModal() {
               </Code>
             </Alert>
           )}
+          {asksUsbHost(flow.sources) && (
+            <UsbHostChoice value={flow.usbHostInputs} onChange={setUsbHostInputs} />
+          )}
           <Alert variant="light" color="orange" icon={<IconAlertTriangle />}>
             <Text size="sm">{t('migrate.choose.warning')}</Text>
           </Alert>
@@ -383,7 +388,10 @@ function MigrateModal() {
             <Button variant="default" onClick={cancel}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={() => void installSantroller1(() => navigate(SETUP_URL))}>
+            <Button
+              disabled={asksUsbHost(flow.sources) && flow.usbHostInputs === undefined}
+              onClick={() => void installSantroller1(() => navigate(SETUP_URL))}
+            >
               {t('migrate.choose.install')}
             </Button>
           </Group>

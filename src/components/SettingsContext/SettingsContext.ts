@@ -51,7 +51,7 @@ import {
   labelInProfile,
 } from '@/components/Labels/labelRegistry';
 import { BuilderDeviceConfig, BuilderToolConfig } from '@/components/Legacy/builderConfig';
-import { importLegacyConfigs } from '@/components/Legacy/importLegacyConfig';
+import { importLegacyConfigs, LegacyImportOptions } from '@/components/Legacy/importLegacyConfig';
 import { legacyErrorReason, legacyWarning, LegacyWarning } from '@/components/Legacy/warnings';
 import { applyPinPairEvent, PinPairs } from '@/components/PinScanner/pinPairs';
 import { CRC32 } from '@/CRC32.js';
@@ -951,7 +951,7 @@ export interface Actions {
   exportUnreadableConfig: () => void;
   loadConfig: (file: File | null) => void;
   // Each file becomes a profile of its own
-  importLegacyConfig: (files: File[]) => void;
+  importLegacyConfig: (files: File[], options?: LegacyImportOptions) => Promise<void>;
   // Imports a single device config and its branding from Santroller 1 Builder's config.bin
   importLegacySellerConfig: (tool: BuilderToolConfig, device: BuilderDeviceConfig) => Promise<void>;
   // Swaps in a whole new config, sent live but not saved to flash until committed
@@ -2961,7 +2961,7 @@ const configStore = create<ConfigState & Actions>()(
         console.log(e);
       }
     },
-    importLegacyConfig: async (files: File[]) => {
+    importLegacyConfig: async (files: File[], options?: LegacyImportOptions) => {
       if (!files.length) {
         return;
       }
@@ -2974,7 +2974,8 @@ const configStore = create<ConfigState & Actions>()(
               data: new Uint8Array(await file.arrayBuffer()),
               name: name(file),
             }))
-          )
+          ),
+          options
         );
       } catch (e) {
         console.log(e);

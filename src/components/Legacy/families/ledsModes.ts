@@ -5,6 +5,7 @@ import {
   enabledChildren,
   INT16_OFFSET,
   LegacyImportContext,
+  oldAxisRange,
   setI2c,
   setSpi,
 } from '../context';
@@ -85,7 +86,7 @@ function ledHardware(ctx: LegacyImportContext): LedHardware | undefined {
   }
   if (isWs2812(type)) {
     const deviceid = ctx.addDevice('ws2812', 'main', (dev) => {
-      dev.pin = old.ledMosi ?? -1;
+      dev.pin = old.ledMosi ?? 0;
       dev.type = (type - LT.LedType_Ws2812Rgb + proto.WS2812Type.Ws2812Rgb) as proto.WS2812Type;
       dev.count = count;
     });
@@ -95,8 +96,8 @@ function ledHardware(ctx: LegacyImportContext): LedHardware | undefined {
   if (type === LT.LedType_Stp16Cpc26) {
     const deviceid = ctx.addDevice('stp16cpc', 'main', (dev) => {
       setSpi(dev.spi, old.ledMosi, -1, old.ledSck);
-      dev.oe = old.stp16Oe ?? -1;
-      dev.le = old.stp16Le ?? -1;
+      dev.oe = old.stp16Oe ?? 0;
+      dev.le = old.stp16Le ?? 0;
       dev.count = count;
     });
     return { deviceid, kind: 'stp16', count, onW: 255, offW: 255 };
@@ -246,8 +247,7 @@ function inputRange(
   }
   const offset = converted.isUint ? 0 : INT16_OFFSET;
   const clamp = (v: number) => Math.max(0, Math.min(65535, v + offset));
-  const min = clamp(fields.min ?? (converted.isUint ? 0 : -32767));
-  const max = clamp(fields.max ?? (converted.isUint ? 65535 : 32767));
+  const [min, max] = oldAxisRange(fields.min, fields.max, converted.isUint).map(clamp);
   return min === max ? [0, 65535] : [min, max];
 }
 
@@ -322,7 +322,7 @@ function convertBindingLeds(
   for (const pin of mpr121Pins(ctx, fields.ledIndexMpr121)) {
     ctx.leds.push({ device: { mpr121: { deviceId: mpr121Device(ctx), pin } }, mapping });
   }
-  const pin = fields.outputPin ?? -1;
+  const pin = fields.outputPin ?? 0;
   if (fields.outputEnabled && !fields.outputPeripheral && pin >= 0) {
     // Axes drove their output pin with PWM
     const analog = converted.analog && AXIS_KINDS.has(kind);
@@ -509,7 +509,7 @@ function convertCommandLed(
   for (const pin of mpr121Pins(ctx, led.ledIndexMpr121)) {
     leds.push({ device: { mpr121: { deviceId: mpr121Device(ctx), pin } }, mapping });
   }
-  const pin = led.pin ?? -1;
+  const pin = led.pin ?? 0;
   if (led.outputEnabled && pin >= 0) {
     if (led.peripheral) {
       ctx.warn('legacyImport.peripheralOutputsSkipped');

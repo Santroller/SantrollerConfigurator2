@@ -28,6 +28,13 @@ export interface LegacyImportResult {
   warnings: LegacyWarning[];
 }
 
+export interface LegacyImportOptions {
+  // Whether to import the bindings that read a controller on the USB host. Santroller 1 used the same
+  // setup for playing with a controller and for authenticating with one, so only the user knows
+  // whether they're wanted (see needsUsbHostChoice). Defaults to true.
+  usbHostInputs?: boolean;
+}
+
 function emulatedSubType(
   old: legacy.SerializedConfiguration,
   warn: (key: string) => void
@@ -175,12 +182,50 @@ function festivalProfileName(name: string) {
   return `${base.trimEnd()}${suffix}`;
 }
 
+// Whether an input can do anything: not a fixed value, or a pin that was never set. A shortcut needs all
+// of its inputs.
+function isSetUp(input: proto.IInput | null | undefined): boolean {
+  if (!input || input.fixed) {
+    return false;
+  }
+  if (input.shortcut) {
+    return (input.shortcut.inputs ?? []).every(isSetUp);
+  }
+  const pin = input.gpio ?? input.peripheral;
+  return !pin || (pin.pin ?? -1) >= 0;
+}
+
+// Whether to ask what the USB host is for before importing a config: it has bindings that read the
+// USB host, and is still a controller without them. When it isn't, they're what it's played with.
+export function needsUsbHostChoice(data: Uint8Array): boolean {
+  let ctx: LegacyImportContext;
+  try {
+    const old = legacy.SerializedConfiguration.decode(data);
+    ctx = new LegacyImportContext(
+      old,
+      emulatedSubType(old, () => {}),
+      false
+    );
+    for (const binding of old.bindings) {
+      convertOutput(ctx, binding);
+    }
+  } catch {
+    // Importing it will say what's wrong
+    return false;
+  }
+  return ctx.readsUsbHost && ctx.mappings.some((m) => isSetUp(m.input) && !isTilt(m));
+}
+
 // Converts a Santroller 1 .picoconfig file into a new config
-export function importLegacyConfig(data: Uint8Array, name = 'Imported'): LegacyImportResult {
+export function importLegacyConfig(
+  data: Uint8Array,
+  name = 'Imported',
+  options: LegacyImportOptions = {}
+): LegacyImportResult {
   const old = legacy.SerializedConfiguration.decode(data);
   const warnings: string[] = [];
   const subType = emulatedSubType(old, (key) => warnings.push(key));
-  const ctx = new LegacyImportContext(old, subType);
+  const ctx = new LegacyImportContext(old, subType, options.usbHostInputs);
   warnings.forEach((key) => ctx.warn(key));
 
   for (const binding of old.bindings) {
@@ -369,7 +414,8 @@ export const LEGACY_CONFIG_ACCEPT = '.picoconfig,.picowconfig,.pico2config,.pico
 // Converts several Santroller 1 .picoconfig files into one config, with a profile for each. A
 // device that more than one of them set up the same way is shared, the rest are given new ids.
 export function importLegacyConfigs(
-  files: { data: Uint8Array; name: string }[]
+  files: { data: Uint8Array; name: string }[],
+  options: LegacyImportOptions = {}
 ): LegacyImportResult {
   const devices: proto.IDevice[] = [];
   const deviceKeys = new Map<string, number>();
@@ -380,7 +426,9 @@ export function importLegacyConfigs(
   for (const file of files) {
     let result: LegacyImportResult;
     try {
-      result = importLegacyConfig(file.data, file.name);
+      // The answer only goes for the configs that ask, the rest would have nothing left to play with
+      const usbHostInputs = options.usbHostInputs !== false || !needsUsbHostChoice(file.data);
+      result = importLegacyConfig(file.data, file.name, { usbHostInputs });
     } catch (e) {
       if (files.length === 1) {
         throw e;

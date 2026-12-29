@@ -7882,6 +7882,15 @@
     }
   },
   "legacyImport": {
+    "usbHost": {
+      "question": "What do you plug into this controller's USB host port?",
+      "why": "Santroller 1 used the same setup for both, so the config doesn't say.",
+      "auth": "Only something to authenticate with a console",
+      "authDesc": "A controller or adapter that's just there so the console accepts this one. Its buttons won't be imported.",
+      "play": "A controller I play with",
+      "playDesc": "Its buttons are imported too, alongside this controller's own. It can still authenticate.",
+      "import": "Import"
+    },
     "peripheralFirmware": "Inputs on the secondary Pico were imported, but it needs to be flashed with the new peripheral firmware.",
     "macroAnalog": "A macro (two inputs at once) used an analog input, which the new shortcut input only reads digitally.",
     "peripheralMoved": "{{device}} on the secondary Pico was imported onto the main Pico, so check its pins.",

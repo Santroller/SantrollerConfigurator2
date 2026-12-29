@@ -275,6 +275,8 @@ function tapInputs(
     serializedCloneNeckInputCombined: cloneCombined,
     serializedMpr121SliderInput: mpr121,
     serializedDigitalToAnalog: digital,
+    serializedUsbHostInput: usb,
+    serializedBluetoothInput: bluetooth,
   } = input;
   if (gh5 && tap(gh5.type)) {
     return TAPS.map((i) => ({ serializedGh5NeckInput: { ...gh5, type: tapType(i) } }));
@@ -291,6 +293,15 @@ function tapInputs(
     return TAPS.map((i) => ({
       serializedCloneNeckInputCombined: { ...cloneCombined, type: tapType(i) },
     }));
+  }
+  // The firmware splits the slider of a guitar on the USB host or Bluetooth into its tap frets, which
+  // the old solo fret inputs are read from
+  const soloType = (i: number) => legacy.UsbHostInputType.UsbHostInputType_SoloGreen + i;
+  if (usb?.type === legacy.UsbHostInputType.UsbHostInputType_Slider) {
+    return TAPS.map((i) => ({ serializedUsbHostInput: { ...usb, type: soloType(i) } }));
+  }
+  if (bluetooth?.type === legacy.UsbHostInputType.UsbHostInputType_Slider) {
+    return TAPS.map((i) => ({ serializedBluetoothInput: { ...bluetooth, type: soloType(i) } }));
   }
   if (mpr121) {
     const pins = [
@@ -472,7 +483,7 @@ export function legacyDrumMidiSlots(ctx: LegacyImportContext): number[] {
   if (old.hasWtDrumInput) {
     ctx.addDevice('worldTourDrum', 'main', (dev) => {
       setSpi(dev.spi, old.wtDrumMosi, old.wtDrumMiso, old.wtDrumSck);
-      dev.csPin = old.wtDrumCs ?? -1;
+      dev.csPin = old.wtDrumCs ?? 0;
     });
     slots.push(ctx.addSlot('midi', 'worldTourDrum', { midiChannel: 10 }));
   }
@@ -489,7 +500,7 @@ export function convertInstrumentPeripheralSettings(ctx: LegacyImportContext) {
   ) {
     const deviceid = ctx.addDevice('protarNeck', 'main', (dev) => {
       setSpi(dev.spi, old.mustangNeckMosi, old.mustangNeckMiso, old.mustangNeckSck);
-      dev.attPin = old.mustangNeckCs ?? -1;
+      dev.attPin = old.mustangNeckCs ?? 0;
     });
     ctx.mappings.push(...getProtarNeckDefaults(ctx.subType, deviceid));
   }

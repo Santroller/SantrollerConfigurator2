@@ -309,6 +309,34 @@ describe('Bluetooth', () => {
   });
 });
 
+describe('tap bar', () => {
+  const slider = (input: legacy.ISerializedInput) =>
+    load({
+      deviceType: DT.DeviceControllerType_GuitarHeroGuitar,
+      bindings: [guitarAxis(legacy.GuitarAxisType.GuitarAxisType_Slider, input, { max: 65535 })],
+    });
+  const GH = proto.GuitarHeroGuitarButtonType;
+  const taps = [
+    GH.GuitarHeroGuitar_TapGreen,
+    GH.GuitarHeroGuitar_TapRed,
+    GH.GuitarHeroGuitar_TapYellow,
+    GH.GuitarHeroGuitar_TapBlue,
+    GH.GuitarHeroGuitar_TapOrange,
+  ];
+
+  it.each([
+    ['usbButton', usb(UT.UsbHostInputType_Slider)],
+    ['btButton', bt(UT.UsbHostInputType_Slider)],
+  ] as const)('reads the tap frets of a guitar through %s', (kind, input) => {
+    const { config, warnings } = slider(input);
+    const [profile] = config.profiles;
+    expect(profile.mappings.map((m) => m.mapping?.ghButton)).toEqual(taps);
+    expect(profile.mappings.map((m) => m.input?.[kind]?.button?.ghButton)).toEqual(taps);
+    expect(profile.opts.supportsSlider).toBe(true);
+    expect(warnings.map((w) => w.key)).not.toContain('legacyImport.tapBarSkipped');
+  });
+});
+
 describe('keyboard outputs', () => {
   it('converts Avalonia keys to HID usages', () => {
     expect(keyboardOutput(44)).toEqual({ keycode: 0x04 }); // A
