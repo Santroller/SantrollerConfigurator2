@@ -94,6 +94,7 @@ import {
   getAssignmentHostType,
   getDefaultMappings,
   getOutputSubType,
+  isToyPortal,
   USB_HOST_INPUT_SUBTYPES,
   USB_HOST_SUBTYPES,
 } from '@/components/Defaults/defaultMappings';
@@ -2002,6 +2003,8 @@ const RPCS3_PASSTHROUGH_SUBTYPES: proto.SubType[] = [
   proto.SubType.ProGuitarMustang,
   proto.SubType.ProGuitarSquier,
   proto.SubType.Skylanders,
+  proto.SubType.DisneyInfinity,
+  proto.SubType.LegoDimensions,
   proto.SubType.DrawingTablet,
   proto.SubType.DrawsomeTablet,
 ];
@@ -11239,7 +11242,7 @@ function BlankProfileWizard({
             // A microphone plays what a USB microphone on the host port picks up, and a portal passes
             // on the one plugged in there, so the profile follows one being plugged in
             if (
-              (val === proto.SubType.Microphone || val === proto.SubType.Skylanders) &&
+              (val === proto.SubType.Microphone || isToyPortal(val)) &&
               !hostAssignments.some((a) => a.usbType === val)
             ) {
               const hosts = [{ usbType: val }];

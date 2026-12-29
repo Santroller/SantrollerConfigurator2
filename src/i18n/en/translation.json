@@ -5455,7 +5455,7 @@
           "consoleNameWii": "Wii Remote",
           "consoleNamePs2": "PS2",
           "classicController": "Classic Controller",
-          "wiiTypesHint": "Guitar Hero guitars, Guitar Hero drums, DJ Hero turntables and Taiko drums are sent as those extensions. Every other profile type is sent as a Classic Controller.",
+          "wiiTypesHint": "Guitar Hero guitars, Guitar Hero drums, DJ Hero turntables, Taiko drums and drawing tablets are sent as those extensions. Every other profile type is sent as a Classic Controller.",
           "ps2TypesHint": "PS2 output supports Gamepad, Guitar Hero guitar, Taiko, pop'n music, beatmania, GuitarFreaks and DrumMania profiles.",
           "ps2UnsupportedTitle": "This profile type has no PS2 output",
           "ps2UnsupportedText": "The active profile emulates a {{type}}, which the firmware has no PS2 report for, so the console would get no inputs. Switch the profile to one of the supported types on the Inputs page."
@@ -6628,6 +6628,47 @@
           "HORI Taiko no Tatsujin drum (Switch)"
         ]
       },
+      "usb_drawing_tablets": {
+        "name": "uDraw & Drawsome Drawing Tablets",
+        "interfaceType": "USB Host port or Wii extension",
+        "badge": "Tablet",
+        "description": "Use the THQ uDraw GameTablet or Ubisoft Drawsome as a pressure-sensitive drawing tablet on a PC, or on a different console from the one it was made for.",
+        "details": [
+          "PS3 uDraw, through its USB dongle",
+          "Xbox 360 uDraw, through an Xbox 360 wireless receiver",
+          "Wii uDraw and Drawsome, wired to the Wii extension connector",
+          "Shows up on a PC as a standard pen with pressure, on PS3 and Xbox 360 as a uDraw, and on a Wii as a uDraw or Drawsome",
+          "The PS3 and Xbox 360 uDraw's buttons and tilt can be mapped too",
+          "No tablet? A gamepad's stick and trigger can move the pen instead"
+        ],
+        "warning": "Tablet support is new and hasn't been tested with real tablets or consoles yet."
+      },
+      "usb_skylanders_portals": {
+        "name": "Skylanders Portals of Power",
+        "interfaceType": "USB Host port or Bluetooth",
+        "badge": "Portal",
+        "description": "Use a Skylanders portal on a different console from the one it was made for. Your figures are read by the real portal.",
+        "details": [
+          "PS3 / Wii / PC, Xbox 360 and Xbox One portals over USB",
+          "The Bluetooth portal and gamepad from Skylanders Trap Team on tablets",
+          "Shows up as a portal on PS3, PS4, PS5, Wii, Xbox 360 and Xbox One, and in RPCS3",
+          "Sound for portals with a speaker",
+          "Xbox One needs authentication, like any other controller"
+        ]
+      },
+      "usb_toy_portals": {
+        "name": "Disney Infinity Base & LEGO Dimensions Toy Pad",
+        "interfaceType": "USB Host port",
+        "badge": "Portal",
+        "description": "Use a Disney Infinity base or LEGO Dimensions toy pad on a different console from the one it was made for. Your figures are read by the real portal.",
+        "details": [
+          "PS3 / PS4 / Wii / PC, Xbox 360 and Xbox One portals over USB",
+          "Shows up as a portal on PS3, PS4, PS5, Wii, Xbox 360 and Xbox One, and in RPCS3",
+          "Each only works with its own game: an Infinity base can't be used for LEGO Dimensions or Skylanders",
+          "Xbox One needs authentication, like any other controller"
+        ],
+        "warning": "Support for these two is new and hasn't been tested with real portals or consoles yet."
+      },
       "usb_microphones": {
         "name": "USB Microphones & Headsets",
         "interfaceType": "USB Host port",
@@ -7020,7 +7061,7 @@
         "name": "Wii Extension Port Emulation (Hardware Bus)",
         "interfaceType": "I2C (3.3V)",
         "badge": "Console output",
-        "description": "Act as a Wii extension (Classic Controller, Guitar Hero guitar or drums, DJ Hero turntable, or Taiko drum) so you can plug into a real Wii Remote.",
+        "description": "Act as a Wii extension (Classic Controller, Guitar Hero guitar or drums, DJ Hero turntable, Taiko drum, or uDraw / Drawsome tablet) so you can plug into a real Wii Remote.",
         "details": [
           "Santroller handles the encrypted extension protocol",
           "Plug into a Wii Remote to play Wii Guitar Hero wirelessly"
@@ -7191,8 +7232,8 @@
         },
         "ps3": {
           "console": "PlayStation 3",
-          "games": "Guitar Hero, Rock Band (including Pro Keys and Pro Guitar), DJ Hero, GH Live, Power Gig, racing games and regular games",
-          "recommendedMode": "PS3 Guitar / Drums / Turntable / Pro Keys / Pro Guitar / Wheel / Gamepad",
+          "games": "Guitar Hero, Rock Band (including Pro Keys and Pro Guitar), DJ Hero, GH Live, Power Gig, uDraw, racing games and regular games",
+          "recommendedMode": "PS3 Guitar / Drums / Turntable / Pro Keys / Pro Guitar / Drawing Tablet / Wheel / Gamepad",
           "connection": "Direct USB",
           "notes": "Works out of the box. The PS3 doesn't authenticate controllers. Wheels appear as a Logitech G27, since PS3 racing games only take wheels they know."
         },
@@ -7264,8 +7305,8 @@
         },
         "x360": {
           "console": "Xbox 360",
-          "games": "Guitar Hero, Rock Band (including Pro Keys and Pro Guitar), DJ Hero, GH Live, dance, racing, arcade stick and flight stick games",
-          "recommendedMode": "Xbox 360 Guitar / Drums / Turntable / Pro Keys / Pro Guitar / Wheel / Dance Pad / Gamepad",
+          "games": "Guitar Hero, Rock Band (including Pro Keys and Pro Guitar), DJ Hero, GH Live, uDraw, dance, racing, arcade stick and flight stick games",
+          "recommendedMode": "Xbox 360 Guitar / Drums / Turntable / Pro Keys / Pro Guitar / Drawing Tablet / Wheel / Dance Pad / Gamepad",
           "connection": "Direct USB",
           "notes": "Santroller handles Xbox 360 authentication itself, so no extra hardware is needed. A Microphone profile on its own shows up as the Logitech USB Microphone for singing."
         },
@@ -7293,7 +7334,7 @@
         },
         "wii_gh": {
           "console": "Nintendo Wii & Wii U",
-          "games": "Guitar Hero, Band Hero, DJ Hero",
+          "games": "Guitar Hero, Band Hero, DJ Hero, uDraw and Drawsome games",
           "recommendedMode": "Wii Remote emulation (Pico W or Bluetooth dongle)",
           "connection": "Bluetooth, USB (Brainslug) or Wii extension cable",
           "notes": "Santroller can act as a Wii Remote over Bluetooth using a Pico W or a USB Bluetooth dongle. This works on an unmodified Wii with retail discs. Otherwise, use Brainslug on a modded Wii or wire up a Wii extension cable.",
@@ -7301,10 +7342,10 @@
         },
         "wii_ext": {
           "console": "Nintendo Wii & Wii U",
-          "games": "Guitar Hero, DJ Hero, Taiko no Tatsujin, Classic Controller games",
-          "recommendedMode": "Wii extension emulation (GH Guitar / GH Drums / Turntable / Taiko / Classic Controller)",
+          "games": "Guitar Hero, DJ Hero, Taiko no Tatsujin, uDraw and Drawsome games, Classic Controller games",
+          "recommendedMode": "Wii extension emulation (GH Guitar / GH Drums / Turntable / Taiko / Drawing Tablet / Classic Controller)",
           "connection": "Wii Remote extension port (wired)",
-          "notes": "Wire the Pico to a Wii extension plug and it acts as an extension in a real Wii Remote. Guitar Hero guitars and drums, DJ Hero turntables and Taiko drums are sent as those extensions; every other profile type is sent as a Classic Controller."
+          "notes": "Wire the Pico to a Wii extension plug and it acts as an extension in a real Wii Remote. Guitar Hero guitars and drums, DJ Hero turntables, Taiko drums and drawing tablets are sent as those extensions; every other profile type is sent as a Classic Controller."
         },
         "switch": {
           "console": "Nintendo Switch / Switch 2",
@@ -7456,7 +7497,7 @@
           "description": "Wire the Pico straight to a console's own controller plug instead of using USB.",
           "features": [
             "<strong>PS2:</strong> Gamepad, Guitar Hero guitar, Taiko and BEMANI controllers",
-            "<strong>Wii Remote extension:</strong> Guitar Hero guitar and drums, DJ Hero turntable, Taiko drum, or Classic Controller",
+            "<strong>Wii Remote extension:</strong> Guitar Hero guitar and drums, DJ Hero turntable, Taiko drum, uDraw or Drawsome tablet, or Classic Controller",
             "<strong>GameCube / N64:</strong> one plug wiring, pick the console in the device settings",
             "<strong>SNES / NES:</strong> one plug wiring, pick the console in the device settings"
           ]

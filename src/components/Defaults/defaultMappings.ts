@@ -555,6 +555,12 @@ function midiProGuitarAxis(
   };
 }
 
+// These pass a real portal's messages on, and only to a game for that same portal
+export const isToyPortal = (subType: proto.SubType) =>
+  subType === proto.SubType.Skylanders ||
+  subType === proto.SubType.DisneyInfinity ||
+  subType === proto.SubType.LegoDimensions;
+
 // ---------------------------------------------------------------------------
 // 1. GPIO Defaults (Hardware-agnostic templates for all SubTypes)
 // ---------------------------------------------------------------------------
@@ -562,6 +568,8 @@ export function getGpioDefaults(subType: proto.SubType): proto.IMapping[] {
   switch (subType) {
     // A portal's messages are passed straight through, it has nothing to map
     case proto.SubType.Skylanders:
+    case proto.SubType.DisneyInfinity:
+    case proto.SubType.LegoDimensions:
       return [];
 
     case proto.SubType.GuitarHeroGuitar:
@@ -3583,7 +3591,7 @@ export function getUsbHostDefaults(
   if (subType === proto.SubType.Microphone || emulatedType === proto.SubType.Microphone) {
     return [];
   }
-  if (subType === proto.SubType.Skylanders || emulatedType === proto.SubType.Skylanders) {
+  if (isToyPortal(subType) || isToyPortal(emulatedType)) {
     return [];
   }
   // A USB MIDI device, or a Pro instrument, which plays what its own MIDI out would
@@ -3611,7 +3619,7 @@ export function getBluetoothDefaults(
       midiPassthroughMapping(deviceId, proto.MidiInputSourceType.MidiInputSourceType_Bluetooth),
     ];
   }
-  if (subType === proto.SubType.Skylanders || emulatedType === proto.SubType.Skylanders) {
+  if (isToyPortal(subType) || isToyPortal(emulatedType)) {
     return [];
   }
   return getHostDefaults(subType, emulatedType, (output, analog) =>
@@ -3700,9 +3708,14 @@ export const USB_HOST_SUBTYPES: proto.SubType[] = [
   proto.SubType.KeyboardMouse,
   proto.SubType.Microphone,
   proto.SubType.Skylanders,
+  proto.SubType.DisneyInfinity,
+  proto.SubType.LegoDimensions,
 ];
 
-export const BLUETOOTH_HOST_SUBTYPES: proto.SubType[] = USB_HOST_SUBTYPES;
+// Skylanders is the only portal that came in a Bluetooth version
+export const BLUETOOTH_HOST_SUBTYPES: proto.SubType[] = USB_HOST_SUBTYPES.filter(
+  (type) => type !== proto.SubType.DisneyInfinity && type !== proto.SubType.LegoDimensions
+);
 
 export const USB_HOST_INPUT_SUBTYPES: proto.SubType[] = [
   proto.SubType.Gamepad,

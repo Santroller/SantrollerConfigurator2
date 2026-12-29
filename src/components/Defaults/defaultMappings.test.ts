@@ -539,20 +539,25 @@ describe('MIDI passthrough defaults', () => {
   });
 });
 
-describe('Skylanders portals', () => {
-  it('are a USB and a Bluetooth input', () => {
-    expect(USB_HOST_SUBTYPES).toContain(proto.SubType.Skylanders);
-    expect(BLUETOOTH_HOST_SUBTYPES).toContain(proto.SubType.Skylanders);
+describe('toy portals', () => {
+  const { Skylanders, DisneyInfinity, LegoDimensions, Gamepad } = proto.SubType;
+
+  it('are USB inputs, and Skylanders a Bluetooth one', () => {
+    expect(USB_HOST_SUBTYPES).toEqual(
+      expect.arrayContaining([Skylanders, DisneyInfinity, LegoDimensions])
+    );
+    expect(BLUETOOTH_HOST_SUBTYPES).toContain(Skylanders);
+    expect(BLUETOOTH_HOST_SUBTYPES).not.toContain(DisneyInfinity);
+    expect(BLUETOOTH_HOST_SUBTYPES).not.toContain(LegoDimensions);
   });
 
-  it('have nothing to map', () => {
-    const { Skylanders, Gamepad } = proto.SubType;
-    expect(getDefaultMappings('gpio', Skylanders)).toEqual([]);
-    expect(getDefaultMappings('usbHost', Skylanders, 1, undefined, Skylanders)).toEqual([]);
-    expect(getDefaultMappings('usbHost', Skylanders, 1, undefined, Gamepad)).toEqual([]);
-    expect(getDefaultMappings('usbHost', Gamepad, 1, undefined, Skylanders)).toEqual([]);
-    expect(getBluetoothDefaults(Skylanders)).toEqual([]);
-    expect(getBluetoothDefaults(Skylanders, 1, Gamepad)).toEqual([]);
+  it.each([Skylanders, DisneyInfinity, LegoDimensions])('have nothing to map (%s)', (portal) => {
+    expect(getDefaultMappings('gpio', portal)).toEqual([]);
+    expect(getDefaultMappings('usbHost', portal, 1, undefined, portal)).toEqual([]);
+    expect(getDefaultMappings('usbHost', portal, 1, undefined, Gamepad)).toEqual([]);
+    expect(getDefaultMappings('usbHost', Gamepad, 1, undefined, portal)).toEqual([]);
+    expect(getBluetoothDefaults(portal)).toEqual([]);
+    expect(getBluetoothDefaults(portal, 1, Gamepad)).toEqual([]);
   });
 });
 
