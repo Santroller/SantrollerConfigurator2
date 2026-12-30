@@ -462,6 +462,8 @@ async fn check_udev_rules() -> Result<UdevStatus, String> {
                     && content.contains("2882")
                     // older rules didn't cover the USB devices RPCS3's passthrough opens
                     && content.contains("SUBSYSTEM==\"usb\"")
+                    // or Santroller 2 itself, which RPCS3 opens to switch it to PS3 mode (hidraw rules use ATTRS)
+                    && content.contains("ATTR{idVendor}==\"1209\", ATTR{idProduct}==\"2883\"")
                     // older rules didn't let Santroller 1 be read, or Picos be flashed over USB
                     && content.contains("2e8a")
                     // older rules only had uaccess
