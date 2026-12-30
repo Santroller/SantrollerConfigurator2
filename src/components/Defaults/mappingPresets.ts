@@ -12,7 +12,6 @@ export type MappingPreset = {
   // the instrument whose defaults get converted
   source: proto.SubType;
   convert: (mapping: proto.IMapping) => proto.IMapping[];
-  extra?: (deviceId: number) => proto.IMapping[];
 };
 
 const key = (code: keyof typeof CODE_TO_HID) => ({ keycode: CODE_TO_HID[code] });
@@ -289,59 +288,6 @@ const ghMidiDrums = midiDrums(
   () => undefined
 );
 
-// A PS2 Guitar Hero guitar as it appears on a PS3 through a PS2 adapter, for PS2 classics
-function ps2GuitarOnPs3(mapping: proto.IMapping): proto.IMapping[] {
-  const out = mapping.mapping ?? {};
-  const button = (b: proto.GamepadButtonType) => [withOutput(mapping, { gamepadButton: b })];
-  switch (out.ghButton) {
-    case proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_Green:
-      return [
-        {
-          ...withOutput(mapping, { gamepadAxis: proto.GamepadAxisType.Gamepad_RightTrigger }),
-          pressed: 65535,
-        },
-      ];
-    case proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_Red:
-      return button(proto.GamepadButtonType.Gamepad_B);
-    case proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_Yellow:
-      return button(proto.GamepadButtonType.Gamepad_Y);
-    case proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_Blue:
-      return button(proto.GamepadButtonType.Gamepad_A);
-    case proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_Orange:
-      return button(proto.GamepadButtonType.Gamepad_X);
-    case proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_Pedal:
-      return button(proto.GamepadButtonType.Gamepad_RightShoulder);
-  }
-  if (out.ghAxis === proto.GuitarHeroGuitarAxisType.GuitarHeroGuitar_Tilt) {
-    return [withOutput(mapping, { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftTrigger })];
-  }
-  if (out.ghAxis === proto.GuitarHeroGuitarAxisType.GuitarHeroGuitar_Whammy) {
-    // The whammy rests at the top of the stick and goes down when pressed
-    const rest = mapping.min ?? 0;
-    const pressed = mapping.max ?? 65535;
-    return [
-      {
-        ...withOutput(mapping, { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickY }),
-        min: pressed,
-        max: rest,
-        center: Math.round((rest + pressed) / 2),
-        deadzone: 0,
-      },
-    ];
-  }
-  switch (out.gamepadButton) {
-    // d-pad left is always held, it's how the PS2 identifies a guitar
-    case proto.GamepadButtonType.Gamepad_DpadLeft:
-    case proto.GamepadButtonType.Gamepad_DpadRight:
-      return [];
-    case undefined:
-    case null:
-      return [];
-    default:
-      return [mapping];
-  }
-}
-
 export const MAPPING_PRESETS: MappingPreset[] = [
   {
     id: 'festival_guitar',
@@ -385,18 +331,6 @@ export const MAPPING_PRESETS: MappingPreset[] = [
     source: proto.SubType.GuitarHeroDrums,
     convert: ghMidiDrums,
   },
-  {
-    id: 'ps2_guitar_on_ps3',
-    subTypes: [proto.SubType.Gamepad],
-    source: proto.SubType.GuitarHeroGuitar,
-    convert: ps2GuitarOnPs3,
-    extra: () => [
-      {
-        mapping: { gamepadButton: proto.GamepadButtonType.Gamepad_DpadLeft },
-        input: { fixed: { value: 65535 } },
-      },
-    ],
-  },
 ];
 
 export function presetsFor(subType: proto.SubType): MappingPreset[] {
@@ -412,7 +346,7 @@ export function getPresetMappings(
   hostType: proto.SubType = preset.source
 ): proto.IMapping[] {
   const source = getDefaultMappings(deviceType, preset.source, deviceId, deviceStatus, hostType);
-  return [...source.flatMap(preset.convert), ...(preset.extra?.(deviceId) ?? [])];
+  return source.flatMap(preset.convert);
 }
 
 // Translation key naming what an instrument mapping does, for labelling the keys a preset sends.

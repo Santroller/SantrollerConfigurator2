@@ -381,20 +381,13 @@ const CONSOLE_MODES: Partial<Record<legacy.EmulationModeType, proto.ConsoleMode>
   // The old configurator already loaded this one as Xbox One mode
   [EM.EmulationModeType_FnfHid]: CM.ModeXboxOne,
   [EM.EmulationModeType_Arcade]: CM.ModeGuitarHeroArcade,
+  [EM.EmulationModeType_Ps2OnPs3]: CM.ModePs2OnPs3,
 };
 
 // The keyboard Fortnite Festival mode and the gameplay mode toggle, which both become a keyboard
 // profile of its own
 const isFestivalKeyboard = (type: number) =>
   type === EM.EmulationModeType_Fnf || type === EM.EmulationModeType_FnfLayer;
-
-function warnUnsupportedMode(ctx: LegacyImportContext, type: legacy.EmulationModeType) {
-  if (type === EM.EmulationModeType_Ps2OnPs3) {
-    ctx.warn('legacyImport.ps2OnPs3Unsupported');
-  } else {
-    ctx.warn('legacyImport.fortniteModesUnsupported');
-  }
-}
 
 const STAGE_KIT_TYPES = [
   proto.StageKitLedType.StageKitFog,
@@ -463,7 +456,7 @@ function commandMapping(
       }
       const mode = CONSOLE_MODES[param1 as legacy.EmulationModeType];
       if (mode == null) {
-        warnUnsupportedMode(ctx, param1 as legacy.EmulationModeType);
+        ctx.warn('legacyImport.fortniteModesUnsupported');
         return undefined;
       }
       return { statusMapping: { type: proto.StatusLedType.StatusConsoleMode, mode } };
@@ -547,7 +540,7 @@ registerOutputConverters({
     const mode = CONSOLE_MODES[type];
     const festival = isFestivalKeyboard(type);
     if (mode == null && !festival) {
-      warnUnsupportedMode(ctx, type);
+      ctx.warn('legacyImport.fortniteModesUnsupported');
       return;
     }
     const converted = convertInput(ctx, m!.input);

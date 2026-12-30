@@ -13,6 +13,16 @@ export function forcedModeHidesTool(mode: proto.ConsoleMode, type: proto.SubType
   return true;
 }
 
+// Modes that do nothing for a device type, so aren't offered for it. One that's already picked still is,
+// so changing the device type doesn't leave the dropdown without its value
+export function hiddenForcedModes(
+  type: proto.SubType,
+  current?: proto.ConsoleMode | null
+): proto.ConsoleMode[] {
+  const mode = proto.ConsoleMode.ModePs2OnPs3;
+  return type === proto.SubType.GuitarHeroGuitar || current === mode ? [] : [mode];
+}
+
 // A rule forcing a mode that hides the device from the tool, with no held input to skip it, leaves
 // no way to get back into the tool once it applies
 export function forcedModeLocksOutTool(

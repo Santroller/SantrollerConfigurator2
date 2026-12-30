@@ -12,6 +12,7 @@ export const HUB_PORTS = 4;
 // the native port as they do without the hub.
 export const HUB_MODES: readonly proto.ConsoleMode[] = [
   proto.ConsoleMode.ModePs3,
+  proto.ConsoleMode.ModePs2OnPs3,
   proto.ConsoleMode.ModePs4,
   proto.ConsoleMode.ModeSwitch,
   proto.ConsoleMode.ModeWiiRb,

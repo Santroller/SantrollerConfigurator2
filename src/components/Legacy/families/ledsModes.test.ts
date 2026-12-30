@@ -524,6 +524,18 @@ describe('console mode bindings', () => {
     expect(ctx.warnings.some((w) => JSON.stringify(w).includes('EmulationMode'))).toBe(false);
   });
 
+  it('keeps the mode for PS2 games on a PS3', () => {
+    const { settings, ctx } = run({
+      bindings: [
+        { serializedEmulationMode: { type: M.EmulationModeType_Ps2OnPs3, input: gpio(5) } },
+      ],
+    });
+    expect(settings.assignments[0].assignments![0].consoleType?.forcedType).toBe(
+      proto.ConsoleMode.ModePs2OnPs3
+    );
+    expect(ctx.warnings).toHaveLength(0);
+  });
+
   it('turns the Fortnite Festival keyboard mode into lists for a keyboard profile', () => {
     const { settings, ctx } = run({
       ledType: legacy.LedType.LedType_Ws2812Rgb,

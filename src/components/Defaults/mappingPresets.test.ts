@@ -145,25 +145,6 @@ describe('Preset key labels', () => {
   });
 });
 
-describe('PS2 guitar on PS3 preset', () => {
-  it('lays a Wii guitar out like a PS2 guitar and holds d-pad left', () => {
-    const mappings = getPresetMappings(preset('ps2_guitar_on_ps3'), 'wii', 1, wiiGuitar);
-    const green = mappings.find(
-      (m) => m.input?.wiiButton?.button === proto.WiiButtonType.WiiButtonGuitarGreen
-    );
-    expect(green?.mapping).toEqual({ gamepadAxis: proto.GamepadAxisType.Gamepad_RightTrigger });
-    expect(green?.pressed).toBe(65535);
-    expect(
-      mappings.filter((m) => m.mapping?.gamepadButton === proto.GamepadButtonType.Gamepad_DpadLeft)
-    ).toEqual([
-      {
-        mapping: { gamepadButton: proto.GamepadButtonType.Gamepad_DpadLeft },
-        input: { fixed: { value: 65535 } },
-      },
-    ]);
-  });
-});
-
 describe('General MIDI drum presets', () => {
   const notes = (mappings: proto.IMapping[]) => mappings.map((m) => m.mapping?.midiNote?.note);
 

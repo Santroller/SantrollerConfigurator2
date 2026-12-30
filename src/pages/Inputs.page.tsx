@@ -138,6 +138,7 @@ import { DropdownBox, StandardEnum } from '@/components/Inputs/DropdownBox';
 import {
   forcedModeHidesTool,
   forcedModeLocksOutTool,
+  hiddenForcedModes,
   profileForcesMode,
 } from '@/components/Inputs/forcedModeLockout';
 import { isGhostRule } from '@/components/Inputs/ghostProfile';
@@ -8619,6 +8620,7 @@ export function SantrollerAssignment({
               <DropdownBox
                 title="activation.forcedType"
                 e={proto.ConsoleMode}
+                exclude={hiddenForcedModes(type, mapping.consoleType.forcedType)}
                 val={mapping.consoleType!.forcedType!}
                 label="consoleMode"
                 dispatch={(forcedType) =>
@@ -10273,6 +10275,7 @@ function SantrollerAssignmentList({
                       <DropdownBox
                         title="activation.forcedType"
                         e={proto.ConsoleMode}
+                        exclude={hiddenForcedModes(type, emulationItem?.consoleType?.forcedType)}
                         val={
                           emulationItem?.consoleType?.forcedType ?? proto.ConsoleMode.ModeXbox360
                         }
@@ -11318,6 +11321,7 @@ function BlankProfileWizard({
                 <DropdownBox
                   title="activation.forcedType"
                   e={proto.ConsoleMode}
+                  exclude={hiddenForcedModes(deviceToEmulate, forcedConsole)}
                   val={forcedConsole}
                   label="consoleMode"
                   dispatch={(mode) => {

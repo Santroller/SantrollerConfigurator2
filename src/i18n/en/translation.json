@@ -2441,8 +2441,7 @@
       "festival_pro_drums": "Fortnite Festival - Pro Drums",
       "stage_tour_drums": "Stage Tour - Drums",
       "midi_drums_rb": "General MIDI drum kit - from Rock Band drums",
-      "midi_drums_gh": "General MIDI drum kit - from Guitar Hero drums",
-      "ps2_guitar_on_ps3": "Guitar Hero guitar for PS2 games on PS3"
+      "midi_drums_gh": "General MIDI drum kit - from Guitar Hero drums"
     }
   },
   "delete_device_dialog": {
@@ -2773,7 +2772,8 @@
     "ModeSpice2x": "Spice2x (DanceCon)",
     "ModePdLoader": "PD-Loader (Project Diva)",
     "ModeKeyboardMania": "KeyboardMania (PS2)",
-    "ModeGameCubeAdapter": "GameCube Adapter (Switch / Wii U)"
+    "ModeGameCubeAdapter": "GameCube Adapter (Switch / Wii U)",
+    "ModePs2OnPs3": "PS2 games on PlayStation 3"
   },
   "legendMode": {
     "label": "Legend mode",
@@ -7955,7 +7955,6 @@
     "peripheralLedsSkipped": "LEDs on the secondary Pico were skipped; they aren't supported yet.",
     "analogLedsSkipped": "LEDs on analog inputs used as buttons were skipped, as the new LEDs would fade instead of switching on and off.",
     "peripheralOutputsSkipped": "Outputs on the secondary Pico were skipped; they aren't supported yet.",
-    "ps2OnPs3Unsupported": "PS2 on PS3 mode isn't supported anymore, so bindings and LEDs for it were skipped.",
     "fortniteModesUnsupported": "S1 handled Fortnite Festival using modes, while S2 handles it using profiles. The keyboard mode and gameplay toggle were imported as a keyboard profile, but the iOS mode can't easily be imported, so you will need to set that up yourself.",
     "invertedOutputsSkipped": "Inverted outputs for LED bindings were skipped, as they can't be inverted anymore.",
     "pollRate": "The poll rate limit wasn't imported; the new firmware always polls as fast as it can.",
