@@ -286,7 +286,6 @@
     "commercial": "Commercial Tooling",
     "supportedHardware": "Supported Hardware",
     "compatibility": "Console Compatibility",
-    "differences": "Firmware Differences",
     "peripherals": "Peripherals",
     "peripheralAddress": "Peripheral ({{address}})",
     "documentation": "Documentation",
@@ -1464,6 +1463,52 @@
         "title": "Board or profile?",
         "body": "If it's about the hardware wired to the board, it's under <strong>Devices</strong>. If it's about the controller whichever profile is in use, like its name, it's under <strong>Controller Settings</strong>. If it's about what the controller does, it's in a <strong>profile</strong>."
       }
+    },
+    "santroller1": {
+      "works": {
+        "title": "Will mine work?",
+        "body": "If it's built on a Raspberry Pi Pico or Pico 2, yes, and the wiring stays as it is. If it's built on an Arduino, like a Pro Micro or an Uno, keep using Santroller 1 at <legacyLink>legacy.santroller.com</legacyLink>."
+      },
+      "settings": {
+        "title": "What happens to my settings?",
+        "body": "They can be brought over for you when you move the controller to Santroller 2 from the <main>main page</main>. If you already have exported config files, connect the controller and use <strong>Import Santroller 1 Config</strong> there instead. Anything that doesn't come over exactly is listed on the main page."
+      },
+      "changes": {
+        "title": "What's different?",
+        "before": "In Santroller 1",
+        "now": "In Santroller 2",
+        "rows": {
+          "changes": {
+            "before": "Every change rebuilt the firmware and put it on the controller again.",
+            "now": "Changes work straight away. Click <strong>Save changes</strong> to keep them, or they're lost when the controller is unplugged."
+          },
+          "profiles": {
+            "before": "A controller had one config.",
+            "now": "A controller can have several <strong>profiles</strong>, each with its own controller type, inputs and LEDs."
+          },
+          "modes": {
+            "before": "You held a button while plugging in to pick a console mode.",
+            "now": "That still works. A profile can also be picked by the console, by USB or Bluetooth, or by what's plugged in. That's set in its <strong>Assignments</strong> tab."
+          },
+          "devices": {
+            "before": "Wii extensions, USB host and LEDs were set up inside the config.",
+            "now": "They're added once on the <strong>Devices</strong> page, and every profile can use them."
+          },
+          "festival": {
+            "before": "Fortnite Festival was a mode with a fixed layout.",
+            "now": "It's a profile like any other, so you can change its layout."
+          }
+        }
+      },
+      "new": {
+        "title": "What's new?",
+        "items": {
+          "controllers": "SNES, NES, N64 and GameCube controllers can be plugged in.",
+          "outputs": "It can act as a Wii Remote over Bluetooth, or as a SNES, NES, N64 or GameCube controller.",
+          "phone": "Bluetooth controllers can be set up from a phone, using Chrome on Android or Bluefy on iOS.",
+          "updates": "A Pico W or Pico 2 W can update its firmware over Bluetooth."
+        }
+      }
     }
   },
   "profilesExplained": {
@@ -1650,192 +1695,6 @@
           "inverted": {
             "behaviour": "Flips the button condition, so the rule matches when the button is <strong>not</strong> held. Pair it with a normal trigger to make an either-or switch."
           }
-        }
-      }
-    }
-  },
-  "firmwareDifferences": {
-    "title": "Firmware Differences (Santroller 2 vs Santroller 1)",
-    "subtitle": "A comprehensive breakdown of architectural changes, hardware support, and new features between Santroller 2 and the legacy Ardwiino/Santroller 1 firmware.",
-    "tabs": {
-      "overview": "Key Architectural Differences",
-      "matrix": "Side-by-Side Comparison",
-      "migration": "Migration & Compatibility Guide"
-    },
-    "status": {
-      "major": "Major Upgrade",
-      "improved": "Improved",
-      "dropped": "Architecture Shift",
-      "unchanged": "Unchanged"
-    },
-    "categories": {
-      "architecture": "Architecture & Profiles",
-      "hardware": "Hardware & Microcontrollers",
-      "firmwareUpdates": "Firmware Updates & Flashing",
-      "usbHost": "USB Host & Peripherals",
-      "consoleEmulation": "Console Emulation & Auth",
-      "wireless": "Wireless & Bluetooth",
-      "input": "Input & Processing",
-      "sensors": "Sensors & Peripherals",
-      "tooling": "Configuration Tooling"
-    },
-    "rows": {
-      "multiProfile": {
-        "feature": "Multi-Profile Architecture",
-        "santroller1": "One configuration per controller, with button-combo switching between console emulation modes. Changing bindings or controller type meant rebuilding and re-flashing the firmware.",
-        "santroller2": "Multiple profiles with conditional Assignments (USB, Bluetooth, console mode, connected extensions), switchable at runtime without re-flashing."
-      },
-      "configBuilds": {
-        "feature": "Configuration & Firmware Builds",
-        "santroller1": "The configurator saved configs as .picoconfig files, then generated a config header and compiled a custom firmware build (PlatformIO) for every configuration change. This required around a gigabyte of compilers and toolchains to be downloaded onto your machine.",
-        "santroller2": "A single prebuilt firmware. Configuration is sent to the device at runtime as Protocol Buffers (nanopb on device, protobuf.js in the configurator), so changes apply instantly without a rebuild, and no compilers or toolchains need to be installed."
-      },
-      "rp2040": {
-        "feature": "Raspberry Pi Pico & RP2040",
-        "santroller1": "Primary platform, built on the Arduino-Pico core with multicore, PIO USB and PIO-driven LEDs.",
-        "santroller2": "Rewritten directly on the Pico SDK 2.x in C++ with a modular device, emulation and profile framework."
-      },
-      "rp2350": {
-        "feature": "Raspberry Pi Pico 2 (RP2350)",
-        "santroller1": "Supported (Pico 2 and Pico 2 W builds, including secondary-Pico builds).",
-        "santroller2": "Supported (Pico 2 and Pico 2 W), using the same prebuilt firmware approach as RP2040."
-      },
-      "avr": {
-        "feature": "Legacy AVR Microcontrollers (Pro Micro / Leonardo / Uno / Mega)",
-        "santroller1": "Supported (ATmega32U4 directly; Uno/Mega via the ATmega16U2 USB chip).",
-        "santroller2": "Not supported. RP2040/RP2350 is required. AVR boards stay on the legacy firmware (v10.1.189-legacy)."
-      },
-      "firmwareUpdates": {
-        "feature": "Firmware Updates",
-        "santroller1": "The desktop configurator compiled and flashed firmware over USB.",
-        "santroller2": "In-browser updates over USB, plus Bluetooth FOTA (Firmware Over-The-Air) on Pico W / Pico 2 W."
-      },
-      "usbHost": {
-        "feature": "USB Host Subsystem",
-        "santroller1": "PIO USB host with hub support, Xbox 360 wired and wireless receivers, PS4/PS5 controllers, generic HID devices and USB MIDI.",
-        "santroller2": "Reworked TinyUSB + Pico-PIO-USB host stack, adding Xbox One wireless adapters, OG Xbox controllers and USB Bluetooth dongles."
-      },
-      "consoleEmulation": {
-        "feature": "Console Emulation Breadth",
-        "santroller1": "XInput, Xbox One, OG Xbox, PS2 (via PS3 adapters and on AVR), PS3, PS4/PS5, Switch, Wii (RB and extension emulation), PC HID, Raphnet and Fortnite Festival modes.",
-        "santroller2": "Modular emulators for all of the above, plus Joybus (N64/GC), SNES and Wii Remote over Bluetooth."
-      },
-      "consoleAuth": {
-        "feature": "Console Authentication",
-        "santroller1": "PS4 and Xbox One authentication passthrough using a connected USB controller, and PS5 authentication via a P5General.",
-        "santroller2": "The same USB passthrough authentication (including PS5 via a P5General), plus support for dedicated Xbox One security chips over I2C."
-      },
-      "festival": {
-        "feature": "Fortnite Festival Support",
-        "santroller1": "Festival was a separate emulation type with a single hardcoded mapping that could not be customised.",
-        "santroller2": "Festival is a profile like any other, so it can have its own layout and bindings and be selected by Assignments alongside your standard profiles."
-      },
-      "bluetooth": {
-        "feature": "Bluetooth",
-        "santroller1": "Pico W BLE HID gamepad and keyboard/mouse emulation, plus Bluetooth input from another Santroller.",
-        "santroller2": "BTstack integration on Pico W and USB Bluetooth dongles, adding Wii Remote emulation alongside the BLE gamepad and keyboard profiles."
-      },
-      "inputPipeline": {
-        "feature": "Input Pipeline & Filtering",
-        "santroller1": "Debouncing, deadzones, multipliers, analog-to-digital and digital-to-analog conversion, joystick-to-dpad and macros.",
-        "santroller2": "Reworked input manager with the same processing options, plus custom analog range remapping."
-      },
-      "coreDevices": {
-        "feature": "Core Instruments, Peripherals & LEDs (Already Supported in v1)",
-        "santroller1": "Already supported: MPR121 fret sensing, analog multiplexers, matrix keypads, rotary encoders, APA102 & WS2812 RGB LEDs, STP16CPC constant-current LED drivers, I2C accelerometers, GH5 tap bars, DJ Hero turntables, WT/BH drums, CRKD guitar necks, and MAX1704x battery monitors.",
-        "santroller2": "All ported to the modular device framework with unified pin assignments, per-device configuration, and profile-aware mapping."
-      },
-      "newDevices": {
-        "feature": "Newly Added Peripherals & Input Buses",
-        "santroller1": "Not supported.",
-        "santroller2": "Switch Network (paired pin key matrix), Xbox 360 RF front panel module, Joybus controller input (N64 / GameCube), SNES/NES controller input, ADS1115 ADCs, Infinium optical crossfaders, DMX512 lighting output, CRKD drum kits, and VTech guitar expanders."
-      },
-      "configurator": {
-        "feature": "Configurator Application & Mobile Support",
-        "santroller1": "Desktop Avalonia (C#) application for Windows, macOS and Linux.",
-        "santroller2": "Web app using WebHID and Web Bluetooth, with no install required. On phones, Bluetooth-capable controllers can be configured over Web Bluetooth (Chrome on Android, Bluefy on iOS)."
-      },
-      "buildGuides": {
-        "feature": "Build Guides",
-        "santroller1": "A static written guide on santroller.com. You followed the steps, then configured everything separately in the configurator.",
-        "santroller2": "Interactive guides built into the configurator that set up your configuration as you go, testing each input as you wire it."
-      }
-    },
-    "overview": {
-      "multiProfile": {
-        "title": "Multi-Profile & Assignments",
-        "body": "In Santroller 1, each controller had one configuration (with button-combo console mode switching), and changing it meant rebuilding and re-flashing the firmware. Santroller 2 introduces <strong>Profiles</strong> paired with conditional <strong>Assignments</strong>, so a single controller can use different bindings depending on the console mode, connection type, or which guitar neck or USB device is plugged in."
-      },
-      "protobuf": {
-        "title": "Protocol Buffers & Nanopb",
-        "body": "Santroller 1 compiled your configuration directly into a custom firmware build every time you changed it, which meant downloading around a gigabyte of compilers and toolchains first. Santroller 2 ships one prebuilt firmware and sends configuration, commands, and debug data at runtime as <strong>Google Protocol Buffers</strong> (nanopb), so changes apply instantly and the schema can grow without breaking existing configs."
-      },
-      "usbHost": {
-        "title": "Modern USB Host & PIO USB",
-        "body": "Santroller 2 reworks the TinyUSB + PIO USB host stack. Alongside the hubs, Xbox 360 wireless receivers, PlayStation controllers, and USB MIDI devices supported in Santroller 1, it adds Xbox One wireless adapters, OG Xbox controllers, and USB Bluetooth dongles."
-      },
-      "picoSdk": {
-        "title": "Native Pico SDK Rewrite",
-        "body": "Santroller 1 was built on the Arduino-Pico core. Santroller 2 is rewritten directly on the Raspberry Pi Pico SDK 2.x, with a modular framework for devices, console emulators, and profiles on both RP2040 and RP2350."
-      },
-      "fota": {
-        "title": "FOTA (Firmware Over-The-Air)",
-        "body": "On wireless hardware (Pico W and Pico 2 W), Santroller 2 includes a FOTA bootloader, so firmware can be updated over Bluetooth from the web configurator without plugging the controller in."
-      },
-      "webConfigurator": {
-        "title": "Web & Mobile Configurator",
-        "body": "Replaced the desktop Avalonia (C#) application with a zero-install web app using WebHID (for USB) and Web Bluetooth. You can configure controllers, map inputs, test sensors, and update firmware from a desktop browser, and Bluetooth-capable controllers can also be configured from <strong>mobile phones</strong> (Chrome on Android, Bluefy on iOS). The build guides are interactive too, configuring your controller step by step as you wire it."
-      },
-      "avrDeprecation": {
-        "title": "Microcontroller Hardware Deprecation",
-        "body": "Santroller 1 originated as \"Ardwiino\" and still supports 8-bit AVR microcontrollers like the ATmega32U4 (Arduino Leonardo / SparkFun Pro Micro) and ATmega16U2 (Arduino Uno / Mega). Due to their limited flash and RAM (32 KB / 2.5 KB on the ATmega32U4), AVR chips cannot support multi-profile storage, protocol buffers, USB host stacks, or Bluetooth emulation. Santroller 2 requires a <strong>Raspberry Pi Pico (RP2040)</strong> or <strong>Pico 2 (RP2350)</strong>. Existing AVR builds should remain on the legacy Santroller 1 firmware (v10.1.189-legacy.3)."
-      }
-    },
-    "matrix": {
-      "title": "Technical Specifications Comparison",
-      "description": "Side-by-side comparison of capabilities between legacy Ardwiino / Santroller 1 and the new Santroller 2 firmware.",
-      "headers": {
-        "feature": "Feature",
-        "santroller1": "Legacy Santroller 1 (Ardwiino)",
-        "santroller2": "Santroller 2 (Current)",
-        "status": "Status"
-      }
-    },
-    "migration": {
-      "title": "Migrating from Santroller 1 to Santroller 2",
-      "description": "If you have existing controllers configured with Santroller 1, here is what you need to know about migrating your configuration and hardware.",
-      "configImport": {
-        "title": "Automated Legacy Config (.picoconfig) Import",
-        "body": "The Santroller Configurator provides an automated import tool for legacy <code>.picoconfig</code> files. It translates legacy bindings, pins, axis thresholds, multipliers, and peripheral definitions into Santroller 2 Profiles and Assignments."
-      },
-      "pinout": {
-        "title": "Pinout Compatibility",
-        "body": "If you already built a controller using a Raspberry Pi Pico on Santroller 1, your physical wiring stays the same. Flash Santroller 2 and import your .picoconfig (or set up your existing GPIO pins manually) without re-soldering."
-      },
-      "avr": {
-        "title": "Legacy AVR Boards (Pro Micro / Uno)",
-        "body": "If your controller is built on an ATmega32U4 (Pro Micro) or ATmega16U2 (Uno/Mega), it cannot run Santroller 2. You can continue using the legacy Santroller 1 configurator and firmware at <legacyLink>legacy.santroller.com</legacyLink>. For new builds or upgrades, drop-in replacement RP2040 boards (such as RP2040-Zero or Pro Micro RP2040 pin-compatible clones) are strongly recommended."
-      },
-      "gains": {
-        "title": "What You Gain in Santroller 2",
-        "items": {
-          "profiles": "Multiple profiles with Assignments, changeable at runtime without re-flashing",
-          "usbHost": "Xbox One wireless adapters, OG Xbox controllers and USB Bluetooth dongles over USB host, plus I2C Xbox One auth chip support",
-          "festival": "Customizable Fortnite Festival profiles instead of a single hardcoded mapping",
-          "fota": "Bluetooth FOTA updates on Pico W & Pico 2 W",
-          "protobuf": "One prebuilt firmware with runtime Protocol Buffers configuration (no per-config rebuilds, and no gigabyte of compilers to download)",
-          "emulation": "New console emulation: Joybus (N64/GC), SNES, and Wii Remote over Bluetooth",
-          "hardware": "New input buses & hardware: Joybus (N64/GC), SNES/NES pads, Xbox 360 RF module, Switch Network, ADS1115, DMX output, and optical crossfaders",
-          "mobile": "Mobile configuration over Web Bluetooth (Chrome on Android, Bluefy on iOS)",
-          "guides": "Interactive build guides that configure your controller as you go, instead of a static written guide"
-        }
-      },
-      "removed": {
-        "title": "Deprecated / Removed",
-        "items": {
-          "avr": "Support for 8-bit AVR microcontrollers (ATmega32U4 / ATmega16U2)",
-          "desktopApp": "Legacy desktop Avalonia (C#) configurator application",
-          "compilation": "Per-configuration firmware compilation and the local compiler toolchain it required"
         }
       }
     }
@@ -3426,7 +3285,8 @@
         "connect": "Plug it in and pick it with Connect over USB above, and it can be moved over for you, along with its settings.",
         "unsupported": "Use the desktop app, or open this page in Chrome or Edge. Either can move it over for you, along with its settings.",
         "byHand": "Don't copy the firmware onto it yourself, as that leaves your settings behind.",
-        "avr": "Only Pico-based controllers can move to Santroller 2. If yours is built on an Arduino, like a Pro Micro or an Uno, keep using Santroller 1 at <legacyLink>legacy.santroller.com</legacyLink>."
+        "avr": "Only Pico-based controllers can move to Santroller 2. If yours is built on an Arduino, like a Pro Micro or an Uno, keep using Santroller 1 at <legacyLink>legacy.santroller.com</legacyLink>.",
+        "changes": "See what's different in Santroller 2"
       },
       "copy": "Hold <strong>BOOTSEL</strong> while plugging the Pico in, download the UF2 for your chip (<strong>Pico 1 / RP2040</strong> or <strong>Pico 2 / RP2350</strong>), and drag it onto the drive that appears (<strong>RPI-RP2</strong> or <strong>RP2350</strong>). The board restarts by itself when the copy finishes.",
       "help": "Controller not showing up?"
@@ -3714,7 +3574,8 @@
       "adapters": "Adapters",
       "drums": "Drums",
       "turntable": "DJ Hero",
-      "mods": "LEDs & Mods"
+      "mods": "LEDs & Mods",
+      "consoles": "Consoles & Games"
     },
     "categoryDescriptions": {
       "all": "Browse all available build guides",
@@ -3722,7 +3583,8 @@
       "adapters": "Wii, PS2, and USB host adapters",
       "drums": "E-drum MIDI setup and piezo triggers",
       "turntable": "DJ Hero turntable conversions",
-      "mods": "WS2812B addressable LEDs and custom peripherals"
+      "mods": "WS2812B addressable LEDs and custom peripherals",
+      "consoles": "Get a console, emulator or game to take your controller"
     },
     "input-behavior": {
       "title": "Virtual Switches & Held Inputs",
@@ -4832,7 +4694,7 @@
           "notNeeded": [
             "Other consoles and PCs: Nothing extra is needed, including on an Xbox 360.",
             "Rock Band 4 on PS4 / PS5: Works without it in PS3 instrument mode.",
-            "Fortnite Festival: Use a keyboard profile instead (see the Fortnite Festival tab on the Compatibility page)."
+            "Fortnite Festival: Use a keyboard profile instead, which the Fortnite Festival guide covers."
           ],
           "stepsTitle": "Try It",
           "stepSave": "Save:",
@@ -5649,6 +5511,11 @@
           "title": "If something isn't working",
           "shortTitle": "Help",
           "description": "What to try for the problems people run into most."
+        },
+        "santroller1": {
+          "title": "Coming from Santroller 1",
+          "shortTitle": "Santroller 1",
+          "description": "Whether yours can move over, what happens to your settings, and where everything went."
         }
       }
     },
@@ -5858,1214 +5725,19 @@
       }
     },
     "connectPico": "Connect Pico",
-    "backToBuild": "Back to {{build}}"
-  },
-  "supportedHardware": {
-    "title": "Supported Hardware",
-    "subtitle": "Microcontrollers, USB devices, sensors and accessories that work with Santroller.",
-    "alertTitle": "What you can connect",
-    "alertBody": "Santroller 2 runs on a Raspberry Pi Pico (RP2040 or RP2350). You can wire buttons, switches and LEDs straight to the GPIO pins, read Wii, PS1/PS2, SNES/NES and N64/GameCube controllers over their original connectors, or use the USB Host port for controllers, wireless dongles and auth devices.",
-    "cloneWarningTitle": "Watch out for fake \"Pico W\" boards",
-    "cloneWarningBody": "A lot of cheap \"Pico W\" boards on AliExpress and similar sites swap the CYW43439 wireless chip for an <strong>ESP8266 or ESP8285</strong>. Those chips are Wi-Fi only and have <strong>no Bluetooth</strong>, so <strong>their built-in wireless won't work for any Santroller Bluetooth features</strong>, including wireless controllers and Wii Remote emulation. Like a regular Pico, they can still use Bluetooth through a supported USB Bluetooth dongle. A genuine Pico W / Pico 2 W has a silver metal shield over the wireless chip with the Raspberry Pi logo on it.",
-    "catAll": "All Hardware",
-    "catMcu": "Microcontrollers",
-    "catUsb": "USB Host Devices",
-    "catPeriph": "Instrument Peripherals",
-    "catSensors": "Sensors & Switches",
-    "catExpansion": "Expansion & ICs",
-    "catLighting": "LEDs & Lighting",
-    "catBus": "Console Buses & MIDI",
-    "catPower": "Power & Battery",
-    "searchPlaceholder": "Search hardware...",
-    "noneFound": "No supported hardware found matching \"{{query}}\".",
-    "openGuide": "Open Guide",
-    "items": {
-      "pico_rp2040": {
-        "name": "Raspberry Pi Pico (RP2040)",
-        "interfaceType": "Microcontroller",
-        "badge": "Recommended",
-        "description": "The standard Raspberry Pi Pico, with 26 usable GPIO pins.",
-        "details": [
-          "Dual Cortex-M0+ (Santroller runs it at 192 MHz)",
-          "Up to 1000 Hz (1 ms) USB polling",
-          "3 ADC pins for whammy, analog sticks or piezos",
-          "PIO is used for the USB host port and console controller protocols"
-        ],
-        "guideLabel": "Build guides"
-      },
-      "pico2_rp2350": {
-        "name": "Raspberry Pi Pico 2 (RP2350)",
-        "interfaceType": "Microcontroller",
-        "badge": "Supported",
-        "description": "The newer Pico, with faster cores, more RAM and improved PIO.",
-        "details": [
-          "Dual Cortex-M33 with hardware floating point (Santroller runs it at 192 MHz)",
-          "520 KB SRAM",
-          "Same pinout as the original Pico",
-          "Uses the same Santroller firmware build for Pico 2 and Pico 2 W"
-        ]
-      },
-      "pico_w_wireless": {
-        "name": "Raspberry Pi Pico W / Pico 2 W",
-        "interfaceType": "Bluetooth + USB",
-        "badge": "Wireless",
-        "description": "Adds a CYW43439 chip for Bluetooth Classic and BLE, which Santroller uses for wireless controllers and Wii Remote emulation.",
-        "details": [
-          "Wii Remote emulation: play Guitar Hero, Band Hero and DJ Hero on an unmodified Wii / Wii U with retail discs",
-          "Can be used as a low-latency Bluetooth transmitter inside a wireless guitar",
-          "Pairs with a second Pico acting as the receiver",
-          "Can run off a battery on VSYS, with a Schottky diode for reverse protection"
-        ],
-        "warning": "Some cheap AliExpress \"Pico W\" boards use an ESP8285 / ESP8266 instead of the CYW43439. Those are Wi-Fi only and have no Bluetooth, so their built-in wireless won't work (a USB Bluetooth dongle still does). Genuine boards have a silver metal shield over the wireless chip marked \"Raspberry Pi\"."
-      },
-      "rp2040_derivatives": {
-        "name": "RP2040 Boards (Waveshare RP2040-Zero / One / Plus, Pro Micro RP2040)",
-        "interfaceType": "Microcontroller",
-        "badge": "Compact",
-        "description": "Small RP2040 boards for tight spaces like guitar bodies, neck boards or small adapter cases.",
-        "details": [
-          "RP2040-Zero: tiny board with USB-C and castellated pins",
-          "Zero models have a WS2812B RGB LED on GP16",
-          "Pro Micro RP2040 boards: a drop-in replacement footprint for old Pro Micro builds",
-          "Uses the same firmware as the Pico"
-        ]
-      },
-      "waveshare_rp2350_usb_a": {
-        "name": "Waveshare RP2350-USB-A",
-        "interfaceType": "Microcontroller + USB host",
-        "badge": "Needs a mod",
-        "description": "A small RP2350 board with a USB-A host port built in, so you don't need to wire up a USB socket yourself.",
-        "details": [
-          "RP2350A, running the same Santroller firmware as the Pico 2",
-          "USB-C for connecting to the console or PC, USB-A for plugging in a controller"
-        ],
-        "warning": "Out of the box, hotplugging on the USB-A port doesn't work reliably, and low-speed devices such as keyboards and mice won't respond. The board needs a small hardware change first, which the USB Host Port guide covers.",
-        "guideLabel": "USB Host Port guide"
-      },
-      "yd_rp2040": {
-        "name": "YD-RP2040 (VCC-GND Studio and clones)",
-        "interfaceType": "Microcontroller",
-        "badge": "Check VREF",
-        "description": "A black Pico-sized RP2040 board with USB-C, a USR button and a WS2812 RGB LED, sold under many brand names.",
-        "details": [
-          "Same pinout as the Pico, using the same firmware",
-          "Onboard WS2812 RGB LED on GP23 and USR button on GP24",
-          "Exposes the ADC reference on a VREF pin"
-        ],
-        "warning": "Some of these boards ship with the VREF jumper (next to GP26) left open, so analog inputs like whammy or joysticks read garbage while digital inputs work fine. Bridge the two VREF pads with solder, or wire the VREF pin to 3V3."
-      },
-      "mcu_legacy_promicro": {
-        "name": "ATmega32U4 Boards (Pro Micro, Arduino Micro, Leonardo)",
-        "interfaceType": "Legacy microcontroller",
-        "badge": "Old firmware only",
-        "description": "Only supported by the legacy AVR build of Santroller 1 (v10.1.189-legacy.3). Uses the ATmega32U4, which has built-in USB.",
-        "details": ["No USB host, Bluetooth or most of the newer peripheral support"],
-        "warning": "This board only runs the old Santroller 1 firmware, which may have bugs and is missing a lot of newer features. For new builds, use a Pico or Pico 2 instead.",
-        "guideLabel": "Legacy Firmware Documentation"
-      },
-      "mcu_legacy_uno_mega": {
-        "name": "Arduino Uno R3, Mega 2560 & Mega ADK (ATmega16U2)",
-        "interfaceType": "Legacy microcontroller",
-        "badge": "Old firmware only",
-        "description": "Only supported by the legacy AVR build of Santroller 1 (v10.1.189-legacy.3), flashed over DFU. The board needs a genuine ATmega16U2 USB chip.",
-        "details": [
-          "Boards with a CH340 or FTDI USB chip won't work",
-          "No USB host, Bluetooth or most of the newer peripheral support"
-        ],
-        "warning": "This board only runs the old Santroller 1 firmware, which may have bugs and is missing a lot of newer features. For new builds, use a Pico or Pico 2 instead.",
-        "guideLabel": "Legacy Firmware Documentation"
-      },
-      "bt_csr8510": {
-        "name": "CSR8510 A10 Bluetooth USB Dongle",
-        "interfaceType": "USB Host port",
-        "badge": "Plug & Play",
-        "description": "A common Bluetooth 4.0 dongle that works without loading any firmware. Lets a regular Pico use Bluetooth, including Wii Remote emulation.",
-        "details": [
-          "Adds Wii Remote emulation to a regular (non-W) Pico for Wii Guitar Hero and DJ Hero",
-          "Runs from ROM, no firmware patch needed",
-          "Connects PS3, PS4 (including Bluetooth PS4 guitars) and other Bluetooth controllers",
-          "Cheap and easy to find (e.g. TP-Link UB400). Avoid Realtek- or Intel-based Bluetooth 5.x dongles such as the UB500. They need firmware loaded at startup, and Santroller doesn't have the space to bundle it",
-          "Only one Bluetooth adapter is used at a time; on a Pico W the built-in wireless is used first"
-        ]
-      },
-      "bt_broadcom_bcm": {
-        "name": "Broadcom BCM20702 / BCM20703 Dongles",
-        "interfaceType": "USB Host port",
-        "badge": "Limited support",
-        "description": "Many Broadcom Bluetooth dongles work using only the firmware built into the dongle, but it isn't guaranteed for every model.",
-        "details": [
-          "Santroller starts the dongle using its built-in ROM firmware, without loading a firmware patch",
-          "When it works, Wii Remote emulation and wireless controllers are supported",
-          "Rebranded Broadcom dongles that use a non-Broadcom USB ID and a vendor-specific interface aren't detected",
-          "If you're buying a dongle, a CSR8510 is the more reliable choice"
-        ],
-        "warning": "Santroller doesn't have the firmware space to bundle all the necessary Broadcom firmware internally, so some dongles may not work or they may not be reliable."
-      },
-      "bt_controllers": {
-        "name": "Bluetooth Controllers",
-        "interfaceType": "Bluetooth (Pico W or USB dongle)",
-        "badge": "Wireless",
-        "description": "Controllers Santroller can connect to and read over Bluetooth, through a Pico W's built-in wireless or a supported USB Bluetooth dongle.",
-        "details": [
-          "DualShock 3, DualShock 4 (including PS4 guitars) and DualSense",
-          "Xbox One S, Elite 2 and Series controllers",
-          "Switch and Switch 2 Pro Controllers and Joy-Cons, and Nintendo Switch Online controllers",
-          "Wii Remotes with their extensions, and the Wii U Pro Controller",
-          "Steam Controllers (original and 2026) and the Guitar Hero Live iOS guitar, over Bluetooth LE",
-          "Another Santroller controller, generic Bluetooth gamepads, and Bluetooth LE MIDI"
-        ]
-      },
-      "usb_ps_controllers": {
-        "name": "PlayStation DualShock 3 / 4 & DualSense",
-        "interfaceType": "USB Host port",
-        "badge": "USB Host",
-        "description": "Plug in a DualShock 3, DualShock 4 or DualSense to use as an input or for PS4 authentication.",
-        "details": [
-          "All buttons, sticks and triggers are read, including the DualSense Edge",
-          "A DualShock 4 (or a licensed PS4 controller or PS4 auth dongle) can handle PS4 authentication. A DualSense can't handle PS5 authentication",
-          "Plugging a DualShock 3 in over USB pairs it with Santroller's Bluetooth",
-          "Works wired, or wirelessly through a Pico W or a supported Bluetooth dongle"
-        ]
-      },
-      "usb_ps3_instruments": {
-        "name": "PlayStation 3 Wireless Instruments & Dongles",
-        "interfaceType": "USB Host port",
-        "badge": "USB Host",
-        "description": "Plug PS3 Guitar Hero and Rock Band wireless dongles into the USB Host port.",
-        "details": [
-          "PS3 Guitar Hero guitars (Les Paul, World Tour, GH5 / Warriors of Rock)",
-          "PS3 Guitar Hero and Rock Band drums",
-          "PS3 Rock Band Stratocaster guitars",
-          "PS3 Rock Band 3 Pro Keys, Pro Guitars (Mustang / Squier) and MIDI Pro Adapter",
-          "PS3 DJ Hero turntables and Wii U / PS3 Guitar Hero Live dongles",
-          "Third-party PS3 USB controllers"
-        ]
-      },
-      "usb_modern_guitars": {
-        "name": "PS4 / PS5 / Xbox One Guitars",
-        "interfaceType": "USB Host / Bluetooth",
-        "badge": "USB & Bluetooth",
-        "description": "Current-generation wireless guitars work through their USB dongles (including CRKD and PDP Riffmaster), and native Bluetooth PS4 guitars also work wirelessly.",
-        "details": [
-          "Native Bluetooth PS4 instruments: Mad Catz Rock Band 4 Stratocaster, PDP Jaguar and Mad Catz Rock Band 4 drums connect directly over Bluetooth without a dongle",
-          "Native Xbox One instruments: Mad Catz Rock Band 4 Stratocaster, PDP Jaguar, and Mad Catz and PDP Rock Band 4 drums connect via the Xbox Wireless Adapter",
-          "USB dongle guitars: CRKD guitars, PDP Riffmaster, and Guitar Hero Live wireless dongles",
-          "PS4, PS5 and Xbox One dongle versions supported",
-          "Frets, strum, whammy and tilt are all supported"
-        ]
-      },
-      "usb_x360_wired": {
-        "name": "Xbox 360 Wired Controllers & Instruments",
-        "interfaceType": "USB Host port",
-        "badge": "USB Host",
-        "description": "Wired Xbox 360 controllers and instruments.",
-        "details": [
-          "X-Plorer guitar (Guitar Hero 2)",
-          "Wired Rock Band Stratocaster and drums",
-          "Xbox 360 Guitar Hero Live dongle",
-          "Rock Band 3 Pro Guitars through the Xbox 360 MIDI Pro Adapter",
-          "Official and third-party wired Xbox 360 controllers",
-          "Xbox 360 chatpads plugged into a wired controller, read as a keyboard"
-        ]
-      },
-      "usb_x360_wireless_receiver": {
-        "name": "Xbox 360 Wireless Gaming Receiver",
-        "interfaceType": "USB Host port",
-        "badge": "Wireless",
-        "description": "An Xbox 360 wireless receiver lets you connect up to 4 wireless Xbox 360 controllers or instruments.",
-        "details": [
-          "Works with wireless Les Paul, World Tour and GH5 guitars, Rock Band guitars and drums, and DJ Hero turntables",
-          "Official Microsoft receivers and clones both work",
-          "Sync with the receiver's button; controllers connecting and disconnecting are detected automatically",
-          "Xbox 360 chatpads on wireless controllers, read as a keyboard"
-        ]
-      },
-      "usb_xone_series": {
-        "name": "Xbox One / Series Controllers & Dongles",
-        "interfaceType": "USB Host port",
-        "badge": "USB Host",
-        "description": "Wired Xbox One and Series controllers work as inputs, and official or most third-party Xbox One controllers can handle Xbox One / Series authentication.",
-        "details": [
-          "Official and most third-party wired Xbox One / Series controllers",
-          "Xbox One Guitar Hero Live dongle",
-          "Skylanders, LEGO Dimensions and Disney Infinity portals",
-          "Authentication for Xbox One and Series consoles",
-          "Xbox One chatpads, read as a keyboard (wired, or through the Xbox Wireless Adapter)"
-        ]
-      },
-      "usb_xone_wireless_adapter": {
-        "name": "Xbox One Wireless PC Adapter (MediaTek MT76x2U)",
-        "interfaceType": "USB Host port",
-        "badge": "Wireless",
-        "description": "Santroller has a driver for the Microsoft Xbox Wireless Adapter, so wireless Xbox One / Series controllers and instruments can connect through the USB Host port.",
-        "details": [
-          "Includes the MT76x2U driver and firmware for the original (045e:02e6) and slim (045e:02fe) adapters",
-          "Connects wireless Xbox One / Series controllers, guitars and drums",
-          "Wireless controllers on the adapter can also handle Xbox One / Series authentication",
-          "The pairing button on the adapter works"
-        ]
-      },
-      "usb_nintendo_devices": {
-        "name": "Nintendo Switch Controllers & Wii USB Dongles",
-        "interfaceType": "USB Host port",
-        "badge": "USB Host",
-        "description": "Nintendo controllers and Wii USB instrument dongles.",
-        "details": [
-          "Switch / Switch 2 Pro Controllers, Joy-Cons (in the charging grip), Nintendo Switch Online controllers and third-party Pro-compatible pads (wired)",
-          "Wii Rock Band 1/2/3 guitar and drum dongles, Pro Keys, Pro Guitars and MIDI Pro Adapter",
-          "ION Drum Rocker (Wii)",
-          "HORI Taiko no Tatsujin drum (Switch)",
-          "raphnet-tech USB adapters (Wii extension, GameCube, N64 and more); Wii guitars, drums and DJ Hero turntables are recognised as instruments",
-          "Nintendo's Wii U / Switch GameCube controller adapter, all four ports, with rumble when its second cable is plugged in",
-          "EVORETRO / Mayflash style GameCube adapters in PC mode"
-        ]
-      },
-      "rhythm_dance_pads": {
-        "name": "Dance Pads",
-        "interfaceType": "USB Host port",
-        "badge": "Dance",
-        "description": "Use a dance pad on consoles or with your own profile.",
-        "details": [
-          "L-TEK dance pads (stock and LUFA firmware)",
-          "StepManiaX stage",
-          "Konami PS3 DDR pads and PS4 dance pads",
-          "DanceCon2040 pads in Spice2x mode"
-        ]
-      },
-      "rhythm_arcade": {
-        "name": "Project DIVA & Taiko Controllers",
-        "interfaceType": "USB Host port",
-        "badge": "Arcade",
-        "description": "Arcade-style rhythm controllers on the USB Host port.",
-        "details": [
-          "Project DIVA arcade-style controllers using the PD-Loader protocol, including the touch slider",
-          "HORI Project DIVA Mega Mix controller (Switch)",
-          "HORI Taiko no Tatsujin drum (Switch)"
-        ]
-      },
-      "usb_drawing_tablets": {
-        "name": "uDraw & Drawsome Drawing Tablets",
-        "interfaceType": "USB Host port or Wii extension",
-        "badge": "Tablet",
-        "description": "Use the THQ uDraw GameTablet or Ubisoft Drawsome as a pressure-sensitive drawing tablet on a PC, or on a different console from the one it was made for.",
-        "details": [
-          "PS3 uDraw, through its USB dongle",
-          "Xbox 360 uDraw, through an Xbox 360 wireless receiver",
-          "Wii uDraw and Drawsome, wired to the Wii extension connector",
-          "Shows up on a PC as a standard pen with pressure, on PS3 and Xbox 360 as a uDraw, and on a Wii as a uDraw or Drawsome",
-          "The PS3 and Xbox 360 uDraw's buttons and tilt can be mapped too",
-          "No tablet? A gamepad's stick and trigger can move the pen instead"
-        ],
-        "warning": "Tablet support is new, and not every tablet and console combination has been tested yet."
-      },
-      "usb_skylanders_portals": {
-        "name": "Skylanders Portals of Power",
-        "interfaceType": "USB Host port or Bluetooth",
-        "badge": "Portal",
-        "description": "Use a Skylanders portal on a different console from the one it was made for. Your figures are read by the real portal.",
-        "details": [
-          "PS3 / Wii / PC, Xbox 360 and Xbox One portals over USB",
-          "The Bluetooth portal and gamepad from Skylanders Trap Team on tablets",
-          "Shows up as a portal on PS3, PS4, PS5, Wii, Xbox 360 and Xbox One, and in RPCS3",
-          "Sound for portals with a speaker",
-          "Xbox One needs authentication, like any other controller"
-        ]
-      },
-      "usb_toy_portals": {
-        "name": "Disney Infinity Base & LEGO Dimensions Toy Pad",
-        "interfaceType": "USB Host port",
-        "badge": "Portal",
-        "description": "Use a Disney Infinity base or LEGO Dimensions toy pad on a different console from the one it was made for. Your figures are read by the real portal.",
-        "details": [
-          "PS3 / PS4 / Wii / PC, Xbox 360 and Xbox One portals over USB",
-          "Shows up as a portal on PS3, PS4, PS5, Wii, Xbox 360 and Xbox One, and in RPCS3",
-          "Each only works with its own game: an Infinity base can't be used for LEGO Dimensions or Skylanders",
-          "Xbox One needs authentication, like any other controller"
-        ],
-        "warning": "Support for these two is new and hasn't been tested with real portals or consoles yet."
-      },
-      "usb_microphones": {
-        "name": "USB Microphones & Headsets",
-        "interfaceType": "USB Host port",
-        "badge": "Audio",
-        "description": "Plug a USB microphone into the USB Host port, and Santroller passes it through as a microphone of its own, so you can sing with the same controller you play on.",
-        "details": [
-          "Any USB Audio Class 1 microphone, or the microphone half of a USB headset",
-          "Shows up next to your controller, so one cable carries both",
-          "With no other profile on USB, it shows up on its own as a Logitech USB Microphone, the one Wii and PS2 games look for",
-          "Xbox 360 and Xbox One only take a microphone on its own like this, not alongside a controller"
-        ]
-      },
-      "usb_streamdeck": {
-        "name": "Elgato Stream Deck & Stream Deck Pedal",
-        "interfaceType": "USB Host port",
-        "badge": "Pedals",
-        "description": "Use a Stream Deck Pedal as foot switches, for example for Star Power or a kick pedal, or Stream Deck keys as extra buttons.",
-        "details": [
-          "All three pedals are supported",
-          "Handy for Star Power / Overdrive without taking your hands off the guitar",
-          "Pedals and the first 12 keys can each be mapped to any button"
-        ]
-      },
-      "usb_other_controllers": {
-        "name": "Other USB Controllers",
-        "interfaceType": "USB Host port",
-        "badge": "USB Host",
-        "description": "Other controllers with their own drivers on the USB Host port.",
-        "details": [
-          "Original Xbox controllers",
-          "Xbox 360 Big Button controllers (through their receiver)",
-          "Steam Controller and Steam Deck",
-          "Google Stadia controller",
-          "Logitech G29 wheel in its PS4 mode: steering, pedals, the H shifter and the buttons around its dial",
-          "Another Santroller controller"
-        ]
-      },
-      "usb_generic_hid": {
-        "name": "Generic USB HID Gamepads, Keyboards & Mice",
-        "interfaceType": "USB Host port",
-        "badge": "USB Host",
-        "description": "Map any USB gamepad, keyboard or mouse to your Santroller profile.",
-        "details": [
-          "Keyboards: NKRO and 6KRO, bind any key to any button",
-          "Mice: bind movement and buttons to sticks or buttons",
-          "Gamepads: the first 12 buttons, the hat / D-pad, the X/Y/Z/Rx/Ry/Rz axes and brake / accelerator triggers can be mapped"
-        ]
-      },
-      "auth_security_dongles": {
-        "name": "Console Authentication (Controllers & Dongles)",
-        "interfaceType": "USB Host port",
-        "badge": "Authentication",
-        "description": "Plug in a genuine controller or an auth dongle, so a PS4, PS5, Xbox One or Xbox Series console accepts your controller.",
-        "details": [
-          "PS4: a DualShock 4, licensed PS4 controller, or PS4 auth dongle such as the Mayflash MagicBoots PS4",
-          "PS5: Besavior P5General",
-          "Xbox: official or most third-party wired Xbox One / Series controllers, a controller on the Xbox Wireless Adapter, or a harvested auth chip",
-          "Auth requests are passed through while you play"
-        ],
-        "guideLabel": "What to plug in for each console"
-      },
-      "auth_xone_harvested": {
-        "name": "Xbox One Security Auth Chip (Harvested)",
-        "interfaceType": "I2C (SDA / SCL + Reset)",
-        "badge": "Authentication",
-        "description": "Take the auth chip off an Xbox One controller board and wire it to the Pico over I2C, so Xbox One / Series authentication works without anything plugged in.",
-        "details": [
-          "Wired over I2C: SDA, SCL, 3.3V, GND and an optional reset pin",
-          "Add it as an Xbox One Auth Chip device in the Configurator",
-          "No controller needed on the USB Host port (if an Xbox controller is also plugged into the USB Host port, whichever is ready first handles auth)",
-          "Handles Xbox One and Series authentication"
-        ],
-        "guideLabel": "Auth chip guide"
-      },
-      "switches_mechanical": {
-        "name": "Mechanical & Arcade Switches",
-        "interfaceType": "Digital GPIO",
-        "badge": "Direct wiring",
-        "description": "Wire switches straight to the Pico's pins. Debouncing is handled in firmware.",
-        "details": [
-          "Any momentary switch (e.g. Cherry MX, Kailh, arcade microswitches)",
-          "Original guitar fret membranes and strum switches",
-          "Internal pull-ups by default, so wire each switch between the pin and GND; pull-down is also available",
-          "Adjustable debounce to stop double strums and ghost notes"
-        ],
-        "guideLabel": "Build guides"
-      },
-      "analog_whammy_joystick": {
-        "name": "Potentiometers, Hall Sensors & Joysticks",
-        "interfaceType": "Analog pins (GP26-GP28 on a Pico)",
-        "badge": "Analog",
-        "description": "Potentiometers or Hall effect sensors for whammy, plus analog sticks.",
-        "details": [
-          "10k linear potentiometers for whammy",
-          "Hall effect sensors for whammy that won't wear out",
-          "2-axis thumbstick modules with a push button",
-          "Piezos, with a conditioning circuit, for drum pads"
-        ]
-      },
-      "sensors_tilt_imu": {
-        "name": "Tilt Sensors & Digital Accelerometers",
-        "interfaceType": "Digital GPIO or I2C",
-        "badge": "Tilt",
-        "description": "Activate Star Power / Overdrive by tilting the guitar neck up.",
-        "details": [
-          "Ball or mercury tilt switches on a digital pin",
-          "I2C accelerometers (ADXL345, LIS3DH, MPU6050, plus compatible LIS3DSH, SC7A20 and MPU-6500 clones), detected automatically",
-          "Adjustable tilt threshold and range through the input's calibration"
-        ]
-      },
-      "periph_gh5_neck": {
-        "name": "Guitar Hero 5 / Band Hero Detachable Neck",
-        "interfaceType": "I2C (150 kHz)",
-        "badge": "Guitar neck",
-        "description": "Reads the GH5 / Band Hero neck through its original 4-pin connector, with no changes to the neck.",
-        "details": [
-          "Reads the 5 frets and the touch slider (as 5 tap zones) over I2C",
-          "Uses the original spring contacts (VCC, GND, SDA, SCL)",
-          "The neck stays detachable"
-        ]
-      },
-      "periph_crkd_neck": {
-        "name": "CRKD Guitar Neck Board",
-        "interfaceType": "UART (460,800 baud)",
-        "badge": "Guitar neck",
-        "description": "Reads CRKD guitar necks, which use a PY32F002B microcontroller.",
-        "details": ["460.8 kbps serial", "Frets, the neck D-pad, and solo frets on Rock Band necks"]
-      },
-      "periph_protar_neck": {
-        "name": "Mad Catz Rock Band 3 Pro Guitar Neck",
-        "interfaceType": "SPI (100 kHz, mode 1)",
-        "badge": "Pro Guitar",
-        "description": "Reads the 102-button Rock Band 3 Mustang Pro Guitar neck. (The Squier is supported through MIDI instead.)",
-        "details": [
-          "The fret held on each of the 6 strings (17 frets, 102 buttons on the neck)",
-          "The 5 coloured buttons and the solo flag",
-          "Uses MOSI, MISO, SCK and Attention / Chip Select"
-        ]
-      },
-      "periph_crazy_guitar": {
-        "name": "Crazy Guitar (Clone) Neck",
-        "interfaceType": "I2C (100 kHz)",
-        "badge": "Guitar neck",
-        "description": "Reads Crazy Guitar clone neck boards over I2C.",
-        "details": ["5 frets and 5 solo frets, read from the neck's EKT2101 key controller"]
-      },
-      "periph_wt_drum": {
-        "name": "Guitar Hero World Tour Drum Module",
-        "interfaceType": "SPI (500 kHz)",
-        "badge": "Drums",
-        "description": "Reads the drum module inside Guitar Hero World Tour drum kits.",
-        "details": [
-          "Hits and velocity for the 3 pads, 2 cymbals and kick pedal",
-          "Uses SPI with its own Chip Select line",
-          "Data is read as MIDI (notes plus velocity)"
-        ]
-      },
-      "periph_bh_drum": {
-        "name": "Band Hero / Guitar Hero 5 Drum Module",
-        "interfaceType": "I2C (100 kHz)",
-        "badge": "Drums",
-        "description": "Reads the drum module in Band Hero and GH5 drum kits.",
-        "details": [
-          "Pad and cymbal velocity over I2C",
-          "Replaces the shared mainboard; keeps the stock drum-brain chip and piezos"
-        ]
-      },
-      "periph_crkd_drum": {
-        "name": "CRKD Electronic Drum Interface",
-        "interfaceType": "UART (460,800 baud)",
-        "badge": "Drums",
-        "description": "Reads CRKD drum kit modules over serial.",
-        "details": [
-          "Direct serial connection",
-          "5 pads, 3 cymbals and 2 kick inputs, with velocity",
-          "Adjust the module's per-pad debounce, hold time and min / max thresholds from the Configurator"
-        ]
-      },
-      "periph_djh_turntable": {
-        "name": "DJ Hero Turntable Platter Sub-Module",
-        "interfaceType": "I2C (150 kHz)",
-        "badge": "Turntable",
-        "description": "Reads the platter module from a DJ Hero turntable.",
-        "details": [
-          "Platter rotation and the 3 stream buttons (Green / Red / Blue)",
-          "Left- or right-hand orientation, polled every 5 ms by default (adjustable)"
-        ]
-      },
-      "periph_infinium_fader": {
-        "name": "Infinium Optical Contactless Crossfader",
-        "interfaceType": "UART (31,250 baud)",
-        "badge": "Crossfader",
-        "description": "Optical crossfader used in DJ mixers and custom scratch builds.",
-        "details": [
-          "Optical, so it doesn't wear out like a pot",
-          "Read over serial, with a 95-step position"
-        ]
-      },
-      "periph_vtech_guitar": {
-        "name": "VTech KidiStar Guitar I/O Expander",
-        "interfaceType": "SPI (10 kHz) with Chip Select",
-        "badge": "Guitar",
-        "description": "Reads the VTech KidiStar guitar's I/O expander, so it can be converted into a Santroller controller.",
-        "details": ["Reads its 8 button inputs", "Drives the guitar's 8 LEDs (on / off)"]
-      },
-      "periph_secondary_pico": {
-        "name": "Secondary Pi Pico (I2C Coprocessor)",
-        "interfaceType": "I2C (400 kHz, address 0x75 or 0x76)",
-        "badge": "Second Pico",
-        "description": "Put a second Pico in the guitar neck to read the frets and sensors there, and send them to the main Pico over I2C.",
-        "details": [
-          "The second Pico runs Santroller in peripheral mode, and the main Pico keeps it updated over I2C",
-          "Only 4 wires between body and neck (VCC, GND, SDA, SCL)",
-          "Can read buttons, analog inputs and devices like matrices in the neck"
-        ],
-        "guideLabel": "Second Pico guide"
-      },
-      "exp_mpr121": {
-        "name": "MPR121 Capacitive Touch & Slider Sensor",
-        "interfaceType": "I2C (400 kHz)",
-        "badge": "Touch",
-        "description": "12-channel capacitive touch sensor. The best way to rewire a Guitar Hero World Tour touch slider.",
-        "details": [
-          "12 touch channels with automatic calibration",
-          "Fixed address (0x5A), so one MPR121 per I2C bus",
-          "Wire the World Tour slider to channels 0-4 and the frets to the next channels",
-          "Electrodes 4-11 can also be used as digital inputs or LED outputs"
-        ],
-        "guideLabel": "World Tour slider guide"
-      },
-      "exp_multiplexer": {
-        "name": "Analog / Digital Multiplexers (CD4051 & CD4067)",
-        "interfaceType": "GPIO select pins (S0-S3) + one ADC signal pin",
-        "badge": "Pin expander",
-        "description": "Turn one analog (ADC) pin into 8 or 16 inputs with a CD74HC4051 (8 channels) or CD74HC4067 (16 channels).",
-        "details": [
-          "CD4051: 8 channels, 3 address pins (S0-S2) and 1 signal pin",
-          "CD4067: 16 channels, 4 address pins (S0-S3) and 1 signal pin",
-          "Works for analog inputs and buttons (buttons need external pull resistors)",
-          "Optional settle delay for slower CD4051 parts"
-        ]
-      },
-      "exp_matrix_switch_network": {
-        "name": "Key Matrix & Switch Networks",
-        "interfaceType": "Row / column GPIO",
-        "badge": "Matrix",
-        "description": "Read lots of buttons with only a few pins, using a diode matrix or a switch network.",
-        "details": [
-          "Any GPIOs as rows / columns; use diodes to prevent ghosting",
-          "Switch networks, where each button joins two pins (like toy guitar or keypad membranes), scanned pin against pin",
-          "Useful for arcade panels, dance pads and keyboards"
-        ]
-      },
-      "exp_ads1115": {
-        "name": "ADS1115 16-Bit Precision ADC",
-        "interfaceType": "I2C (400 kHz + Alert)",
-        "badge": "16-bit ADC",
-        "description": "16-bit ADC for whammy, analog sticks or piezos when you need more resolution than the Pico's built-in ADC.",
-        "details": [
-          "4 single-ended channels",
-          "Uses the ALERT / RDY pin (required) to know when each conversion is ready",
-          "Address (0x48-0x4B) is detected automatically",
-          "Less noise and more resolution than the Pico's 12-bit ADC"
-        ]
-      },
-      "exp_rotary_encoder": {
-        "name": "Hardware Quadrature Rotary Encoders",
-        "interfaceType": "2 adjacent GPIO pins (A / B)",
-        "badge": "Encoder",
-        "description": "Optical and mechanical rotary encoders, for DJ Hero platters, dials and spinners.",
-        "details": [
-          "Read with PIO so ticks aren't missed at high speed",
-          "Reports movement or position, with adjustable divisor and update rate"
-        ]
-      },
-      "led_addressable_rgb": {
-        "name": "Addressable RGB LEDs (WS2812B / Neopixels)",
-        "interfaceType": "1 GPIO pin (PIO)",
-        "badge": "RGB",
-        "description": "Addressable LED strips and individual LEDs, driven by PIO.",
-        "details": [
-          "WS2812B, SK6812 (RGBW) and WS2813",
-          "Frets light up in their note colour when pressed",
-          "Lighting for strums, plus Star Power / Overdrive from games that send it (e.g. YARG, Stage Kit)",
-          "Player number LEDs, plus rainbow and fade animations"
-        ]
-      },
-      "led_apa102": {
-        "name": "APA102 / DotStar High-Speed SPI LEDs",
-        "interfaceType": "SPI (12 MHz, data + clock)",
-        "badge": "RGB",
-        "description": "Addressable LEDs with a separate clock line, so they don't have the timing issues of single-wire LEDs.",
-        "details": [
-          "Hardware SPI at 12 MHz",
-          "Separate data (MOSI) and clock (SCK) lines",
-          "Any colour order (RGB, GRB, BGR, etc.)"
-        ]
-      },
-      "led_stp16cpc": {
-        "name": "STP16CPC26 Constant-Current LED Driver",
-        "interfaceType": "SPI (latch + output enable)",
-        "badge": "LED driver",
-        "description": "16-channel constant-current LED driver, for original guitar LEDs, button backlights or arcade buttons.",
-        "details": [
-          "16 outputs per chip, chainable for more, with one resistor setting the current for all of them",
-          "Controlled over SPI (MOSI, SCK, LE, OE)",
-          "No resistor needed per LED, which suits custom PCBs and lit frets"
-        ]
-      },
-      "led_dmx512": {
-        "name": "DMX512 Stage Lighting Interface",
-        "interfaceType": "1 GPIO (PIO) + RS-485 transceiver",
-        "badge": "Stage lighting",
-        "description": "Drive DMX stage lights, strobes and smoke machines in time with the game.",
-        "details": [
-          "Outputs DMX512 (250 kbps) on one GPIO; needs an RS-485 transceiver such as a MAX485",
-          "Up to 512 channels; channels can follow inputs, notes, multiplier, Star Power and Rock Band Stage Kit fog / strobe / lights"
-        ]
-      },
-      "led_mono_display": {
-        "name": "Monochrome OLED Displays (SSD1306 / SSD1309 / SH1106 / SH1107)",
-        "interfaceType": "I2C or SPI",
-        "badge": "Display",
-        "description": "Small OLED screens that show text, images, bars and joystick positions, driven from your inputs like LEDs.",
-        "details": [
-          "128 x 64 and 128 x 32 panels, and 128 x 128 or 64 x 128 SH1107 panels",
-          "SSD1309 for the 2.42\" displays without a charge pump",
-          "I2C (address 0x3C by default) or SPI with a data / command pin; chip select and reset are optional",
-          "Text, images, bars, rectangles, circles and a joystick box, each shown or filled by an input",
-          "Rotate in quarter turns to mount it sideways or upside down"
-        ]
-      },
-      "led_discrete": {
-        "name": "Discrete Single-Colour LEDs",
-        "interfaceType": "Digital or PWM GPIO",
-        "badge": "LEDs",
-        "description": "Ordinary single-colour LEDs, such as the original faceplate LEDs or player lights, each with a resistor.",
-        "details": [
-          "Player 1-4 lights",
-          "Star Power / Overdrive indicator",
-          "Status LEDs (Bluetooth connected, console authenticated, console mode)"
-        ]
-      },
-      "pwr_max1704x": {
-        "name": "MAX1704x (MAX17043 / 44 / 48 / 49) Fuel Gauge IC",
-        "interfaceType": "I2C (400 kHz)",
-        "badge": "Battery",
-        "description": "Battery fuel gauge for LiPo / Li-ion cells, giving an accurate charge percentage.",
-        "details": [
-          "Reports battery percentage over I2C",
-          "Battery level is reported to PS4, Switch, PC (HID) and Bluetooth hosts"
-        ]
-      },
-      "pwr_adc_battery": {
-        "name": "ADC Voltage Divider Battery Monitor",
-        "interfaceType": "Analog pin (GP26-GP29; GP29 reads VSYS on a Pico)",
-        "badge": "Battery",
-        "description": "Measure a single-cell LiPo using the Pico's built-in 3:1 voltage divider.",
-        "details": [
-          "GP29 reads VSYS (about 3.3V empty to 4.2V full)",
-          "Divider ratio and voltage thresholds can be set in the Configurator",
-          "Reports the battery level to PS4, Switch, PC (HID) and Bluetooth hosts, with no extra parts needed on a Pico"
-        ]
-      },
-      "pwr_management_sleep": {
-        "name": "Power Management & Inactivity Sleep",
-        "interfaceType": "Heartbeat, inactivity and wake pins",
-        "badge": "Sleep",
-        "description": "Turn off LEDs and other hardware when the controller isn't being used.",
-        "details": [
-          "Heartbeat pin to stop power banks from turning off",
-          "Inactivity pin can hold a MOSFET off or pulse a battery module's power button",
-          "Sleeps when idle and not connected over USB, and wakes from a chosen wake button",
-          "LED and Bluetooth auto-off timeouts"
-        ]
-      },
-      "bus_wii_extension": {
-        "name": "Wii Extension Bus (I2C Input)",
-        "interfaceType": "I2C (3.3V SDA / SCL)",
-        "badge": "Console controller",
-        "description": "Read Wii Guitar Hero guitars and drums, DJ Hero turntables, Taiko drums, Classic Controllers, Nunchuks and uDraw / Drawsome tablets through the Wii extension connector.",
-        "details": [
-          "Plug the controller in as-is, no need to open it up",
-          "Frets, strum, whammy, joystick and touch slider",
-          "Makes a USB adapter for Wii instruments"
-        ],
-        "guideLabel": "Wii adapter guide"
-      },
-      "bus_wii_emulation": {
-        "name": "Wii Extension Port Emulation (Hardware Bus)",
-        "interfaceType": "I2C (3.3V)",
-        "badge": "Console output",
-        "description": "Act as a Wii extension (Classic Controller, Guitar Hero guitar or drums, DJ Hero turntable, Taiko drum, or uDraw / Drawsome tablet) so you can plug into a real Wii Remote.",
-        "details": [
-          "Santroller handles the encrypted extension protocol",
-          "Plug into a Wii Remote to play Wii Guitar Hero wirelessly"
-        ]
-      },
-      "bus_ps2_controller": {
-        "name": "PlayStation 1 & 2 Controller Bus (SPI Input)",
-        "interfaceType": "SPI with ACK",
-        "badge": "Console controller",
-        "description": "Read PS1 / PS2 controllers (digital, DualShock, DualShock 2, NegCon, JogCon, GunCon, flight stick, mouse) and Guitar Hero, Pop'n Music, GuitarFreaks, DrumMania and Taiko (TaTaCon) controllers.",
-        "details": [
-          "PS2 Guitar Hero guitars, DualShock 2 controllers, Pop'n Music, GuitarFreaks and DrumMania controllers",
-          "Pressure-sensitive buttons and analog sticks",
-          "Rumble is passed through to DualShock controllers",
-          "Makes a USB adapter for PS2 instruments"
-        ],
-        "guideLabel": "PS2 adapter guide"
-      },
-      "bus_ps2_emulation": {
-        "name": "PlayStation 1 & 2 Port Emulation (Output)",
-        "interfaceType": "SPI pins (CMD, ATT, ACK, DATA, CLK)",
-        "badge": "Console output",
-        "description": "Act as a PS1 / PS2 controller so you can plug into a real PlayStation or PS2.",
-        "details": [
-          "Can act as a DualShock / DualShock 2 (with pressure buttons), Guitar Hero guitar, Taiko drum, Pop'n Music, beatmania IIDX, GuitarFreaks or DrumMania controller",
-          "Plugs straight into the console's controller port"
-        ]
-      },
-      "bus_snes_pad": {
-        "name": "Super Nintendo (SNES) / NES Controller Bus",
-        "interfaceType": "3-pin serial (clock, latch, data)",
-        "badge": "Retro",
-        "description": "Read SNES and NES controllers and the SNES Mouse.",
-        "details": [
-          "Standard 4021 shift register controllers over clock, latch and data",
-          "Read in under a millisecond"
-        ]
-      },
-      "bus_snes_emulation": {
-        "name": "SNES / NES Port Emulation (Output)",
-        "interfaceType": "3-pin serial (clock, latch, data)",
-        "badge": "Console output",
-        "description": "Act as a SNES or NES controller so you can plug into a real console.",
-        "details": [
-          "Plugs straight into the console's controller port",
-          "Clock, latch and data handled with PIO"
-        ]
-      },
-      "bus_joybus": {
-        "name": "Nintendo Joybus (N64 & GameCube Controller Bus)",
-        "interfaceType": "Joybus (PIO)",
-        "badge": "Console controller",
-        "description": "Read N64 and GameCube controllers.",
-        "details": [
-          "Joybus protocol handled with PIO",
-          "GameCube controllers (including WaveBird) and N64 controllers, with rumble"
-        ]
-      },
-      "bus_joybus_emulation": {
-        "name": "GameCube / N64 Joybus Port Emulation (Output)",
-        "interfaceType": "Joybus (PIO)",
-        "badge": "Console output",
-        "description": "Act as a GameCube or N64 controller, for GameCube and N64 consoles and the Wii's GameCube ports.",
-        "details": [
-          "Works with GameCube, N64, the Wii's GameCube ports, and GameCube USB adapters",
-          "Console rumble is passed back",
-          "Joybus timing handled with PIO"
-        ]
-      },
-      "bus_xbox360_rf": {
-        "name": "Xbox 360 RF Wireless Module (Front Panel)",
-        "interfaceType": "2-wire serial (data, clock) + USB",
-        "badge": "Wireless",
-        "description": "Wire up the front-panel RF board from an Xbox 360 and connect its USB lines to the USB Host port to make a wireless receiver.",
-        "details": [
-          "Works with RF boards from both original and Slim consoles",
-          "Wireless controllers, guitars and drums",
-          "Sync from a button or from the Configurator; Ring of Light boot animation"
-        ],
-        "guideLabel": "Xbox 360 RF module guide"
-      },
-      "bus_midi": {
-        "name": "MIDI 5-Pin DIN & USB-MIDI Devices",
-        "interfaceType": "UART / USB / Bluetooth",
-        "badge": "MIDI",
-        "description": "Connect electronic drum kits, MIDI keyboards or other MIDI devices.",
-        "details": [
-          "5-pin DIN MIDI IN using an optocoupler on a UART (31,250 baud)",
-          "USB MIDI devices on the USB Host port",
-          "Bluetooth LE MIDI (Pico W or Bluetooth dongle)",
-          "Note, CC and pitch bend inputs, including Rock Band Pro Guitar MIDI",
-          "Map MIDI notes and velocity to Rock Band Pro Drums pads and cymbals"
-        ]
-      }
-    }
-  },
-  "compatibility": {
-    "title": "Console Compatibility",
-    "subtitle": "Which emulation mode to use on each console, from the NES to the PS5, how console authentication works, and setup guides for Wii and PS2 homebrew and the RPCS3 emulator.",
-    "tabs": {
-      "matrix": "Compatibility",
-      "modes": "Emulation Modes",
-      "wii": "Wii Bluetooth",
-      "auth": "Authentication",
-      "festival": "Fortnite Festival",
-      "brainslug": "Wii Brainslug",
-      "pademu": "PS2 PADEMU",
-      "rpcs3": "RPCS3"
-    },
-    "matrix": {
-      "filterLabel": "Console:",
-      "filters": {
-        "all": "All Consoles",
-        "playstation": "PlayStation (PS2-PS5)",
-        "xbox": "Xbox (OG, 360, One, Series)",
-        "nintendo": "Nintendo (NES to Switch 2)",
-        "pc": "PC / Mac / Linux / Arcade"
-      },
-      "columns": {
-        "console": "Console",
-        "games": "Game / Scenario",
-        "mode": "Emulation Mode",
-        "connection": "Connection",
-        "status": "Status",
-        "requirements": "Requirements"
-      },
-      "noRequirements": "None",
-      "status": {
-        "nativePlugAndPlay": "Plug & Play",
-        "nativeUsb": "USB",
-        "setupRequired": "Setup Required",
-        "legacyMode": "Legacy Mode",
-        "authRequired": "Auth Required",
-        "noAuthNeeded": "No Auth Needed",
-        "specialAuthDongle": "Auth Dongle Required",
-        "nativeWireless": "Wireless",
-        "nativeProtocol": "Supported"
-      },
-      "rows": {
-        "pc": {
-          "console": "PC / Windows / Linux / Mac",
-          "games": "Clone Hero, YARG, Fortnite Festival, emulators (RPCS3, PCSX2, Dolphin)",
-          "recommendedMode": "XInput or DirectInput (Gamepad / GH Guitar / RB Guitar)",
-          "connection": "Direct USB",
-          "notes": "No setup needed. Whammy, tilt and RGB LEDs all work."
-        },
-        "pc_arcade": {
-          "console": "PC",
-          "games": "Spice2x (DanceCon), PD-Loader (Project DIVA), MIDI software, keyboard games",
-          "recommendedMode": "Spice2x / PD-Loader console mode, MIDI, or Keyboard & Mouse",
-          "connection": "Direct USB",
-          "notes": "Force the Spice2x or PD-Loader console mode on the profile for those loaders. MIDI and Keyboard & Mouse profiles show up as standard USB MIDI and keyboard devices."
-        },
-        "pc_bluetooth": {
-          "console": "PC / Mac / Android / iOS",
-          "games": "Anything that takes a Bluetooth gamepad or keyboard",
-          "recommendedMode": "Bluetooth Gamepad / Instrument / Keyboard",
-          "connection": "Bluetooth (Pico W or USB dongle)",
-          "notes": "Pair like any Bluetooth controller. Most consoles won't pair with a Bluetooth gamepad, so use a second Pico W as a Bluetooth receiver for those.",
-          "pluginOrAuth": "Pico W, Pico 2 W or a USB Bluetooth dongle"
-        },
-        "gh_arcade": {
-          "console": "Guitar Hero Arcade cabinet",
-          "games": "Guitar Hero Arcade",
-          "recommendedMode": "Guitar Hero Arcade console mode",
-          "connection": "Direct USB",
-          "notes": "Acts as the cabinet's guitar. Force the Guitar Hero Arcade console mode on the profile."
-        },
-        "ps3": {
-          "console": "PlayStation 3",
-          "games": "Guitar Hero, Rock Band (including Pro Keys and Pro Guitar), DJ Hero, GH Live, Power Gig, uDraw, racing games and regular games",
-          "recommendedMode": "PS3 Guitar / Drums / Turntable / Pro Keys / Pro Guitar / Drawing Tablet / Wheel / Gamepad",
-          "connection": "Direct USB",
-          "notes": "Works out of the box. The PS3 doesn't authenticate controllers. Wheels appear as a Logitech G27, since PS3 racing games only take wheels they know."
-        },
-        "ps_portals": {
-          "console": "PlayStation 3 / 4 / 5",
-          "games": "Skylanders, Disney Infinity, LEGO Dimensions",
-          "recommendedMode": "Skylanders / Disney Infinity / LEGO Dimensions Portal",
-          "connection": "Direct USB, with a real portal on the USB Host port",
-          "notes": "Passes on a real portal made for any console, as long as it's for the same game series. The PlayStation doesn't authenticate portals."
-        },
-        "ps2_usb": {
-          "console": "PlayStation 2",
-          "games": "Rock Band 1 & 2, GH World Tour, GH5, Band Hero",
-          "recommendedMode": "Rock Band Guitar / Drums or GH Guitar",
-          "connection": "Direct USB",
-          "notes": "These later PS2 rhythm games support USB instruments directly."
-        },
-        "ps2_port": {
-          "console": "PlayStation 2",
-          "games": "Any PS2 game, including Guitar Hero 1 & 2, Taiko no Tatsujin, pop'n music, beatmania IIDX, GuitarFreaks and DrumMania",
-          "recommendedMode": "PS2 controller port emulation (Gamepad / GH Guitar / Taiko / pop'n / beatmania / GuitarFreaks / DrumMania)",
-          "connection": "PS2 controller port (wired)",
-          "notes": "Wire the Pico to a PS2 controller plug and it acts as a real PS2 controller. No homebrew needed, and it works with retail discs."
-        },
-        "ps2_pademu": {
-          "console": "PlayStation 2",
-          "games": "Guitar Hero 1 & 2, regular DualShock games",
-          "recommendedMode": "PS3 Gamepad / Guitar (with PADEMU) or PS2 controller bus",
-          "connection": "USB (with PADEMU) or PS2 controller port",
-          "notes": "Older PS2 games only read controllers in the front controller ports. Either use OPL with PADEMU, or wire the Pico to a PS2 controller port.",
-          "pluginOrAuth": "<pademu>PADEMU in Open PS2 Loader</pademu>"
-        },
-        "ps2_keyboardmania": {
-          "console": "PlayStation 2",
-          "games": "KeyboardMania",
-          "recommendedMode": "KeyboardMania Controller",
-          "connection": "Direct USB",
-          "notes": "A KeyboardMania profile is detected by the PS2 automatically and acts as the official USB KeyboardMania controller."
-        },
-        "ps4_rb4": {
-          "console": "PlayStation 4",
-          "games": "Rock Band 4",
-          "recommendedMode": "PS3 Guitar / PS3 Drums",
-          "connection": "Direct USB",
-          "notes": "Rock Band 4 accepts PS3 instruments without authentication, but you can't use them to navigate the PS4 home menu."
-        },
-        "ps4_native": {
-          "console": "PlayStation 4",
-          "games": "PS4 games, including the home menu, Taiko no Tatsujin, Project DIVA and racing games",
-          "recommendedMode": "PS4 Gamepad / Instrument / Taiko / Project DIVA / Wheel",
-          "connection": "USB + USB Host passthrough",
-          "notes": "Needs authentication. Plug a DualShock 4 or Mayflash MAGPS4 into the Santroller USB Host port.",
-          "pluginOrAuth": "<auth>DualShock 4 / MAGPS4</auth>"
-        },
-        "ps45_festival": {
-          "console": "PlayStation 4 / 5",
-          "games": "Fortnite Festival (Pro Lead / Bass / Drums)",
-          "recommendedMode": "Keyboard Profile (Festival Preset / Custom Keys)",
-          "connection": "Direct USB",
-          "notes": "Use a Keyboard profile. Keyboards don't need to authenticate, and you can bind whatever keys you like."
-        },
-        "ps5_rb4": {
-          "console": "PlayStation 5",
-          "games": "Rock Band 4",
-          "recommendedMode": "PS3 Guitar / PS3 Drums",
-          "connection": "Direct USB",
-          "notes": "Rock Band 4 accepts PS3 instruments without authentication."
-        },
-        "ps5_native": {
-          "console": "PlayStation 5",
-          "games": "PS5 games, including racing games",
-          "recommendedMode": "PS5 Gamepad / Instrument / Fight Stick / Wheel",
-          "connection": "USB + USB Host passthrough",
-          "notes": "PS5 games need a Besavior P5General plugged into the Santroller USB Host port.",
-          "pluginOrAuth": "<auth>Besavior P5General</auth>"
-        },
-        "x360": {
-          "console": "Xbox 360",
-          "games": "Guitar Hero, Rock Band (including Pro Keys and Pro Guitar), DJ Hero, GH Live, uDraw, Skylanders, Disney Infinity, LEGO Dimensions, dance, racing, arcade stick and flight stick games",
-          "recommendedMode": "Xbox 360 Guitar / Drums / Turntable / Pro Keys / Pro Guitar / Drawing Tablet / Toy Portal / Wheel / Dance Pad / Gamepad",
-          "connection": "Direct USB",
-          "notes": "Santroller handles Xbox 360 authentication itself, so no extra hardware is needed. A Microphone profile on its own shows up as the Logitech USB Microphone for singing."
-        },
-        "xbone_festival": {
-          "console": "Xbox One / Series X|S",
-          "games": "Fortnite Festival (Pro Lead / Bass / Drums)",
-          "recommendedMode": "Keyboard Profile (Festival Preset / Custom Keys)",
-          "connection": "Direct USB",
-          "notes": "Use a Keyboard profile. Keyboards don't need to authenticate, and you can bind whatever keys you like."
-        },
-        "xbone_native": {
-          "console": "Xbox One / Series X|S",
-          "games": "Rock Band 4, Guitar Hero Live, Skylanders, Disney Infinity, LEGO Dimensions, racing games and other Xbox One / Series games",
-          "recommendedMode": "Xbox One Gamepad / Instrument / GH Live Guitar / Toy Portal / Wheel, or Wireless Legacy Adapter",
-          "connection": "USB Host passthrough or I2C auth chip",
-          "notes": "Authenticate with official or most third-party Xbox One controllers on the USB Host port, or with an auth chip taken from an Xbox One controller and wired over I2C.",
-          "pluginOrAuth": "<auth>Xbox One controller or I2C auth chip</auth>"
-        },
-        "wii_rb": {
-          "console": "Nintendo Wii & Wii U",
-          "games": "Rock Band 1, 2, 3, Beatles, Green Day, LEGO Rock Band",
-          "recommendedMode": "Rock Band Guitar / Drums / Pro Keys / Pro Guitar (Wii USB)",
-          "connection": "Direct USB",
-          "notes": "Wii Rock Band games use USB instruments. Use a Rock Band profile and plug in. Pro Keys and both Pro Guitars work in Rock Band 3."
-        },
-        "wii_gh": {
-          "console": "Nintendo Wii & Wii U",
-          "games": "Guitar Hero, Band Hero, DJ Hero, uDraw and Drawsome games",
-          "recommendedMode": "Wii Remote emulation (Pico W or Bluetooth dongle)",
-          "connection": "Bluetooth, USB (Brainslug) or Wii extension cable",
-          "notes": "Santroller can act as a Wii Remote over Bluetooth using a Pico W or a USB Bluetooth dongle. This works on an unmodified Wii with retail discs. Otherwise, use Brainslug on a modded Wii or wire up a Wii extension cable.",
-          "pluginOrAuth": "<wii>Bluetooth (Pico W or USB dongle)</wii> or <brainslug>Brainslug (USB)</brainslug>"
-        },
-        "wii_portals": {
-          "console": "Nintendo Wii & Wii U",
-          "games": "Skylanders, Disney Infinity, LEGO Dimensions",
-          "recommendedMode": "Skylanders / Disney Infinity / LEGO Dimensions Portal",
-          "connection": "Direct USB, with a real portal on the USB Host port",
-          "notes": "Passes on a real portal made for any console, as long as it's for the same game series."
-        },
-        "wii_ext": {
-          "console": "Nintendo Wii & Wii U",
-          "games": "Guitar Hero, DJ Hero, Taiko no Tatsujin, uDraw and Drawsome games, Classic Controller games",
-          "recommendedMode": "Wii extension emulation (GH Guitar / GH Drums / Turntable / Taiko / Drawing Tablet / Classic Controller)",
-          "connection": "Wii Remote extension port (wired)",
-          "notes": "Wire the Pico to a Wii extension plug and it acts as an extension in a real Wii Remote. Guitar Hero guitars and drums, DJ Hero turntables, Taiko drums and drawing tablets are sent as those extensions; every other profile type is sent as a Classic Controller."
-        },
-        "switch": {
-          "console": "Nintendo Switch / Switch 2",
-          "games": "All Switch games (e.g. Taiko no Tatsujin, Project DIVA, Rhythm Sprout)",
-          "recommendedMode": "Switch Pro Controller, Taiko Drum or Project DIVA controller",
-          "connection": "Direct USB",
-          "notes": "Enable \"Pro Controller Wired Communication\" under System Settings → Controllers and Sensors. Taiko and Project DIVA profiles act as the licensed HORI controllers."
-        },
-        "gamecube": {
-          "console": "GameCube (and Wii GameCube ports)",
-          "games": "All GameCube games, plus GameCube-controller games on the Wii",
-          "recommendedMode": "GameCube controller emulation (Gamepad / Speed Force wheel)",
-          "connection": "GameCube controller port (wired)",
-          "notes": "Wire the Pico to a GameCube controller plug. Wheel profiles act as a Speed Force wheel."
-        },
-        "n64": {
-          "console": "Nintendo 64",
-          "games": "All N64 games",
-          "recommendedMode": "N64 controller emulation",
-          "connection": "N64 controller port (wired)",
-          "notes": "Uses the same wiring as GameCube emulation. Set the console to N64 on the GameCube / N64 emulation device."
-        },
-        "snes": {
-          "console": "SNES / NES",
-          "games": "All SNES and NES games",
-          "recommendedMode": "SNES / NES controller emulation",
-          "connection": "SNES or NES controller port (wired)",
-          "notes": "Wire the Pico to a SNES or NES controller plug, then pick the console on the SNES / NES emulation device."
-        },
-        "ogxbox": {
-          "console": "Original Xbox",
-          "games": "All original Xbox games",
-          "recommendedMode": "Original Xbox (ogxbox)",
-          "connection": "USB to Xbox port adapter",
-          "notes": "Santroller speaks the original Xbox controller protocol. You need a USB to Xbox controller port adapter cable."
-        },
-        "rpcs3": {
-          "console": "RPCS3 (PS3 emulator)",
-          "games": "Guitar Hero, Rock Band, DJ Hero, Guitar Hero Live, Skylanders, Disney Infinity, LEGO Dimensions",
-          "recommendedMode": "PS3 instrument or Toy Portal (switches automatically)",
-          "connection": "Direct USB",
-          "notes": "Rock Band, DJ Hero and GH Live instruments and toy portals use USB passthrough with no setup. Guitar Hero guitars need a one-time setup with RPCS3's SDL pad handler.",
-          "pluginOrAuth": "<rpcs3>RPCS3 setup guide</rpcs3>"
+    "backToBuild": "Back to {{build}}",
+    "wii-bluetooth": {
+      "title": "Wii over Bluetooth",
+      "subtitle": "Play Guitar Hero, Band Hero and DJ Hero on an unmodified Wii or Wii U",
+      "description": "Have your controller act as a Wii Remote over Bluetooth, which works with retail discs and no homebrew. Needs a Pico W, or a Pico with a USB Bluetooth adapter.",
+      "estimatedTime": "5 - 10 mins",
+      "steps": {
+        "pair": {
+          "title": "Pair With the Wii",
+          "shortTitle": "Pair",
+          "description": "Set up the profile, then pair it with the console."
         }
-      }
-    },
-    "modes": {
-      "intro": "Each profile's controller type decides what it emulates, and Santroller detects which console it's plugged into. To pick the console yourself, use <strong>Force Console Mode</strong> on the profile's assignment.",
-      "cards": {
-        "ghGuitar": {
-          "title": "Guitar Hero Guitar",
-          "badge": "Guitar Hero",
-          "description": "Acts like a Guitar Hero guitar on PS3, Xbox 360, Wii and PS2: five frets, strum up/down, whammy, tilt and Star Power.",
-          "features": [
-            "Works with Guitar Hero games on PS3, 360 and Wii",
-            "Supports the touch slider on guitars that have one",
-            "Whammy calibration settings"
-          ]
-        },
-        "rbGuitar": {
-          "title": "Rock Band Guitar",
-          "badge": "Rock Band",
-          "description": "Acts like a Rock Band Stratocaster: five frets plus five solo frets, the 5-way pickup switch, whammy and tilt for Overdrive.",
-          "features": [
-            "Solo frets register as solo notes in Rock Band",
-            "Pickup switch controls the effects in RB2, RB3 and RB4",
-            "Works over USB in Rock Band 1 to 4"
-          ]
-        },
-        "rbDrums": {
-          "title": "Rock Band Drums & Pro Drums",
-          "badge": "Drums",
-          "description": "Four pads, kick pedal and optional Pro Drums cymbals, with velocity.",
-          "features": [
-            "Pro Drums cymbals are reported separately to Rock Band 3 and 4",
-            "Electronic drum kits work over MIDI IN or USB MIDI",
-            "Crosstalk and debounce filtering for piezo pads"
-          ]
-        },
-        "djh": {
-          "title": "DJ Hero Turntable",
-          "badge": "DJ Hero",
-          "description": "Acts like a DJ Hero turntable: platter encoders, the three stream buttons, crossfader, Euphoria button and effects dial.",
-          "features": ["High-resolution platter tracking", "Crossfader calibration"]
-        },
-        "ghl": {
-          "title": "Guitar Hero Live Guitar",
-          "badge": "GH Live",
-          "description": "Acts like a Guitar Hero Live guitar, with the 6-button (3x2) fret layout, strum bar, whammy, tilt and Hero Power.",
-          "features": [
-            "Works on PS3, Wii U, Xbox 360, PS4 and Xbox One",
-            "On Xbox One, a Guitar Hero Live profile works alongside the Wireless Legacy Adapter"
-          ]
-        },
-        "proInstruments": {
-          "title": "Rock Band 3 Pro Instruments",
-          "badge": "Pro",
-          "description": "Acts like the Rock Band 3 Pro Keys keyboard or the Mustang and Squier Pro Guitars.",
-          "features": [
-            "Works on PS3, Xbox 360 and Wii",
-            "A MIDI keyboard can be played as Pro Keys",
-            "A real Squier or Mustang Pro Guitar can be read over MIDI or from its neck"
-          ]
-        },
-        "festival": {
-          "title": "Fortnite Festival",
-          "badge": "Fortnite Festival",
-          "description": "Fortnite Festival is set up with a profile rather than a dedicated mode, so you choose the key bindings yourself.",
-          "features": [
-            "<strong>Key bindings:</strong> Pick the key for every fret, strum direction and menu button.",
-            "<strong>Presets:</strong> Load bindings for Lead Guitar, Pro Guitar, Drums or Pro Drums in one click.",
-            "<strong>Consoles:</strong> A Keyboard profile works on PS4, PS5 and Xbox without authentication.",
-            "<strong>Overdrive:</strong> Map a button to 'Select (Star Power)' for Overdrive. It sends D-pad Left on Xbox One/Series, PS4/5 and Switch, and Select everywhere else."
-          ]
-        },
-        "gamepad": {
-          "title": "Gamepad, Fight Stick & Dance Pad",
-          "badge": "General",
-          "description": "Modes for regular controllers, arcade sticks, flight sticks and dance pads.",
-          "features": [
-            "XInput (PC/Xbox), DirectInput (PS3/Switch), PS4, PS5 and original Xbox",
-            "Fight stick and flight stick types on Xbox 360, plus fight sticks on PS4 and PS5",
-            "Dance pads on Xbox 360 and PC"
-          ]
-        },
-        "arcadeRhythm": {
-          "title": "Taiko, Project DIVA & BEMANI",
-          "badge": "Arcade Rhythm",
-          "description": "Drums and button controllers for arcade-style rhythm games.",
-          "features": [
-            "<strong>Taiko no Tatsujin:</strong> HORI drum on Switch and PS4, PS2 Taiko drum through the controller port, and the Wii Taiko drum extension",
-            "<strong>Project DIVA:</strong> HORI controller on Switch and PS4, PD-Loader on PC",
-            "<strong>BEMANI on PS2:</strong> pop'n music, beatmania IIDX, GuitarFreaks and DrumMania through the controller port, and KeyboardMania over USB"
-          ]
-        },
-        "wheel": {
-          "title": "Racing Wheel",
-          "badge": "Wheel",
-          "description": "Acts like the wheel each console's racing games expect.",
-          "features": [
-            "Logitech G27 on PS3 and G29 on PS4, plus native PS5 and Xbox One wheel support",
-            "Xbox 360 and original Xbox wheels",
-            "Speed Force wheel on the GameCube"
-          ]
-        },
-        "consolePorts": {
-          "title": "Retro Controller Ports",
-          "badge": "Wired",
-          "description": "Wire the Pico straight to a console's own controller plug instead of using USB.",
-          "features": [
-            "<strong>PS2:</strong> Gamepad, Guitar Hero guitar, Taiko and BEMANI controllers",
-            "<strong>Wii Remote extension:</strong> Guitar Hero guitar and drums, DJ Hero turntable, Taiko drum, uDraw or Drawsome tablet, or Classic Controller",
-            "<strong>GameCube / N64:</strong> one plug wiring, pick the console in the device settings",
-            "<strong>SNES / NES:</strong> one plug wiring, pick the console in the device settings"
-          ]
-        },
-        "pcModes": {
-          "title": "PC & Arcade Loaders",
-          "badge": "PC",
-          "description": "Console modes for specific PC software and arcade hardware. Force them on the profile's assignment.",
-          "features": [
-            "<strong>Spice2x:</strong> appears as a DanceCon pad",
-            "<strong>PD-Loader:</strong> Project DIVA Arcade on PC",
-            "<strong>Guitar Hero Arcade:</strong> acts as the cabinet's guitar",
-            "<strong>Tip:</strong> the configurator can't connect while these modes are forced, so add a hold button trigger to the rule and plug in without holding it to configure the device"
-          ]
-        },
-        "toyPortals": {
-          "title": "Toy Portals",
-          "badge": "Portal",
-          "description": "Passes a real portal on the USB Host port through to a different console from the one it was made for.",
-          "features": [
-            "<strong>Skylanders:</strong> any console's portal over USB, or the Bluetooth one for tablets, with sound for portals with a speaker",
-            "<strong>Disney Infinity</strong> and <strong>LEGO Dimensions:</strong> any console's portal over USB. These are new and haven't been tested with real portals yet",
-            "<strong>Same game series only:</strong> a portal can't be used for another series",
-            "<strong>Consoles:</strong> PS3, PS4, PS5, Wii, Wii U, Xbox 360, Xbox One and RPCS3. Xbox One needs authentication"
-          ]
-        },
-        "keyboardMidiMic": {
-          "title": "Keyboard, MIDI & Microphone",
-          "badge": "Extras",
-          "description": "Profiles that show up as standard USB devices instead of a controller.",
-          "features": [
-            "<strong>Keyboard & Mouse:</strong> bind any input to a key or mouse movement, over USB or Bluetooth",
-            "<strong>MIDI:</strong> a class-compliant USB MIDI device for DAWs and drum software",
-            "<strong>Microphone:</strong> passes a USB mic on the USB Host port through as a Logitech USB Microphone, which Rock Band, Guitar Hero and other singing games accept"
-          ]
-        }
-      }
-    },
-    "wiiBluetooth": {
+      },
       "alertTitle": "Works on an unmodified console",
       "alertBody": "Santroller can <strong>act as a Wii Remote</strong> over Bluetooth, so you can play <strong>Guitar Hero, Band Hero and DJ Hero</strong> on a stock Wii or Wii U with retail discs.",
       "hardwareTitle": "What you need",
@@ -7074,116 +5746,34 @@
       "hardwareDongle": "<strong>Regular Pico + Bluetooth dongle:</strong> plug a CSR8510 or BCM20702 dongle into the Pico's USB host port.",
       "pairingTitle": "Pairing",
       "pairingSteps": [
-        "Turn on <strong>Wii Remote Emulation</strong> for your device in the Configurator.",
+        "On the <strong>Profiles</strong> page, click <strong>Add profile</strong>. Set the connection type to <strong>Bluetooth (Wii Remote)</strong>, tick your controller and add it. Then click <strong>Save changes</strong>.",
         "Turn on your instrument and the Wii / Wii U.",
         "Press the <strong>SYNC</strong> button on the console, then press SYNC on your controller.",
         "The controller connects as a Wii Remote with a guitar or drum extension."
       ]
     },
-    "auth": {
-      "wla": {
-        "title": "Xbox One / Series: Wireless Legacy Adapter (WLA)",
-        "body": "On Xbox One/Series, Santroller can appear as a Rock Band 4 Wireless Legacy Adapter. No physical legacy adapter is needed, and your instruments do not have to be wireless. The \"Always emulate the Rock Band 4 Wireless Legacy Adapter on Xbox One/Series\" setting, on the Controller Settings page, is enabled for new configurations and factory resets; existing configurations keep their saved setting. With it enabled, the adapter stays connected and authenticated while you unplug a controller and connect an instrument, including during the gap with nothing attached.",
-        "games": [
-          "<strong>Rock Band 4:</strong> Multiple supported guitars and drums can share the adapter. Santroller switches to the game's instrument report layout automatically.",
-          "<strong>Guitar Hero Live:</strong> Use a Guitar Hero Live profile. Guitar reports and standard menu navigation work together, with one GHL guitar per emulated adapter.",
-          "<strong>Gamepad games and dashboard:</strong> Santroller's WLA emulation also includes full gamepad support, including sticks and triggers, so you can leave it enabled for games that use a standard gamepad. When the console signals that an instrument game has lost focus, Santroller returns to standard gamepad input.",
-          "<strong>Fortnite Festival and specific instrument support:</strong> Fortnite Festival does not recognize WLA-connected guitars as supported guitar controllers. You can use a Keyboard profile instead, which works on consoles without an authentication controller or auth chip. For guitar-controller support on Xbox One/Series, turn off WLA emulation and use a single Rock Band guitar profile so Santroller identifies itself as a standard guitar instead. Other games that require a particular instrument identity may also need WLA emulation turned off. Using a forced console mode will always skip emulating the WLA, so using a Xbox One profile on windows will still work as intended."
-        ],
-        "swapTitle": "Swap the Donor Controller for a Guitar",
-        "swapSteps": [
-          "Enable \"Always emulate the Rock Band 4 Wireless Legacy Adapter on Xbox One/Series\" and configure a matching USB Host profile for your guitar, including the correct instrument type.",
-          "Connect the donor gamepad to the Pico's USB Host port and plug the Pico into the console. Wait until authentication has completed before unplugging the donor.",
-          "Unplug the donor gamepad from the Pico's USB Host port, then plug in the guitar. The same adapter stays connected and keeps its authentication through the empty-port gap."
-        ],
-        "swapNote": "You can also use a USB hub to leave the donor connected alongside the instruments. Authentication lasts for the current console connection: after restarting Santroller or disconnecting it from the console, connect the donor again.",
-        "windowsTitle": "Forced Xbox One Mode Uses the Native Controller Identity",
-        "windowsBody": "When Xbox One mode is forced by a profile, it uses the native identity of the first reporting profile instead of WLA, even with the WLA setting enabled. For Fortnite Festival on Windows, force Xbox One mode on a Rock Band guitar profile so the game sees a standard guitar. Combine this with a hold button on startup trigger and then, this lets you hold a button to emulate a festival compatible guitar.",
-        "buildGuideLink": "Add a USB port for a controller"
-      },
-      "alertTitle": "How console authentication works",
-      "alertBody": "The PS4 and PS5 regularly ask controllers to prove they're official, and will disconnect a controller that can't answer after about 8 minutes. The Xbox One and Xbox Series only check authentication when a controller is plugged in, so you can outright unplug an auth controller once authenticated and it still stays authenticated.",
-      "methodsTitle": "Ways to handle authentication",
-      "methods": {
-        "builtIn": {
-          "title": "1. Built in",
-          "body": "Santroller handles <strong>Xbox 360</strong> authentication itself. No extra hardware needed."
-        },
-        "usbPassthrough": {
-          "title": "2. USB passthrough",
-          "body": "Plug an official controller, most third-party Xbox One controllers, or an auth dongle into the USB Host port. Santroller passes the console's requests through to it."
-        },
-        "harvestedChip": {
-          "title": "3. Auth chip (I2C)",
-          "body": "Take the auth chip off an Xbox One controller board and wire it to the Pico over I2C. This handles Xbox One / Series authentication without anything plugged in."
-        },
-        "noAuth": {
-          "title": "4. Avoid it",
-          "body": "Some setups don't need authentication at all:<br />• <strong>Fortnite Festival:</strong> Keyboard profiles<br />• <strong>Rock Band 4 on PS4/PS5:</strong> PS3 instrument mode"
-        }
-      },
-      "hardwareTitle": "Supported auth hardware",
-      "hardwareSubtitle": "With one of these on the USB Host port, or an auth chip wired over I2C, Santroller answers the console's auth requests automatically:",
-      "columns": {
-        "console": "Console",
-        "hardware": "Controller / Chip",
-        "notes": "Notes"
-      },
-      "rows": {
-        "xbone": {
-          "console": "Xbox One / Series X|S",
-          "hardware": "Official or most third-party wired Xbox One / Series controllers, or an Xbox One auth chip (I2C)",
-          "notes": "Most third-party Xbox One controllers work over USB Host. Because auth is only checked when a controller is plugged in, you can unplug the auth controller once authenticated. You can also wire an auth chip from an Xbox One controller to the Pico's I2C pins so nothing needs to be plugged in."
-        },
-        "ps4": {
-          "console": "PlayStation 4",
-          "hardware": "DualShock 4 or Mayflash MAGPS4 / MagicBoots PS4 dongle",
-          "notes": "Leave the dongle or controller plugged in while you play."
-        },
-        "ps5": {
-          "console": "PlayStation 5",
-          "hardware": "Besavior P5General",
-          "notes": "Needed for PS5 games. MagicBoots PS4/PS5 don't work with PS5 games."
-        }
-      }
-    },
-    "festival": {
-      "alertTitle": "Fortnite Festival uses profiles",
-      "alertBody": "There's no dedicated Fortnite Festival mode. Instead you create a <strong>profile</strong>, which lets you choose your own key bindings, pick keyboard or controller output, and play on consoles without an auth dongle.",
-      "keyboard": {
-        "title": "Keyboard profiles on consoles",
-        "subtitle": "No auth dongle needed",
-        "body1": "PS4, PS5, Xbox One and Xbox Series consoles require controllers to authenticate (with PS4 and PS5 disconnecting controllers after about 8 minutes if they can't answer).",
-        "body2": "Keyboards don't need to authenticate, and Fortnite Festival supports keyboard controls. If you set up a Keyboard profile, your guitar or drums show up as a USB keyboard and you can play without any extra hardware.",
-        "badge": "Works on PS4, PS5, Xbox One & Series"
-      },
-      "pc": {
-        "title": "Playing on PC",
-        "subtitle": "Controller or keyboard",
-        "body": "On PC, Fortnite Festival works with both guitar controllers and keyboards:",
-        "options": [
-          "<strong>Xbox One guitar mode on Windows:</strong> Use a Rock Band guitar profile in Xbox One mode for a standard guitar identity. Santroller does not emulate WLA when Windows is detected, even if WLA is enabled for consoles.",
-          "<strong>Guitar:</strong> Use a Guitar Hero or Rock Band profile with XInput. Map a button to <strong>Select (Star Power)</strong> for Overdrive.",
-          "<strong>Keyboard:</strong> Use a Keyboard profile if you'd rather bind your own keys."
-        ]
-      },
+    "wii-brainslug": {
+      "title": "Wii over USB (Brainslug)",
+      "subtitle": "Play Guitar Hero and DJ Hero on a modded Wii with a USB controller",
+      "description": "Use the Santroller Brainslug homebrew patch so the Wii's Guitar Hero and DJ Hero games read instruments plugged in over USB.",
+      "estimatedTime": "10 - 15 mins",
       "steps": {
-        "title": "Setting up a Fortnite Festival profile",
-        "addProfile": "<strong>Add a profile:</strong> Under <strong>Profiles</strong> in the sidebar, click <strong>Add profile</strong>, then <strong>Empty profile</strong>. Give it a name like <code>Fortnite Keyboard</code> in its <strong>Settings</strong> tab.",
-        "setEmulation": "<strong>Switch it to keyboard:</strong> In the same tab, set <strong>Device to Emulate</strong> to <code>Keyboard or Mouse</code>.",
-        "loadPreset": "<strong>Load a preset (optional):</strong> Under <strong>Mappings</strong>, pick one of the <strong>Presets</strong>:",
-        "presets": [
-          "<code>Fortnite Festival - Guitar (Lead)</code>: frets on D, F, J, K, L and Overdrive on Space.",
-          "<code>Fortnite Festival - Pro Guitar</code>: frets on 1-5, strum on Right Shift / Right Ctrl, whammy on Slash, star power (Select) and tilt on PageDown, and Start on Escape.",
-          "<code>Fortnite Festival - Drums / Pro Drums</code>: pads and cymbals on the default drum keys."
-        ],
-        "customize": "<strong>Change bindings:</strong> Click any input to bind it to a different key. Just make sure it matches your Fortnite settings.",
-        "navigation": "<strong>Menu navigation:</strong> Bind keys like the arrow keys, Enter and Escape to buttons or button combos (e.g. Start + Select) so you can get around Fortnite's menus.",
-        "assignments": "<strong>Choose when it's used:</strong> In the <strong>Assignments</strong> tab, set the profile as the default, or have it activate when you hold a button (like Green or Start) while plugging in.",
-        "save": "<strong>Save:</strong> Click <strong>Save Settings</strong>."
-      }
-    },
-    "brainslug": {
+        "sd": {
+          "title": "Set Up the SD Card",
+          "shortTitle": "SD card",
+          "description": "What you need, and which files go on the card."
+        },
+        "disc": {
+          "title": "Play From a Game Disc",
+          "shortTitle": "Game disc",
+          "description": "Start the disc through Brainslug."
+        },
+        "usb-loader": {
+          "title": "Play From a USB Drive",
+          "shortTitle": "USB drive",
+          "description": "Set the game up in USB Loader GX instead."
+        }
+      },
       "intro": "Guitar Hero and DJ Hero on Wii only look for instruments plugged into a Wii Remote. If you're using a wired USB controller without Bluetooth, <strong>Santroller Brainslug</strong> is a homebrew patch that makes these games read USB instruments instead.",
       "needTitle": "What you need",
       "need": [
@@ -7192,7 +5782,6 @@
         "To load games from a USB drive: <strong>USB Loader GX</strong> and a cIOS (usually in slot 249)."
       ],
       "sd": {
-        "title": "Set up the SD card",
         "body": "Download <code>sd.zip</code> from the <extlink>Santroller Brainslug releases <icon /></extlink> and extract it to the root of the SD card. It should look like this:",
         "parts": {
           "app": {
@@ -7205,14 +5794,11 @@
           },
           "dol": {
             "title": "RGHE52.dol",
-            "body": "Only for USB Loader GX. It gets renamed after each game's ID, see below."
+            "body": "Only for USB Loader GX. It gets renamed after each game's ID, which Play From a USB Drive explains."
           }
         }
       },
-      "playTitle": "Start the game",
-      "playBody": "There are two ways to start it, depending on whether you play from the game disc or from a USB drive.",
       "disc": {
-        "title": "Playing from a game disc",
         "steps": [
           "Plug your instrument into one of the Wii's USB ports.",
           "Insert the game disc and open the Homebrew Channel.",
@@ -7220,7 +5806,6 @@
         ]
       },
       "usbLoader": {
-        "title": "Playing from USB Loader GX",
         "alertTitle": "Load games from USB, not SD",
         "alertBody": "The game <strong>has to be loaded from a USB drive</strong>. Loading it from the SD card stops Brainslug from loading its modules.",
         "renameBody": "USB Loader GX looks for a file named after the game's ID at the root of the SD card. Rename <code>RGHE52.dol</code> to your game's ID, and make a copy for each game you play. For example, Guitar Hero 5 (USA) is <code>SXEE52</code>:",
@@ -7245,7 +5830,18 @@
         }
       }
     },
-    "pademu": {
+    "ps2-pademu": {
+      "title": "PS2 over USB (PADEMU)",
+      "subtitle": "Use a USB controller in PS2 games that only read the controller ports",
+      "description": "Turn on PADEMU in Open PS2 Loader, so games like Guitar Hero 1 and 2 see a USB controller as a PS2 one.",
+      "estimatedTime": "5 - 10 mins",
+      "steps": {
+        "setup": {
+          "title": "Set Up PADEMU",
+          "shortTitle": "Setup",
+          "description": "Turn on PADEMU in Open PS2 Loader."
+        }
+      },
       "intro": "Older PS2 games, including Guitar Hero 1 and 2, only read controllers in the front controller ports and ignore USB. <strong>PADEMU</strong>, built into Open PS2 Loader, makes USB controllers show up as PS2 controllers.",
       "note": "<strong>Note:</strong> Santroller switches to PS3 mode when plugged into a PS2. PADEMU sees a PS3 guitar and presents it to the game as a PS2 Guitar Hero controller. PADEMU only works for games launched from OPL, not retail discs.",
       "before": {
@@ -7302,10 +5898,23 @@
       "play": "Pick <strong>Save Changes</strong> in the menu, then start the game from OPL. PADEMU only works for games launched from OPL, not retail discs."
     },
     "rpcs3": {
-      "alertTitle": "Two ways RPCS3 reads instruments",
-      "alertBody": "It depends on the game. <strong>Guitar Hero</strong> games read the guitar through RPCS3's own Gamepad Settings, which need a one-time setup with the SDL handler. <strong>Rock Band</strong>, <strong>DJ Hero</strong> and <strong>Guitar Hero Live</strong> get the instrument through USB passthrough, which needs no setup at all.",
+      "title": "RPCS3 (PS3 Emulator)",
+      "subtitle": "Play Guitar Hero, Rock Band, DJ Hero and Guitar Hero Live in RPCS3",
+      "description": "Guitar Hero guitars need setting up once in RPCS3's gamepad settings. Rock Band, DJ Hero and Guitar Hero Live instruments work as soon as they're plugged in.",
+      "estimatedTime": "5 - 10 mins",
+      "steps": {
+        "guitar-hero": {
+          "title": "Guitar Hero Games",
+          "shortTitle": "Guitar Hero",
+          "description": "Set the guitar up once in RPCS3's gamepad settings."
+        },
+        "passthrough": {
+          "title": "Rock Band, DJ Hero and Guitar Hero Live",
+          "shortTitle": "Rock Band, DJ Hero and GH Live",
+          "description": "These work through USB passthrough, with nothing to set up in RPCS3."
+        }
+      },
       "gh": {
-        "title": "Guitar Hero guitars: SDL pad handler",
         "intro": "This covers Guitar Hero III, World Tour, 5, Warriors of Rock and the other PS3 Guitar Hero games. RPCS3 has to be told the guitar is a Guitar Hero guitar. Its <strong>SDL</strong> handler recognises one, but only while your controller is in PS3 mode. The controller switches to PS3 mode by itself once RPCS3 probes it when a game boots, so to set it up without booting a game, switch it here first.",
         "steps": {
           "switch": {
@@ -7369,7 +5978,6 @@
         }
       },
       "passthrough": {
-        "title": "Rock Band, DJ Hero and Guitar Hero Live: USB passthrough",
         "intro": "RPCS3 passes these instruments through to the game as if they were plugged into a real PS3. Your controller switches itself to PS3 mode when RPCS3 probes it, so there is nothing to set up in RPCS3's Gamepad Settings. This works for profiles emulating:",
         "instruments": [
           "Rock Band guitars and drums",
@@ -7393,6 +6001,1246 @@
         },
         "singleController": "Passthrough only kicks in while the controller acts as a single gamepad. With several USB gamepad profiles active at once, it stays in its PC mode.",
         "drivers": "<strong>Windows:</strong> no driver changes (such as Zadig) are needed. In PS3 mode the controller asks Windows to use WinUSB for itself. <strong>Linux:</strong> RPCS3 opens the instrument through libusb, which needs access to the USB device itself. The configurator's udev rules cover this, so install them (or reinstall them, if you installed them before this guide existed), then replug the controller."
+      }
+    },
+    "fortnite-festival": {
+      "title": "Fortnite Festival",
+      "subtitle": "Play with a guitar or drums on PlayStation, Xbox and PC",
+      "description": "Set up your guitar or drums for Fortnite Festival. Consoles use a keyboard profile, which needs nothing extra plugged in, and PC uses your controller in Xbox One mode.",
+      "estimatedTime": "5 mins",
+      "steps": {
+        "console": {
+          "title": "On PlayStation or Xbox",
+          "shortTitle": "PlayStation or Xbox",
+          "description": "Play with a keyboard profile, on PS4, PS5, Xbox One and Series."
+        },
+        "pc": {
+          "title": "On PC",
+          "shortTitle": "PC",
+          "description": "Show up as an Xbox One guitar or drum kit."
+        }
+      },
+      "console": {
+        "intro": "These consoles only let controllers in that can prove they're official, but they don't check keyboards. With a <strong>keyboard profile</strong>, your guitar or drums show up as a USB keyboard, so you can play without anything extra.",
+        "steps": [
+          "Set up a profile for your guitar or drums first, as the keys are copied from its buttons.",
+          "On the <strong>Profiles</strong> page, click <strong>Add profile</strong>. Under <strong>Games that need more setup</strong>, tick <strong>Fortnite Festival on PlayStation or Xbox</strong>.",
+          "Pick the parts you'll play, and a button to hold for each. Then click <strong>Set up these games</strong>.",
+          "Click <strong>Save changes</strong>.",
+          "Hold that button while you plug the controller into the console. Plug it in without holding it for every other game."
+        ],
+        "keysTitle": "The Keys It Uses",
+        "keysIntro": "These have to match the keys in Fortnite's own settings. To change one, click the input on the keyboard profile.",
+        "keys": [
+          "<code>Fortnite Festival - Guitar (Lead)</code>: frets on D, F, J, K, L and Overdrive on Space.",
+          "<code>Fortnite Festival - Pro Guitar</code>: frets on 1-5, strum on Right Shift / Right Ctrl, whammy on Slash, star power (Select) and tilt on PageDown, and Start on Escape.",
+          "<code>Fortnite Festival - Drums / Pro Drums</code>: pads and cymbals on the default drum keys."
+        ],
+        "navigation": "To get around Fortnite's menus, map keys like the arrow keys, Enter and Escape to spare buttons or combos, such as Start and Select together."
+      },
+      "pc": {
+        "intro": "Festival on PC takes Xbox One guitars and drum kits, so your controller needs to show up as one.",
+        "steps": [
+          "Set up a profile for your guitar or drums first.",
+          "On the <strong>Profiles</strong> page, click <strong>Add profile</strong>. Under <strong>Games that need more setup</strong>, tick <strong>Fortnite Festival on PC</strong>.",
+          "Pick a button to hold, then click <strong>Set up these games</strong>.",
+          "Click <strong>Save changes</strong>.",
+          "Hold that button while you plug the controller into your PC. Plug it in without holding it for every other game."
+        ],
+        "moreTitle": "Good to Know",
+        "more": [
+          "<strong>Overdrive:</strong> Map a button to <strong>Select (Star Power)</strong>. It sends D-pad Left on Xbox One/Series, PS4, PS5 and Switch, and Select everywhere else.",
+          "<strong>Keyboard:</strong> A keyboard profile works on PC too, if you'd rather pick your own keys."
+        ]
+      }
+    },
+    "console-auth": {
+      "title": "Console Authentication",
+      "subtitle": "What PS4, PS5, Xbox One and Series need before they accept a controller",
+      "description": "Newer consoles check that a controller is official. See what to use for each one, when you can avoid it, and how the Xbox One Wireless Legacy Adapter works.",
+      "estimatedTime": "5 mins",
+      "steps": {
+        "consoles": {
+          "title": "What Each Console Needs",
+          "shortTitle": "Consoles",
+          "description": "What to plug in or wire up, and when you can skip it."
+        },
+        "wla": {
+          "title": "Xbox One / Series: Wireless Legacy Adapter (WLA)",
+          "shortTitle": "Wireless Legacy Adapter",
+          "description": "Share one authenticated connection between instruments."
+        }
+      },
+      "consoles": {
+        "intro": "The PS4 and PS5 regularly ask controllers to prove they're official, and will disconnect a controller that can't answer after about 8 minutes. The Xbox One and Xbox Series only check authentication when a controller is plugged in, so you can outright unplug an auth controller once authenticated and it still stays authenticated.",
+        "rows": {
+          "xbone": {
+            "console": "Xbox One / Series X|S",
+            "hardware": "Official or most third-party wired Xbox One / Series controllers, or an Xbox One auth chip (I2C)",
+            "notes": "You can unplug the controller once the console has accepted it. With an auth chip, nothing needs plugging in at all."
+          },
+          "ps4": {
+            "console": "PlayStation 4",
+            "hardware": "DualShock 4 or Mayflash MAGPS4 / MagicBoots PS4 dongle",
+            "notes": "Leave the dongle or controller plugged in while you play."
+          },
+          "ps5": {
+            "console": "PlayStation 5",
+            "hardware": "Besavior P5General",
+            "notes": "Needed for PS5 games. MagicBoots PS4/PS5 don't work with PS5 games."
+          }
+        },
+        "portLink": "Add a USB port for a controller",
+        "chipLink": "Xbox One auth chip guide",
+        "notNeededTitle": "When You Don't Need It",
+        "notNeeded": [
+          "<strong>Xbox 360:</strong> Santroller handles its authentication itself.",
+          "<strong>PS3, Wii, Switch, older consoles and PCs:</strong> They don't check controllers.",
+          "<strong>Rock Band 4 on PS4 and PS5:</strong> It takes PS3 instruments, which aren't checked.",
+          "<strong>Fortnite Festival:</strong> Use a keyboard profile, as keyboards aren't checked.",
+          "<strong>Toy portals on PlayStation:</strong> Portals aren't checked."
+        ]
+      },
+      "wla": {
+        "body": "On Xbox One/Series, Santroller can appear as a Rock Band 4 Wireless Legacy Adapter. No physical legacy adapter is needed, and your instruments do not have to be wireless. The \"Always emulate the Rock Band 4 Wireless Legacy Adapter on Xbox One/Series\" setting, on the Controller Settings page, is enabled for new configurations and factory resets; existing configurations keep their saved setting. With it enabled, the adapter stays connected and authenticated while you unplug a controller and connect an instrument, including during the gap with nothing attached.",
+        "games": [
+          "<strong>Rock Band 4:</strong> Multiple supported guitars and drums can share the adapter. Santroller switches to the game's instrument report layout automatically.",
+          "<strong>Guitar Hero Live:</strong> Use a Guitar Hero Live profile. Guitar reports and standard menu navigation work together, with one GHL guitar per emulated adapter.",
+          "<strong>Gamepad games and dashboard:</strong> Santroller's WLA emulation also includes full gamepad support, including sticks and triggers, so you can leave it enabled for games that use a standard gamepad. When the console signals that an instrument game has lost focus, Santroller returns to standard gamepad input.",
+          "<strong>Fortnite Festival and specific instrument support:</strong> Fortnite Festival does not recognize WLA-connected guitars as supported guitar controllers. You can use a Keyboard profile instead, which works on consoles without an authentication controller or auth chip. For guitar-controller support on Xbox One/Series, turn off WLA emulation and use a single Rock Band guitar profile so Santroller identifies itself as a standard guitar instead. Other games that require a particular instrument identity may also need WLA emulation turned off. Using a forced console mode will always skip emulating the WLA, so using a Xbox One profile on windows will still work as intended."
+        ],
+        "swapTitle": "Swap the Donor Controller for a Guitar",
+        "swapSteps": [
+          "Enable \"Always emulate the Rock Band 4 Wireless Legacy Adapter on Xbox One/Series\" and configure a matching USB Host profile for your guitar, including the correct instrument type.",
+          "Connect the donor gamepad to the Pico's USB Host port and plug the Pico into the console. Wait until authentication has completed before unplugging the donor.",
+          "Unplug the donor gamepad from the Pico's USB Host port, then plug in the guitar. The same adapter stays connected and keeps its authentication through the empty-port gap."
+        ],
+        "swapNote": "You can also use a USB hub to leave the donor connected alongside the instruments. Authentication lasts for the current console connection: after restarting Santroller or disconnecting it from the console, connect the donor again.",
+        "windowsTitle": "Forced Xbox One Mode Uses the Native Controller Identity",
+        "windowsBody": "When Xbox One mode is forced by a profile, it uses the native identity of the first reporting profile instead of WLA, even with the WLA setting enabled. For Fortnite Festival on Windows, force Xbox One mode on a Rock Band guitar profile so the game sees a standard guitar. Combine this with a hold button on startup trigger and then, this lets you hold a button to emulate a festival compatible guitar.",
+        "buildGuideLink": "Add a USB port for a controller"
+      }
+    }
+  },
+  "supportedHardware": {
+    "title": "Supported Hardware",
+    "subtitle": "Boards, controllers and parts that work with Santroller. Open any of them for the details.",
+    "all": "Everything",
+    "searchPlaceholder": "Search hardware...",
+    "noneFound": "No supported hardware found matching \"{{query}}\".",
+    "connects": "Connects with: {{how}}",
+    "legacyDocs": "Santroller 1 documentation",
+    "advice": {
+      "title": "Which Board to Get",
+      "items": [
+        "<strong>For a wired controller or adapter:</strong> a Raspberry Pi Pico or Pico 2. Either one works.",
+        "<strong>For Bluetooth:</strong> a Pico W or Pico 2 W. They do everything else a Pico does too.",
+        "<strong>For tight spaces:</strong> an RP2040-Zero or another small RP2040 board."
+      ]
+    },
+    "cloneWarningTitle": "Watch out for fake \"Pico W\" boards",
+    "cloneWarningBody": "Many cheap \"Pico W\" boards have an <strong>ESP8266 or ESP8285</strong> wireless chip instead of the real one, which has <strong>no Bluetooth</strong>. They still work as a regular Pico, or with a USB Bluetooth adapter. A real Pico W or Pico 2 W has a silver metal cover over the wireless chip, with the Raspberry Pi logo on it.",
+    "groups": {
+      "boards": {
+        "title": "Boards",
+        "description": "What Santroller runs on."
+      },
+      "controllers": {
+        "title": "USB and wireless controllers",
+        "description": "Plug these into a USB port added to the Pico, or connect them over Bluetooth, to use them on other consoles."
+      },
+      "plugs": {
+        "title": "Older controllers and MIDI",
+        "description": "Read through their original plug, without opening them up."
+      },
+      "instruments": {
+        "title": "Instrument parts",
+        "description": "Necks, drum modules and platters that the Pico can read as they are."
+      },
+      "inputs": {
+        "title": "Buttons and sensors",
+        "description": "What to wire up in a build of your own, and ways to fit more of it on one Pico."
+      },
+      "lights": {
+        "title": "Lights and screens",
+        "description": "React to what you play, or to the game."
+      },
+      "wireless": {
+        "title": "Bluetooth and battery",
+        "description": "For a controller without a cable, or to add Bluetooth to a regular Pico."
+      },
+      "consoles": {
+        "title": "Playing on consoles",
+        "description": "What newer consoles need to accept your controller, and plugging into the controller ports of older ones."
+      },
+      "arduino": {
+        "title": "Arduino boards (Santroller 1 only)",
+        "description": "These only run the old Santroller 1, which is missing many newer features, including USB host and Bluetooth. For a new build, get a Pico instead."
+      }
+    },
+    "items": {
+      "pico_rp2040": {
+        "name": "Raspberry Pi Pico",
+        "short": "The standard board, and enough for any wired build",
+        "description": "The standard Raspberry Pi Pico, with 26 usable GPIO pins.",
+        "details": [
+          "Dual Cortex-M0+ (Santroller runs it at 192 MHz)",
+          "Up to 1000 Hz (1 ms) USB polling",
+          "3 ADC pins for whammy, analog sticks or piezos",
+          "PIO is used for the USB host port and console controller protocols"
+        ],
+        "connects": "USB"
+      },
+      "pico2_rp2350": {
+        "name": "Raspberry Pi Pico 2",
+        "short": "The newer, faster Pico, with the same pins",
+        "description": "The newer Pico, with faster cores, more RAM and improved PIO.",
+        "details": [
+          "Dual Cortex-M33 with hardware floating point (Santroller runs it at 192 MHz)",
+          "520 KB SRAM",
+          "Same pinout as the original Pico",
+          "Uses the same Santroller firmware build for Pico 2 and Pico 2 W"
+        ],
+        "connects": "USB"
+      },
+      "pico_w_wireless": {
+        "name": "Raspberry Pi Pico W and Pico 2 W",
+        "short": "A Pico with Bluetooth built in",
+        "description": "Adds a CYW43439 chip for Bluetooth Classic and BLE, which Santroller uses for wireless controllers and Wii Remote emulation.",
+        "details": [
+          "Wii Remote emulation: play Guitar Hero, Band Hero and DJ Hero on an unmodified Wii / Wii U with retail discs",
+          "Can be used as a low-latency Bluetooth transmitter inside a wireless guitar",
+          "Pairs with a second Pico acting as the receiver",
+          "Can run off a battery on VSYS, with a Schottky diode for reverse protection"
+        ],
+        "connects": "USB and Bluetooth"
+      },
+      "rp2040_derivatives": {
+        "name": "RP2040-Zero, Pro Micro RP2040 and other small boards",
+        "short": "For guitar bodies, necks and other tight spaces",
+        "description": "Small RP2040 boards for tight spaces like guitar bodies, neck boards or small adapter cases.",
+        "details": [
+          "RP2040-Zero: tiny board with USB-C and castellated pins",
+          "Zero models have a WS2812B RGB LED on GP16",
+          "Pro Micro RP2040 boards: a drop-in replacement footprint for old Pro Micro builds",
+          "Uses the same firmware as the Pico"
+        ],
+        "connects": "USB"
+      },
+      "waveshare_rp2350_usb_a": {
+        "name": "Waveshare RP2350-USB-A",
+        "short": "A small board with a USB port for controllers built in",
+        "flag": "Needs a small mod",
+        "description": "A small RP2350 board with a USB-A host port built in, so you don't need to wire up a USB socket yourself.",
+        "details": [
+          "RP2350A, running the same Santroller firmware as the Pico 2",
+          "USB-C for connecting to the console or PC, USB-A for plugging in a controller"
+        ],
+        "connects": "USB",
+        "warning": "Out of the box, hotplugging on the USB-A port doesn't work reliably, and low-speed devices such as keyboards and mice won't respond. The board needs a small hardware change first, which the USB Host Port guide covers."
+      },
+      "yd_rp2040": {
+        "name": "YD-RP2040",
+        "short": "A Pico-sized board with USB-C, sold under many names",
+        "flag": "Check its VREF pads",
+        "description": "A black Pico-sized RP2040 board with USB-C, a USR button and a WS2812 RGB LED, sold under many brand names.",
+        "details": [
+          "Same pinout as the Pico, using the same firmware",
+          "Onboard WS2812 RGB LED on GP23 and USR button on GP24",
+          "Exposes the ADC reference on a VREF pin"
+        ],
+        "connects": "USB",
+        "warning": "Some of these boards ship with the VREF jumper (next to GP26) left open, so analog inputs like whammy or joysticks read garbage while digital inputs work fine. Bridge the two VREF pads with solder, or wire the VREF pin to 3V3."
+      },
+      "mcu_legacy_promicro": {
+        "name": "Pro Micro, Arduino Micro and Leonardo",
+        "short": "Boards with an ATmega32U4 chip",
+        "description": "Only supported by the legacy AVR build of Santroller 1 (v10.1.189-legacy.3). Uses the ATmega32U4, which has built-in USB.",
+        "details": ["No USB host, Bluetooth or most of the newer peripheral support"],
+        "connects": "USB"
+      },
+      "mcu_legacy_uno_mega": {
+        "name": "Arduino Uno R3, Mega 2560 and Mega ADK",
+        "short": "Boards with an ATmega16U2 USB chip",
+        "description": "Only supported by the legacy AVR build of Santroller 1 (v10.1.189-legacy.3), flashed over DFU. The board needs a genuine ATmega16U2 USB chip.",
+        "details": [
+          "Boards with a CH340 or FTDI USB chip won't work",
+          "No USB host, Bluetooth or most of the newer peripheral support"
+        ],
+        "connects": "USB"
+      },
+      "bt_csr8510": {
+        "name": "CSR8510 Bluetooth adapter",
+        "short": "Adds Bluetooth to a regular Pico. The one to buy.",
+        "description": "A common Bluetooth 4.0 dongle that works without loading any firmware. Lets a regular Pico use Bluetooth, including Wii Remote emulation.",
+        "details": [
+          "Adds Wii Remote emulation to a regular (non-W) Pico for Wii Guitar Hero and DJ Hero",
+          "Runs from ROM, no firmware patch needed",
+          "Connects PS3, PS4 (including Bluetooth PS4 guitars) and other Bluetooth controllers",
+          "Cheap and easy to find. Check the chip rather than the name, as many adapters, including newer TP-Link UB400s and the UB500, use a Realtek chip. Realtek and Intel ones need firmware that Santroller can't load",
+          "Only one Bluetooth adapter is used at a time; on a Pico W the built-in wireless is used first"
+        ],
+        "connects": "USB Host port"
+      },
+      "bt_broadcom_bcm": {
+        "name": "Broadcom BCM20702 and BCM20703 Bluetooth adapters",
+        "short": "Add Bluetooth to a regular Pico, but not every one works",
+        "flag": "Not every one works",
+        "description": "Many Broadcom Bluetooth dongles work using only the firmware built into the dongle, but it isn't guaranteed for every model.",
+        "details": [
+          "Santroller starts the dongle using its built-in ROM firmware, without loading a firmware patch",
+          "When it works, Wii Remote emulation and wireless controllers are supported",
+          "Rebranded Broadcom dongles that use a non-Broadcom USB ID and a vendor-specific interface aren't detected",
+          "If you're buying a dongle, a CSR8510 is the more reliable choice"
+        ],
+        "connects": "USB Host port",
+        "warning": "Santroller doesn't have the firmware space to bundle all the necessary Broadcom firmware internally, so some dongles may not work or they may not be reliable."
+      },
+      "bt_controllers": {
+        "name": "Bluetooth controllers",
+        "short": "PlayStation, Xbox, Switch, Wii Remote and other wireless controllers",
+        "description": "Controllers Santroller can connect to and read over Bluetooth, through a Pico W's built-in wireless or a supported USB Bluetooth dongle.",
+        "details": [
+          "DualShock 3, DualShock 4 (including PS4 guitars) and DualSense",
+          "Xbox One S, Elite 2 and Series controllers",
+          "Switch and Switch 2 Pro Controllers and Joy-Cons, and Nintendo Switch Online controllers",
+          "Wii Remotes with their extensions, and the Wii U Pro Controller",
+          "Steam Controllers (original and 2026) and the Guitar Hero Live iOS guitar, over Bluetooth LE",
+          "Another Santroller controller, generic Bluetooth gamepads, and Bluetooth LE MIDI"
+        ],
+        "connects": "Bluetooth (Pico W or USB dongle)"
+      },
+      "usb_ps_controllers": {
+        "name": "PlayStation 3, 4 and 5 controllers",
+        "short": "DualShock 3, DualShock 4 and DualSense",
+        "description": "Plug in a DualShock 3, DualShock 4 or DualSense to use as an input or for PS4 authentication.",
+        "details": [
+          "All buttons, sticks and triggers are read, including the DualSense Edge",
+          "A DualShock 4 (or a licensed PS4 controller or PS4 auth dongle) can handle PS4 authentication. A DualSense can't handle PS5 authentication",
+          "Plugging a DualShock 3 in over USB pairs it with Santroller's Bluetooth",
+          "Works wired, or wirelessly through a Pico W or a supported Bluetooth dongle"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_ps3_instruments": {
+        "name": "PS3 instruments",
+        "short": "Guitars, drums and turntables, through their USB dongles",
+        "description": "Plug PS3 Guitar Hero and Rock Band wireless dongles into the USB Host port.",
+        "details": [
+          "PS3 Guitar Hero guitars (Les Paul, World Tour, GH5 / Warriors of Rock)",
+          "PS3 Guitar Hero and Rock Band drums",
+          "PS3 Rock Band Stratocaster guitars",
+          "PS3 Rock Band 3 Pro Keys, Pro Guitars (Mustang / Squier) and MIDI Pro Adapter",
+          "PS3 DJ Hero turntables and Wii U / PS3 Guitar Hero Live dongles",
+          "Third-party PS3 USB controllers"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_modern_guitars": {
+        "name": "PS4, PS5 and Xbox One instruments",
+        "short": "Rock Band 4, CRKD and Riffmaster guitars, and drums",
+        "description": "Current-generation wireless guitars work through their USB dongles (including CRKD and PDP Riffmaster), and native Bluetooth PS4 guitars also work wirelessly.",
+        "details": [
+          "Native Bluetooth PS4 instruments: Mad Catz Rock Band 4 Stratocaster, PDP Jaguar and Mad Catz Rock Band 4 drums connect directly over Bluetooth without a dongle",
+          "Native Xbox One instruments: Mad Catz Rock Band 4 Stratocaster, PDP Jaguar, and Mad Catz and PDP Rock Band 4 drums connect via the Xbox Wireless Adapter",
+          "USB dongle guitars: CRKD guitars, PDP Riffmaster, and Guitar Hero Live wireless dongles",
+          "PS4, PS5 and Xbox One dongle versions supported",
+          "Frets, strum, whammy and tilt are all supported"
+        ],
+        "connects": "USB Host / Bluetooth"
+      },
+      "usb_x360_wired": {
+        "name": "Xbox 360 wired controllers and instruments",
+        "short": "X-Plorer, wired Rock Band instruments and gamepads",
+        "description": "Wired Xbox 360 controllers and instruments.",
+        "details": [
+          "X-Plorer guitar (Guitar Hero 2)",
+          "Wired Rock Band Stratocaster and drums",
+          "Xbox 360 Guitar Hero Live dongle",
+          "Rock Band 3 Pro Guitars through the Xbox 360 MIDI Pro Adapter",
+          "Official and third-party wired Xbox 360 controllers",
+          "Xbox 360 chatpads plugged into a wired controller, read as a keyboard"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_x360_wireless_receiver": {
+        "name": "Xbox 360 wireless receiver",
+        "short": "Connects up to 4 wireless Xbox 360 controllers or instruments",
+        "description": "An Xbox 360 wireless receiver lets you connect up to 4 wireless Xbox 360 controllers or instruments.",
+        "details": [
+          "Works with wireless Les Paul, World Tour and GH5 guitars, Rock Band guitars and drums, and DJ Hero turntables",
+          "Official Microsoft receivers and clones both work",
+          "Sync with the receiver's button; controllers connecting and disconnecting are detected automatically",
+          "Xbox 360 chatpads on wireless controllers, read as a keyboard"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_xone_series": {
+        "name": "Xbox One and Series wired controllers",
+        "short": "Gamepads, portals and the Guitar Hero Live dongle",
+        "description": "Wired Xbox One and Series controllers work as inputs, and official or most third-party Xbox One controllers can handle Xbox One / Series authentication.",
+        "details": [
+          "Official and most third-party wired Xbox One / Series controllers",
+          "Xbox One Guitar Hero Live dongle",
+          "Skylanders, LEGO Dimensions and Disney Infinity portals",
+          "Authentication for Xbox One and Series consoles",
+          "Xbox One chatpads, read as a keyboard (wired, or through the Xbox Wireless Adapter)"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_xone_wireless_adapter": {
+        "name": "Xbox Wireless Adapter",
+        "short": "Connects wireless Xbox One and Series controllers and instruments",
+        "description": "Santroller has a driver for the Microsoft Xbox Wireless Adapter, so wireless Xbox One / Series controllers and instruments can connect through the USB Host port.",
+        "details": [
+          "Includes the MT76x2U driver and firmware for the original (045e:02e6) and slim (045e:02fe) adapters",
+          "Connects wireless Xbox One / Series controllers, guitars and drums",
+          "Wireless controllers on the adapter can also handle Xbox One / Series authentication",
+          "The pairing button on the adapter works"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_nintendo_devices": {
+        "name": "Switch controllers and Wii USB instruments",
+        "short": "Pro Controllers, Joy-Cons, Wii Rock Band dongles and GameCube adapters",
+        "description": "Nintendo controllers and Wii USB instrument dongles.",
+        "details": [
+          "Switch / Switch 2 Pro Controllers, Joy-Cons (in the charging grip), Nintendo Switch Online controllers and third-party Pro-compatible pads (wired)",
+          "Wii Rock Band 1/2/3 guitar and drum dongles, Pro Keys, Pro Guitars and MIDI Pro Adapter",
+          "ION Drum Rocker (Wii)",
+          "HORI Taiko no Tatsujin drum (Switch)",
+          "raphnet-tech USB adapters (Wii extension, GameCube, N64 and more); Wii guitars, drums and DJ Hero turntables are recognised as instruments",
+          "Nintendo's Wii U / Switch GameCube controller adapter, all four ports, with rumble when its second cable is plugged in",
+          "EVORETRO / Mayflash style GameCube adapters in PC mode"
+        ],
+        "connects": "USB Host port"
+      },
+      "rhythm_dance_pads": {
+        "name": "Dance pads",
+        "short": "L-TEK, StepManiaX, Konami and DanceCon2040 pads",
+        "description": "Use a dance pad on consoles or with your own profile.",
+        "details": [
+          "L-TEK dance pads (stock and LUFA firmware)",
+          "StepManiaX stage",
+          "Konami PS3 DDR pads and PS4 dance pads",
+          "DanceCon2040 pads in Spice2x mode"
+        ],
+        "connects": "USB Host port"
+      },
+      "rhythm_arcade": {
+        "name": "Project DIVA and Taiko controllers",
+        "short": "HORI and arcade-style controllers",
+        "description": "Arcade-style rhythm controllers on the USB Host port.",
+        "details": [
+          "Project DIVA arcade-style controllers using the PD-Loader protocol, including the touch slider",
+          "HORI Project DIVA Mega Mix controller (Switch)",
+          "HORI Taiko no Tatsujin drum (Switch)"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_drawing_tablets": {
+        "name": "uDraw and Drawsome tablets",
+        "short": "Draw on a PC, or on a console the tablet wasn't made for",
+        "flag": "New, partly tested",
+        "description": "Use the THQ uDraw GameTablet or Ubisoft Drawsome as a pressure-sensitive drawing tablet on a PC, or on a different console from the one it was made for.",
+        "details": [
+          "PS3 uDraw, through its USB dongle",
+          "Xbox 360 uDraw, through an Xbox 360 wireless receiver",
+          "Wii uDraw and Drawsome, wired to the Wii extension connector",
+          "Shows up on a PC as a standard pen with pressure, on PS3 and Xbox 360 as a uDraw, and on a Wii as a uDraw or Drawsome",
+          "The PS3 and Xbox 360 uDraw's buttons and tilt can be mapped too",
+          "No tablet? A gamepad's stick and trigger can move the pen instead"
+        ],
+        "connects": "USB Host port or Wii extension",
+        "warning": "Tablet support is new, and not every tablet and console combination has been tested yet."
+      },
+      "usb_skylanders_portals": {
+        "name": "Skylanders portals",
+        "short": "Use a portal on a console it wasn't made for",
+        "description": "Use a Skylanders portal on a different console from the one it was made for. Your figures are read by the real portal.",
+        "details": [
+          "PS3 / Wii / PC, Xbox 360 and Xbox One portals over USB",
+          "The Bluetooth portal and gamepad from Skylanders Trap Team on tablets",
+          "Shows up as a portal on PS3, PS4, PS5, Wii, Xbox 360 and Xbox One, and in RPCS3",
+          "Sound for portals with a speaker",
+          "Xbox One needs authentication, like any other controller"
+        ],
+        "connects": "USB Host port or Bluetooth"
+      },
+      "usb_toy_portals": {
+        "name": "Disney Infinity bases and LEGO Dimensions toy pads",
+        "short": "Use one on a console it wasn't made for",
+        "flag": "New, untested",
+        "description": "Use a Disney Infinity base or LEGO Dimensions toy pad on a different console from the one it was made for. Your figures are read by the real portal.",
+        "details": [
+          "PS3 / PS4 / Wii / PC, Xbox 360 and Xbox One portals over USB",
+          "Shows up as a portal on PS3, PS4, PS5, Wii, Xbox 360 and Xbox One, and in RPCS3",
+          "Each only works with its own game: an Infinity base can't be used for LEGO Dimensions or Skylanders",
+          "Xbox One needs authentication, like any other controller"
+        ],
+        "connects": "USB Host port",
+        "warning": "Support for these two is new and hasn't been tested with real portals or consoles yet."
+      },
+      "usb_microphones": {
+        "name": "USB microphones and headsets",
+        "short": "Sing through the same controller you play on",
+        "description": "Plug a USB microphone into the USB Host port, and Santroller passes it through as a microphone of its own, so you can sing with the same controller you play on.",
+        "details": [
+          "Any USB Audio Class 1 microphone, or the microphone half of a USB headset",
+          "Shows up next to your controller, so one cable carries both",
+          "With no other profile on USB, it shows up on its own as a Logitech USB Microphone, the one Wii and PS2 games look for",
+          "Xbox 360 and Xbox One only take a microphone on its own like this, not alongside a controller"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_streamdeck": {
+        "name": "Stream Deck and Stream Deck Pedal",
+        "short": "Use its keys or pedals as extra buttons",
+        "description": "Use a Stream Deck Pedal as foot switches, for example for Star Power or a kick pedal, or Stream Deck keys as extra buttons.",
+        "details": [
+          "All three pedals are supported",
+          "Handy for Star Power / Overdrive without taking your hands off the guitar",
+          "Pedals and the first 12 keys can each be mapped to any button"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_other_controllers": {
+        "name": "Other USB controllers",
+        "short": "Original Xbox, Big Button, Steam, Stadia and Logitech G29",
+        "description": "Other controllers with their own drivers on the USB Host port.",
+        "details": [
+          "Original Xbox controllers",
+          "Xbox 360 Big Button controllers (through their receiver)",
+          "Steam Controller and Steam Deck",
+          "Google Stadia controller",
+          "Logitech G29 wheel in its PS4 mode: steering, pedals, the H shifter and the buttons around its dial",
+          "Another Santroller controller"
+        ],
+        "connects": "USB Host port"
+      },
+      "usb_generic_hid": {
+        "name": "Any other USB gamepad, keyboard or mouse",
+        "short": "Map its buttons to your controller",
+        "description": "Map any USB gamepad, keyboard or mouse to your Santroller profile.",
+        "details": [
+          "Keyboards: NKRO and 6KRO, bind any key to any button",
+          "Mice: bind movement and buttons to sticks or buttons",
+          "Gamepads: the first 12 buttons, the hat / D-pad, the X/Y/Z/Rx/Ry/Rz axes and brake / accelerator triggers can be mapped"
+        ],
+        "connects": "USB Host port"
+      },
+      "auth_security_dongles": {
+        "name": "Authentication controllers and dongles",
+        "short": "Plug one in so a PS4, PS5, Xbox One or Series accepts your controller",
+        "description": "Plug in a genuine controller or an auth dongle, so a PS4, PS5, Xbox One or Xbox Series console accepts your controller.",
+        "details": [
+          "PS4: a DualShock 4, licensed PS4 controller, or PS4 auth dongle such as the Mayflash MagicBoots PS4",
+          "PS5: Besavior P5General",
+          "Xbox: official or most third-party wired Xbox One / Series controllers, a controller on the Xbox Wireless Adapter, or a harvested auth chip",
+          "Auth requests are passed through while you play"
+        ],
+        "connects": "USB Host port"
+      },
+      "auth_xone_harvested": {
+        "name": "Xbox One auth chip",
+        "short": "Play on Xbox One and Series with nothing plugged in",
+        "description": "Take the auth chip off an Xbox One controller board and wire it to the Pico over I2C, so Xbox One / Series authentication works without anything plugged in.",
+        "details": [
+          "Wired over I2C: SDA, SCL, 3.3V, GND and an optional reset pin",
+          "Add it as an Xbox One Auth Chip device in the Configurator",
+          "No controller needed on the USB Host port (if an Xbox controller is also plugged into the USB Host port, whichever is ready first handles auth)",
+          "Handles Xbox One and Series authentication"
+        ],
+        "connects": "I2C (SDA / SCL + Reset)"
+      },
+      "switches_mechanical": {
+        "name": "Buttons and switches",
+        "short": "Mechanical switches, arcade buttons and original frets",
+        "description": "Wire switches straight to the Pico's pins. Debouncing is handled in firmware.",
+        "details": [
+          "Any momentary switch (e.g. Cherry MX, Kailh, arcade microswitches)",
+          "Original guitar fret membranes and strum switches",
+          "Internal pull-ups by default, so wire each switch between the pin and GND; pull-down is also available",
+          "Adjustable debounce to stop double strums and ghost notes"
+        ],
+        "connects": "Digital GPIO"
+      },
+      "analog_whammy_joystick": {
+        "name": "Potentiometers, Hall sensors and joysticks",
+        "short": "For whammy bars and analog sticks",
+        "description": "Potentiometers or Hall effect sensors for whammy, plus analog sticks.",
+        "details": [
+          "10k linear potentiometers for whammy",
+          "Hall effect sensors for whammy that won't wear out",
+          "2-axis thumbstick modules with a push button",
+          "Piezos, with a conditioning circuit, for drum pads"
+        ],
+        "connects": "Analog pins (GP26-GP28 on a Pico)"
+      },
+      "sensors_tilt_imu": {
+        "name": "Tilt switches and accelerometers",
+        "short": "Tilt the guitar for Star Power",
+        "description": "Activate Star Power / Overdrive by tilting the guitar neck up.",
+        "details": [
+          "Ball or mercury tilt switches on a digital pin",
+          "I2C accelerometers (ADXL345, LIS3DH, MPU6050, plus compatible LIS3DSH, SC7A20 and MPU-6500 clones), detected automatically",
+          "Adjustable tilt threshold and range through the input's calibration"
+        ],
+        "connects": "Digital GPIO or I2C"
+      },
+      "periph_gh5_neck": {
+        "name": "Guitar Hero 5 and Band Hero neck",
+        "short": "Frets and touch slider, through the original connector",
+        "description": "Reads the GH5 / Band Hero neck through its original 4-pin connector, with no changes to the neck.",
+        "details": [
+          "Reads the 5 frets and the touch slider (as 5 tap zones) over I2C",
+          "Uses the original spring contacts (VCC, GND, SDA, SCL)",
+          "The neck stays detachable"
+        ],
+        "connects": "I2C (150 kHz)"
+      },
+      "periph_crkd_neck": {
+        "name": "CRKD guitar neck",
+        "short": "Frets, solo frets and the neck's D-pad",
+        "description": "Reads CRKD guitar necks, which use a PY32F002B microcontroller.",
+        "details": [
+          "460.8 kbps serial",
+          "Frets, the neck D-pad, and solo frets on Rock Band necks"
+        ],
+        "connects": "UART (460,800 baud)"
+      },
+      "periph_protar_neck": {
+        "name": "Mad Catz Mustang Pro Guitar neck",
+        "short": "All 102 fret buttons, for Rock Band 3",
+        "description": "Reads the 102-button Rock Band 3 Mustang Pro Guitar neck. (The Squier is supported through MIDI instead.)",
+        "details": [
+          "The fret held on each of the 6 strings (17 frets, 102 buttons on the neck)",
+          "The 5 coloured buttons and the solo flag",
+          "Uses MOSI, MISO, SCK and Attention / Chip Select"
+        ],
+        "connects": "SPI (100 kHz, mode 1)"
+      },
+      "periph_crazy_guitar": {
+        "name": "Crazy Guitar neck",
+        "short": "Main and solo frets from this clone guitar",
+        "description": "Reads Crazy Guitar clone neck boards over I2C.",
+        "details": ["5 frets and 5 solo frets, read from the neck's EKT2101 key controller"],
+        "connects": "I2C (100 kHz)"
+      },
+      "periph_wt_drum": {
+        "name": "World Tour drum kit module",
+        "short": "Pads, cymbals and kick, with velocity",
+        "description": "Reads the drum module inside Guitar Hero World Tour drum kits.",
+        "details": [
+          "Hits and velocity for the 3 pads, 2 cymbals and kick pedal",
+          "Uses SPI with its own Chip Select line",
+          "Data is read as MIDI (notes plus velocity)"
+        ],
+        "connects": "SPI (500 kHz)"
+      },
+      "periph_bh_drum": {
+        "name": "Band Hero and Guitar Hero 5 drum kit module",
+        "short": "Pads and cymbals, with velocity",
+        "description": "Reads the drum module in Band Hero and GH5 drum kits.",
+        "details": [
+          "Pad and cymbal velocity over I2C",
+          "Replaces the shared mainboard; keeps the stock drum-brain chip and piezos"
+        ],
+        "connects": "I2C (100 kHz)"
+      },
+      "periph_crkd_drum": {
+        "name": "CRKD drum kit module",
+        "short": "Pads, cymbals and kicks, with velocity",
+        "description": "Reads CRKD drum kit modules over serial.",
+        "details": [
+          "Direct serial connection",
+          "5 pads, 3 cymbals and 2 kick inputs, with velocity",
+          "Adjust the module's per-pad debounce, hold time and min / max thresholds from the Configurator"
+        ],
+        "connects": "UART (460,800 baud)"
+      },
+      "periph_djh_turntable": {
+        "name": "DJ Hero platter",
+        "short": "Platter rotation and its three buttons",
+        "description": "Reads the platter module from a DJ Hero turntable.",
+        "details": [
+          "Platter rotation and the 3 stream buttons (Green / Red / Blue)",
+          "Left- or right-hand orientation, polled every 5 ms by default (adjustable)"
+        ],
+        "connects": "I2C (150 kHz)"
+      },
+      "periph_infinium_fader": {
+        "name": "Infinium crossfader",
+        "short": "An optical DJ crossfader that doesn't wear out",
+        "description": "Optical crossfader used in DJ mixers and custom scratch builds.",
+        "details": [
+          "Optical, so it doesn't wear out like a pot",
+          "Read over serial, with a 95-step position"
+        ],
+        "connects": "UART (31,250 baud)"
+      },
+      "periph_vtech_guitar": {
+        "name": "VTech KidiStar guitar",
+        "short": "Turn this toy guitar into a controller",
+        "description": "Reads the VTech KidiStar guitar's I/O expander, so it can be converted into a Santroller controller.",
+        "details": ["Reads its 8 button inputs", "Drives the guitar's 8 LEDs (on / off)"],
+        "connects": "SPI (10 kHz) with Chip Select"
+      },
+      "periph_secondary_pico": {
+        "name": "Second Pico",
+        "short": "Adds more pins, or saves wires between a guitar's neck and body",
+        "description": "Put a second Pico in the guitar neck to read the frets and sensors there, and send them to the main Pico over I2C.",
+        "details": [
+          "The second Pico runs Santroller in peripheral mode, and the main Pico keeps it updated over I2C",
+          "Only 4 wires between body and neck (VCC, GND, SDA, SCL)",
+          "Can read buttons, analog inputs and devices like matrices in the neck"
+        ],
+        "connects": "I2C (400 kHz, address 0x75 or 0x76)"
+      },
+      "exp_mpr121": {
+        "name": "MPR121 touch sensor",
+        "short": "Rewire a World Tour touch slider, or make touch buttons",
+        "description": "12-channel capacitive touch sensor. The best way to rewire a Guitar Hero World Tour touch slider.",
+        "details": [
+          "12 touch channels with automatic calibration",
+          "Fixed address (0x5A), so one MPR121 per I2C bus",
+          "Wire the World Tour slider to channels 0-4 and the frets to the next channels",
+          "Electrodes 4-11 can also be used as digital inputs or LED outputs"
+        ],
+        "connects": "I2C (400 kHz)"
+      },
+      "exp_multiplexer": {
+        "name": "CD4051 and CD4067 multiplexers",
+        "short": "Turn one analog pin into 8 or 16",
+        "description": "Turn one analog (ADC) pin into 8 or 16 inputs with a CD74HC4051 (8 channels) or CD74HC4067 (16 channels).",
+        "details": [
+          "CD4051: 8 channels, 3 address pins (S0-S2) and 1 signal pin",
+          "CD4067: 16 channels, 4 address pins (S0-S3) and 1 signal pin",
+          "Works for analog inputs and buttons (buttons need external pull resistors)",
+          "Optional settle delay for slower CD4051 parts"
+        ],
+        "connects": "GPIO select pins (S0-S3) + one ADC signal pin"
+      },
+      "exp_matrix_switch_network": {
+        "name": "Button matrix",
+        "short": "Read lots of buttons with only a few pins",
+        "description": "Read lots of buttons with only a few pins, using a diode matrix or a switch network.",
+        "details": [
+          "Any GPIOs as rows / columns; use diodes to prevent ghosting",
+          "Switch networks, where each button joins two pins (like toy guitar or keypad membranes), scanned pin against pin",
+          "Useful for arcade panels, dance pads and keyboards"
+        ],
+        "connects": "Row / column GPIO"
+      },
+      "exp_ads1115": {
+        "name": "ADS1115 analog converter",
+        "short": "Adds 4 more precise analog inputs",
+        "description": "16-bit ADC for whammy, analog sticks or piezos when you need more resolution than the Pico's built-in ADC.",
+        "details": [
+          "4 single-ended channels",
+          "Uses the ALERT / RDY pin (required) to know when each conversion is ready",
+          "Address (0x48-0x4B) is detected automatically",
+          "Less noise and more resolution than the Pico's 12-bit ADC"
+        ],
+        "connects": "I2C (400 kHz + Alert)"
+      },
+      "exp_rotary_encoder": {
+        "name": "Rotary encoders",
+        "short": "For platters, dials and spinners",
+        "description": "Optical and mechanical rotary encoders, for DJ Hero platters, dials and spinners.",
+        "details": [
+          "Read with PIO so ticks aren't missed at high speed",
+          "Reports movement or position, with adjustable divisor and update rate"
+        ],
+        "connects": "2 adjacent GPIO pins (A / B)"
+      },
+      "led_addressable_rgb": {
+        "name": "WS2812B RGB LEDs (Neopixels)",
+        "short": "Colour LEDs that react to frets, strums and Star Power",
+        "description": "Addressable LED strips and individual LEDs, driven by PIO.",
+        "details": [
+          "WS2812B, SK6812 (RGBW) and WS2813",
+          "Frets light up in their note colour when pressed",
+          "Lighting for strums, plus Star Power / Overdrive from games that send it (e.g. YARG, Stage Kit)",
+          "Player number LEDs, plus rainbow and fade animations"
+        ],
+        "connects": "1 GPIO pin (PIO)"
+      },
+      "led_apa102": {
+        "name": "APA102 RGB LEDs (DotStar)",
+        "short": "Like WS2812B, but with a second wire for timing",
+        "description": "Addressable LEDs with a separate clock line, so they don't have the timing issues of single-wire LEDs.",
+        "details": [
+          "Hardware SPI at 12 MHz",
+          "Separate data (MOSI) and clock (SCK) lines",
+          "Any colour order (RGB, GRB, BGR, etc.)"
+        ],
+        "connects": "SPI (12 MHz, data + clock)"
+      },
+      "led_stp16cpc": {
+        "name": "STP16CPC26 LED driver",
+        "short": "Runs 16 ordinary LEDs without a resistor for each",
+        "description": "16-channel constant-current LED driver, for original guitar LEDs, button backlights or arcade buttons.",
+        "details": [
+          "16 outputs per chip, chainable for more, with one resistor setting the current for all of them",
+          "Controlled over SPI (MOSI, SCK, LE, OE)",
+          "No resistor needed per LED, which suits custom PCBs and lit frets"
+        ],
+        "connects": "SPI (latch + output enable)"
+      },
+      "led_dmx512": {
+        "name": "DMX stage lights",
+        "short": "Lights, strobes and smoke machines in time with the game",
+        "description": "Drive DMX stage lights, strobes and smoke machines in time with the game.",
+        "details": [
+          "Outputs DMX512 (250 kbps) on one GPIO; needs an RS-485 transceiver such as a MAX485",
+          "Up to 512 channels; channels can follow inputs, notes, multiplier, Star Power and Rock Band Stage Kit fog / strobe / lights"
+        ],
+        "connects": "1 GPIO (PIO) + RS-485 transceiver"
+      },
+      "led_mono_display": {
+        "name": "Small OLED screens",
+        "short": "Show text, pictures and inputs on the controller",
+        "description": "Small OLED screens that show text, images, bars and joystick positions, driven from your inputs like LEDs.",
+        "details": [
+          "128 x 64 and 128 x 32 panels, and 128 x 128 or 64 x 128 SH1107 panels",
+          "SSD1309 for the 2.42\" displays without a charge pump",
+          "I2C (address 0x3C by default) or SPI with a data / command pin; chip select and reset are optional",
+          "Text, images, bars, rectangles, circles and a joystick box, each shown or filled by an input",
+          "Rotate in quarter turns to mount it sideways or upside down"
+        ],
+        "connects": "I2C or SPI"
+      },
+      "led_discrete": {
+        "name": "Ordinary single-colour LEDs",
+        "short": "Player lights, Star Power and status lights",
+        "description": "Ordinary single-colour LEDs, such as the original faceplate LEDs or player lights, each with a resistor.",
+        "details": [
+          "Player 1-4 lights",
+          "Star Power / Overdrive indicator",
+          "Status LEDs (Bluetooth connected, console authenticated, console mode)"
+        ],
+        "connects": "Digital or PWM GPIO"
+      },
+      "pwr_max1704x": {
+        "name": "MAX1704x battery gauge",
+        "short": "An accurate battery percentage",
+        "description": "Battery fuel gauge for LiPo / Li-ion cells, giving an accurate charge percentage.",
+        "details": [
+          "Reports battery percentage over I2C",
+          "Battery level is reported to PS4, Switch, PC (HID) and Bluetooth hosts"
+        ],
+        "connects": "I2C (400 kHz)"
+      },
+      "pwr_adc_battery": {
+        "name": "Battery level from the Pico itself",
+        "short": "Measures the battery with no extra parts on a Pico",
+        "description": "Measure a single-cell LiPo using the Pico's built-in 3:1 voltage divider.",
+        "details": [
+          "GP29 reads VSYS (about 3.3V empty to 4.2V full)",
+          "Divider ratio and voltage thresholds can be set in the Configurator",
+          "Reports the battery level to PS4, Switch, PC (HID) and Bluetooth hosts, with no extra parts needed on a Pico"
+        ],
+        "connects": "Analog pin (GP26-GP29; GP29 reads VSYS on a Pico)"
+      },
+      "pwr_management_sleep": {
+        "name": "Sleep and power saving",
+        "short": "Turn things off when the controller isn't being used",
+        "description": "Turn off LEDs and other hardware when the controller isn't being used.",
+        "details": [
+          "Heartbeat pin to stop power banks from turning off",
+          "Inactivity pin can hold a MOSFET off or pulse a battery module's power button",
+          "Sleeps when idle and not connected over USB, and wakes from a chosen wake button",
+          "LED and Bluetooth auto-off timeouts"
+        ],
+        "connects": "Heartbeat, inactivity and wake pins"
+      },
+      "bus_wii_extension": {
+        "name": "Wii controllers",
+        "short": "Guitars, drums, turntables and others that plug into a Wii Remote",
+        "description": "Read Wii Guitar Hero guitars and drums, DJ Hero turntables, Taiko drums, Classic Controllers, Nunchuks and uDraw / Drawsome tablets through the Wii extension connector.",
+        "details": [
+          "Plug the controller in as-is, no need to open it up",
+          "Frets, strum, whammy, joystick and touch slider",
+          "Makes a USB adapter for Wii instruments"
+        ],
+        "connects": "I2C (3.3V SDA / SCL)"
+      },
+      "bus_wii_emulation": {
+        "name": "Plug into a Wii Remote",
+        "short": "Your controller acts as a Wii guitar, drums, turntable or Classic Controller",
+        "description": "Act as a Wii extension (Classic Controller, Guitar Hero guitar or drums, DJ Hero turntable, Taiko drum, or uDraw / Drawsome tablet) so you can plug into a real Wii Remote.",
+        "details": [
+          "Santroller handles the encrypted extension protocol",
+          "Plug into a Wii Remote to play Wii Guitar Hero wirelessly"
+        ],
+        "connects": "I2C (3.3V)"
+      },
+      "bus_ps2_controller": {
+        "name": "PS1 and PS2 controllers",
+        "short": "DualShocks, guitars and other instruments",
+        "description": "Read PS1 / PS2 controllers (digital, DualShock, DualShock 2, NegCon, JogCon, GunCon, flight stick, mouse) and Guitar Hero, Pop'n Music, GuitarFreaks, DrumMania and Taiko (TaTaCon) controllers.",
+        "details": [
+          "PS2 Guitar Hero guitars, DualShock 2 controllers, Pop'n Music, GuitarFreaks and DrumMania controllers",
+          "Pressure-sensitive buttons and analog sticks",
+          "Rumble is passed through to DualShock controllers",
+          "Makes a USB adapter for PS2 instruments"
+        ],
+        "connects": "SPI with ACK"
+      },
+      "bus_ps2_emulation": {
+        "name": "Plug into a PS1 or PS2",
+        "short": "Your controller acts as a real PlayStation controller",
+        "description": "Act as a PS1 / PS2 controller so you can plug into a real PlayStation or PS2.",
+        "details": [
+          "Can act as a DualShock / DualShock 2 (with pressure buttons), Guitar Hero guitar, Taiko drum, Pop'n Music, beatmania IIDX, GuitarFreaks or DrumMania controller",
+          "Plugs straight into the console's controller port"
+        ],
+        "connects": "SPI pins (CMD, ATT, ACK, DATA, CLK)"
+      },
+      "bus_snes_pad": {
+        "name": "SNES and NES controllers",
+        "short": "Gamepads and the SNES Mouse",
+        "description": "Read SNES and NES controllers and the SNES Mouse.",
+        "details": [
+          "Standard 4021 shift register controllers over clock, latch and data",
+          "Read in under a millisecond"
+        ],
+        "connects": "3-pin serial (clock, latch, data)"
+      },
+      "bus_snes_emulation": {
+        "name": "Plug into a SNES or NES",
+        "short": "Your controller acts as a real SNES or NES controller",
+        "description": "Act as a SNES or NES controller so you can plug into a real console.",
+        "details": [
+          "Plugs straight into the console's controller port",
+          "Clock, latch and data handled with PIO"
+        ],
+        "connects": "3-pin serial (clock, latch, data)"
+      },
+      "bus_joybus": {
+        "name": "N64 and GameCube controllers",
+        "short": "Includes the WaveBird, with rumble",
+        "description": "Read N64 and GameCube controllers.",
+        "details": [
+          "Joybus protocol handled with PIO",
+          "GameCube controllers (including WaveBird) and N64 controllers, with rumble"
+        ],
+        "connects": "Joybus (PIO)"
+      },
+      "bus_joybus_emulation": {
+        "name": "Plug into a GameCube or N64",
+        "short": "Your controller acts as a real GameCube or N64 controller",
+        "description": "Act as a GameCube or N64 controller, for GameCube and N64 consoles and the Wii's GameCube ports.",
+        "details": [
+          "Works with GameCube, N64, the Wii's GameCube ports, and GameCube USB adapters",
+          "Console rumble is passed back",
+          "Joybus timing handled with PIO"
+        ],
+        "connects": "Joybus (PIO)"
+      },
+      "bus_xbox360_rf": {
+        "name": "Xbox 360 RF module",
+        "short": "The wireless board from inside a console, used as a receiver",
+        "description": "Wire up the front-panel RF board from an Xbox 360 and connect its USB lines to the USB Host port to make a wireless receiver.",
+        "details": [
+          "Works with RF boards from both original and Slim consoles",
+          "Wireless controllers, guitars and drums",
+          "Sync from a button or from the Configurator; Ring of Light boot animation"
+        ],
+        "connects": "2-wire serial (data, clock) + USB"
+      },
+      "bus_midi": {
+        "name": "MIDI drum kits, keyboards and other gear",
+        "short": "Over a 5-pin socket, USB or Bluetooth",
+        "description": "Connect electronic drum kits, MIDI keyboards or other MIDI devices.",
+        "details": [
+          "5-pin DIN MIDI IN using an optocoupler on a UART (31,250 baud)",
+          "USB MIDI devices on the USB Host port",
+          "Bluetooth LE MIDI (Pico W or Bluetooth dongle)",
+          "Note, CC and pitch bend inputs, including Rock Band Pro Guitar MIDI",
+          "Map MIDI notes and velocity to Rock Band Pro Drums pads and cymbals"
+        ],
+        "connects": "UART / USB / Bluetooth"
+      }
+    }
+  },
+  "compatibility": {
+    "title": "Console Compatibility",
+    "subtitle": "Pick your console to see which games work, which controller to use, and whether you need anything else. Most consoles are detected when you plug in, so there's no mode to pick.",
+    "use": "Controller type",
+    "connect": "Connect with",
+    "need": "You'll also need",
+    "nothing": "Nothing else",
+    "groups": {
+      "playstation": "PlayStation",
+      "xbox": "Xbox",
+      "nintendo": "Nintendo",
+      "pc": "PC and others"
+    },
+    "consoles": {
+      "ps2": "PlayStation 2",
+      "ps3": "PlayStation 3",
+      "ps4": "PlayStation 4",
+      "ps5": "PlayStation 5",
+      "ogxbox": "Original Xbox",
+      "x360": "Xbox 360",
+      "xbone": "Xbox One / Series",
+      "wii": "Wii / Wii U",
+      "switch": "Switch / Switch 2",
+      "gamecube": "GameCube",
+      "n64": "Nintendo 64",
+      "snes": "SNES / NES",
+      "pc": "Windows / Linux / Mac",
+      "rpcs3": "RPCS3 emulator",
+      "phone": "Phone or tablet",
+      "ghArcade": "Guitar Hero Arcade"
+    },
+    "links": {
+      "authPort": "Use an official controller or dongle",
+      "authChip": "Use an auth chip",
+      "auth": "About authentication",
+      "wla": "About the Wireless Legacy Adapter",
+      "festivalConsole": "Set up Festival",
+      "festivalPc": "Set up Festival",
+      "wiiBluetooth": "Pair with the Wii",
+      "brainslug": "Set up Brainslug",
+      "consolePlug": "Wire the plug",
+      "pademu": "Set up PADEMU",
+      "rpcs3GuitarHero": "Set up RPCS3",
+      "rpcs3Passthrough": "How it works",
+      "usbPort": "Add a USB port",
+      "wireless": "Set up Bluetooth"
+    },
+    "entries": {
+      "ps2Usb": {
+        "games": "Rock Band 1 and 2, Guitar Hero World Tour, Guitar Hero 5 and Band Hero",
+        "use": "Guitar Hero guitar, Rock Band guitar or Rock Band drums",
+        "connect": "USB"
+      },
+      "ps2Port": {
+        "games": "Every other PS2 game, through the controller port",
+        "use": "Gamepad, Guitar Hero guitar, Taiko drum, pop'n music, beatmania IIDX, GuitarFreaks or DrumMania",
+        "connect": "PS2 controller port",
+        "need": "A PS2 controller plug, wired to the Pico",
+        "note": "Works with retail discs and no homebrew, including for Guitar Hero 1 and 2."
+      },
+      "ps2Pademu": {
+        "games": "Guitar Hero 1 and 2, and other DualShock games, over USB",
+        "use": "Gamepad or Guitar Hero guitar",
+        "connect": "USB",
+        "need": "Open PS2 Loader, with PADEMU turned on",
+        "note": "These games only read the controller ports. PADEMU makes a USB controller show up there, so there's no plug to wire."
+      },
+      "ps2KeyboardMania": {
+        "games": "KeyboardMania",
+        "use": "KeyboardMania controller",
+        "connect": "USB"
+      },
+      "ps3Instruments": {
+        "games": "Guitar Hero, Rock Band, DJ Hero, Guitar Hero Live and Power Gig",
+        "use": "The matching guitar, drums, turntable, Pro Keys or Pro Guitar",
+        "connect": "USB",
+        "note": "In Rock Band 3, a MIDI keyboard can play as Pro Keys, and a real Mustang or Squier Pro Guitar can be read over MIDI or from its neck."
+      },
+      "ps3Other": {
+        "games": "Other PS3 games, including racing games and uDraw",
+        "use": "Gamepad, wheel or drawing tablet",
+        "connect": "USB",
+        "note": "Wheels show up as a Logitech G27, as PS3 racing games only take wheels they know."
+      },
+      "ps3Ps2Games": {
+        "games": "PS2 Guitar Hero games played on the PS3",
+        "use": "Guitar Hero guitar",
+        "connect": "USB",
+        "note": "On the Profiles page, click <strong>Add profile</strong> and tick <strong>PS2 Guitar Hero games on PlayStation 3</strong>. Then hold the button you picked while plugging in."
+      },
+      "portals": {
+        "games": "Skylanders, Disney Infinity and LEGO Dimensions",
+        "use": "The matching toy portal",
+        "connect": "USB",
+        "need": "A real portal, in the Pico's own USB port",
+        "note": "Any console's portal works, as long as it's for the same game series. Skylanders can also use the Bluetooth portal for tablets. Disney Infinity and LEGO Dimensions are new, and haven't been tested with real portals yet."
+      },
+      "rb4Ps": {
+        "games": "Rock Band 4",
+        "use": "Rock Band or Guitar Hero guitar, or drums",
+        "connect": "USB",
+        "note": "Your controller shows up as a PS3 instrument here, which doesn't need authentication. It can't be used in the console's own menus."
+      },
+      "festival": {
+        "games": "Fortnite Festival",
+        "use": "Keyboard or Mouse, made from your guitar or drums",
+        "connect": "USB",
+        "note": "Keyboards don't need authentication. Add profile sets this up for you."
+      },
+      "ps4Other": {
+        "games": "Other PS4 games and the home menu, including Guitar Hero Live, Taiko no Tatsujin, Project DIVA and racing games",
+        "use": "Gamepad, fight stick, wheel, or the matching instrument",
+        "connect": "USB",
+        "need": "A DualShock 4, or a MAGPS4 or MagicBoots PS4 dongle, in the Pico's own USB port",
+        "note": "Leave it plugged in while you play. Wheels show up as a Logitech G29."
+      },
+      "ps5Other": {
+        "games": "PS5 games and the home menu, including racing games",
+        "use": "Gamepad, fight stick, wheel, or the matching instrument",
+        "connect": "USB",
+        "need": "A Besavior P5General, in the Pico's own USB port",
+        "note": "Leave it plugged in while you play. MagicBoots dongles don't work with PS5 games."
+      },
+      "ogxbox": {
+        "games": "All original Xbox games",
+        "use": "Gamepad or wheel",
+        "connect": "USB, through an adapter",
+        "need": "A USB to original Xbox controller port adapter"
+      },
+      "x360Instruments": {
+        "games": "Guitar Hero, Rock Band, DJ Hero and Guitar Hero Live",
+        "use": "The matching guitar, drums, turntable, Pro Keys or Pro Guitar",
+        "connect": "USB",
+        "note": "Santroller handles Xbox 360 authentication itself. In Rock Band 3, a MIDI keyboard can play as Pro Keys, and a real Mustang or Squier Pro Guitar can be read over MIDI or from its neck."
+      },
+      "x360Other": {
+        "games": "Other Xbox 360 games, including dance, racing and uDraw",
+        "use": "Gamepad, dance pad, wheel, fight stick, flight stick or drawing tablet",
+        "connect": "USB"
+      },
+      "xboneInstruments": {
+        "games": "Rock Band 4 and Guitar Hero Live",
+        "use": "Guitar Hero, Rock Band or Guitar Hero Live guitar, or drums",
+        "connect": "USB",
+        "need": "An Xbox One or Series controller in the Pico's own USB port, or an auth chip wired to it",
+        "note": "The controller can be unplugged once the console has accepted it. Your instruments show up as a Wireless Legacy Adapter, so there's no need for a real one."
+      },
+      "xboneOther": {
+        "games": "Other Xbox One and Series games, including racing games",
+        "use": "Gamepad or wheel",
+        "connect": "USB",
+        "need": "An Xbox One or Series controller in the Pico's own USB port, or an auth chip wired to it",
+        "note": "The controller can be unplugged once the console has accepted it."
+      },
+      "xbonePortals": {
+        "games": "Skylanders, Disney Infinity and LEGO Dimensions",
+        "use": "The matching toy portal",
+        "connect": "USB",
+        "need": "A real portal in the Pico's own USB port, and an Xbox One or Series controller or auth chip",
+        "note": "Any console's portal works, as long as it's for the same game series. Skylanders can also use the Bluetooth portal for tablets. Disney Infinity and LEGO Dimensions are new, and haven't been tested with real portals yet."
+      },
+      "wiiRockBand": {
+        "games": "Rock Band games, including The Beatles, Green Day and LEGO Rock Band",
+        "use": "Rock Band guitar, drums, Pro Keys or Pro Guitar",
+        "connect": "USB",
+        "note": "In Rock Band 3, a MIDI keyboard can play as Pro Keys, and a real Mustang or Squier Pro Guitar can be read over MIDI or from its neck."
+      },
+      "wiiBluetooth": {
+        "games": "Guitar Hero, Band Hero, DJ Hero, uDraw and Drawsome, over Bluetooth",
+        "use": "Guitar Hero guitar or drums, turntable, drawing tablet or gamepad",
+        "connect": "Bluetooth, as a Wii Remote",
+        "need": "A Pico W or Pico 2 W, or a USB Bluetooth adapter",
+        "note": "The easiest way on an unmodified Wii. Works with retail discs."
+      },
+      "wiiPlug": {
+        "games": "Guitar Hero, DJ Hero, Taiko no Tatsujin, uDraw, Drawsome and Classic Controller games, through a Wii Remote",
+        "use": "Guitar Hero guitar or drums, turntable, Taiko drum or drawing tablet. Anything else is sent as a Classic Controller.",
+        "connect": "Wii Remote extension port",
+        "need": "A Wii Remote, and a Wii extension plug wired to the Pico"
+      },
+      "wiiBrainslug": {
+        "games": "Guitar Hero and DJ Hero, over USB",
+        "use": "Guitar Hero guitar or drums, or turntable",
+        "connect": "USB",
+        "need": "A modded Wii and an SD card, to run Brainslug"
+      },
+      "wiiuLive": {
+        "games": "Guitar Hero Live (Wii U)",
+        "use": "Guitar Hero Live guitar",
+        "connect": "USB"
+      },
+      "switch": {
+        "games": "All Switch games, including Taiko no Tatsujin and Project DIVA",
+        "use": "Gamepad, Taiko drum or Project DIVA controller",
+        "connect": "USB",
+        "note": "Turn on <strong>Pro Controller Wired Communication</strong> on the Switch, under System Settings → Controllers and Sensors."
+      },
+      "gamecube": {
+        "games": "All GameCube games, and Wii games that take a GameCube controller",
+        "use": "Gamepad or wheel",
+        "connect": "GameCube controller port",
+        "need": "A GameCube controller plug, wired to the Pico",
+        "note": "Add the GameCube / N64 emulation device on the Devices page. Wheels show up as a Speed Force wheel."
+      },
+      "n64": {
+        "games": "All N64 games",
+        "use": "Gamepad",
+        "connect": "N64 controller port",
+        "need": "An N64 controller plug, wired to the Pico",
+        "note": "Add the GameCube / N64 emulation device on the Devices page, and set its console to N64. It's wired the same way as for a GameCube."
+      },
+      "snes": {
+        "games": "All SNES and NES games",
+        "use": "Gamepad",
+        "connect": "SNES or NES controller port",
+        "need": "A SNES or NES controller plug, wired to the Pico",
+        "note": "Add the SNES / NES emulation device on the Devices page, and pick the console on it. Both are wired the same way."
+      },
+      "pcGames": {
+        "games": "Clone Hero, YARG, PCSX2, Dolphin and most other games",
+        "use": "Anything",
+        "connect": "USB"
+      },
+      "pcFestival": {
+        "games": "Fortnite Festival",
+        "use": "Guitar or drums, in Xbox One mode",
+        "connect": "USB",
+        "note": "Add profile sets this up for you."
+      },
+      "pcLoaders": {
+        "games": "Spice2x and PD-Loader",
+        "use": "Dance pad for Spice2x, or Project DIVA controller for PD-Loader",
+        "connect": "USB",
+        "note": "Under the profile's <strong>Assignments</strong>, set <strong>Force Console Mode</strong> to Spice2x or PD-Loader. The configurator can't connect in these modes, so add a button to hold as well. Plug in without holding it to change settings."
+      },
+      "pcKeyboardMidi": {
+        "games": "Music software and keyboard games",
+        "use": "MIDI instrument, or Keyboard or Mouse",
+        "connect": "USB"
+      },
+      "pcBluetooth": {
+        "games": "Playing wirelessly",
+        "use": "Gamepad, instrument, or Keyboard or Mouse",
+        "connect": "Bluetooth",
+        "need": "A Pico W or Pico 2 W, or a USB Bluetooth adapter"
+      },
+      "rpcs3GuitarHero": {
+        "games": "Guitar Hero games",
+        "use": "Guitar Hero guitar",
+        "connect": "USB",
+        "need": "Setting up once in RPCS3's gamepad settings"
+      },
+      "rpcs3Passthrough": {
+        "games": "Rock Band, DJ Hero, Guitar Hero Live, Skylanders, Disney Infinity and LEGO Dimensions",
+        "use": "The matching instrument or toy portal",
+        "connect": "USB",
+        "note": "Your controller switches to PS3 mode by itself. Toy portals need a real portal in the Pico's own USB port."
+      },
+      "phone": {
+        "games": "Anything that takes a Bluetooth gamepad or keyboard",
+        "use": "Gamepad, instrument, or Keyboard or Mouse",
+        "connect": "Bluetooth",
+        "need": "A Pico W or Pico 2 W, or a USB Bluetooth adapter"
+      },
+      "ghArcade": {
+        "games": "Guitar Hero Arcade cabinets",
+        "use": "Guitar Hero guitar",
+        "connect": "USB",
+        "note": "Under the profile's <strong>Assignments</strong>, set <strong>Force Console Mode</strong> to Guitar Hero Arcade. The configurator can't connect in this mode, so add a button to hold as well. Plug in without holding it to change settings."
+      },
+      "singing": {
+        "games": "Singing in Rock Band, Guitar Hero and other games",
+        "use": "Microphone",
+        "connect": "USB",
+        "need": "A USB microphone, in the Pico's own USB port",
+        "note": "It shows up as a Logitech USB Microphone."
       }
     }
   },

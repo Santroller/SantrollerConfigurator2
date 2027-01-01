@@ -5,6 +5,7 @@ import {
   DevicesStep,
   LayoutStep,
   ProfilesStep,
+  Santroller1Step,
   StandbyStep,
   TroubleshootingStep,
 } from './basicsSteps';
@@ -26,5 +27,6 @@ export const USING_SANTROLLER_GUIDE: GuideSource = {
     { id: 'yourProfiles', render: YourProfilesStep },
     { id: 'standby', render: StandbyStep },
     { id: 'help', render: TroubleshootingStep },
+    { id: 'santroller1', render: Santroller1Step },
   ],
 };

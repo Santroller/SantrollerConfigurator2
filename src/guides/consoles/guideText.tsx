@@ -3,7 +3,7 @@ import { IconExternalLink } from '@tabler/icons-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Anchor, Badge, Code, Group, List, Title } from '@mantine/core';
 
-// Shared pieces of the console setup guides on the compatibility page
+// Shared pieces of the console setup guides
 
 const RICH: Record<string, React.ReactElement> = {
   strong: <strong />,

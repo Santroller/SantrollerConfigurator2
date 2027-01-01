@@ -8,7 +8,6 @@ import { ConnectPage } from './pages/Connect.page';
 import { ControllerPage } from './pages/Controller.page';
 import { DebugPage } from './pages/Debug.page';
 import { DevicesPage } from './pages/Devices.page';
-import { FirmwareDifferencesPage } from './pages/FirmwareDifferences.page';
 import { GuidePage } from './pages/Guide.page';
 import { GuideCatalogPage } from './pages/GuideCatalog.page';
 import { InputsPage } from './pages/Inputs.page';
@@ -60,16 +59,18 @@ const router = createBrowserRouter([
         element: <CompatibilityPage />,
       },
       {
+        // What each controller type does is now part of the console it's for
         path: '/emulation-modes',
-        element: <CompatibilityPage />,
+        element: <Navigate to="/compatibility" replace />,
       },
       {
+        // What changed from Santroller 1 is now part of the Using Santroller 2 guide
         path: '/differences',
-        element: <FirmwareDifferencesPage />,
+        element: <Navigate to="/guides/using-santroller?step=santroller1" replace />,
       },
       {
         path: '/firmware-differences',
-        element: <FirmwareDifferencesPage />,
+        element: <Navigate to="/guides/using-santroller?step=santroller1" replace />,
       },
       {
         // How profiles work is now a step of the Using Santroller 2 guide

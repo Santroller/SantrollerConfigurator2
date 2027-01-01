@@ -12,10 +12,11 @@ import {
   IconTag,
 } from '@tabler/icons-react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Accordion,
   Alert,
+  Anchor,
   Badge,
   Box,
   Button,
@@ -23,10 +24,12 @@ import {
   Divider,
   Group,
   Image,
+  List,
   Paper,
   SimpleGrid,
   Stack,
   Switch,
+  Table,
   Text,
   ThemeIcon,
   Title,
@@ -671,6 +674,91 @@ export function TroubleshootingStep() {
           </Text>
         </Paper>
       ))}
+    </Stack>
+  );
+  return <StepWorkbench guideContent={guideContent} />;
+}
+
+const S1_CHANGES = ['changes', 'profiles', 'modes', 'devices', 'festival'] as const;
+const S1_NEW = ['controllers', 'outputs', 'phone', 'updates'] as const;
+
+// What someone used to Santroller 1 needs to know: whether theirs can move over, what happens to its
+// settings, and where things went. The main page moves it over, and links here.
+export function Santroller1Step() {
+  const { t } = useTranslation();
+  const K = 'gettingStarted.santroller1';
+  const mainLink = { main: <Anchor component={Link} to="/" inherit /> };
+  const guideContent = (
+    <Stack gap="lg">
+      <div>
+        <Title order={3} size="h5" mb={4}>
+          {t(`${K}.works.title`)}
+        </Title>
+        <Text size="sm">
+          <Trans
+            i18nKey={`${K}.works.body`}
+            components={{
+              legacyLink: (
+                <Anchor
+                  href="https://legacy.santroller.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  inherit
+                />
+              ),
+            }}
+          />
+        </Text>
+      </div>
+      <div>
+        <Title order={3} size="h5" mb={4}>
+          {t(`${K}.settings.title`)}
+        </Title>
+        <Text size="sm">
+          <Trans i18nKey={`${K}.settings.body`} components={{ ...strong, ...mainLink }} />
+        </Text>
+      </div>
+      <div>
+        <Title order={3} size="h5" mb="xs">
+          {t(`${K}.changes.title`)}
+        </Title>
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <Table verticalSpacing="sm" horizontalSpacing="md">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w="45%">{t(`${K}.changes.before`)}</Table.Th>
+                <Table.Th>{t(`${K}.changes.now`)}</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {S1_CHANGES.map((key) => (
+                <Table.Tr key={key} style={{ verticalAlign: 'top' }}>
+                  <Table.Td>
+                    <Text size="sm" c="dimmed">
+                      {t(`${K}.changes.rows.${key}.before`)}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm">
+                      <Trans i18nKey={`${K}.changes.rows.${key}.now`} components={strong} />
+                    </Text>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
+      </div>
+      <div>
+        <Title order={3} size="h5" mb={4}>
+          {t(`${K}.new.title`)}
+        </Title>
+        <List size="sm" spacing={4}>
+          {S1_NEW.map((key) => (
+            <List.Item key={key}>{t(`${K}.new.items.${key}`)}</List.Item>
+          ))}
+        </List>
+      </div>
     </Stack>
   );
   return <StepWorkbench guideContent={guideContent} />;

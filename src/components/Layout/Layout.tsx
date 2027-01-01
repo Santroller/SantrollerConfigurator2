@@ -15,7 +15,6 @@ import {
   IconDeviceGamepad2,
   IconDeviceGamepad3,
   IconDotsVertical,
-  IconGitCompare,
   IconGridDots,
   IconGuitarPick,
   IconMoon,
@@ -871,10 +870,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     pollInputs(false);
                     nav('/compatibility');
                   }}
-                  active={
-                    location.pathname === '/compatibility' ||
-                    location.pathname === '/emulation-modes'
-                  }
+                  active={location.pathname === '/compatibility'}
                   label={t('nav.compatibility', 'Console Compatibility')}
                   leftSection={<IconDeviceGamepad2 size={16} stroke={1.5} />}
                 />
@@ -888,20 +884,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   active={location.pathname === '/guides/using-santroller'}
                   label={t('nav.usingSantroller', 'Using Santroller 2')}
                   leftSection={<IconStack2 size={16} stroke={1.5} />}
-                />
-                <NavLink
-                  component={RouterNavLink}
-                  to="/differences"
-                  onClick={() => {
-                    pollInputs(false);
-                    nav('/differences');
-                  }}
-                  active={
-                    location.pathname === '/differences' ||
-                    location.pathname === '/firmware-differences'
-                  }
-                  label={t('nav.differences', 'Firmware Differences')}
-                  leftSection={<IconGitCompare size={16} stroke={1.5} />}
                 />
               </>
             )}

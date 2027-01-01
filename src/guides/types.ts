@@ -43,7 +43,8 @@ export interface GuideStep extends GuideStepSource {
 }
 
 // basics: explains the configurator rather than a build, and isn't listed in the catalog
-export type GuideCategory = 'basics' | 'guitar' | 'drums' | 'adapters' | 'turntable' | 'mods';
+export type GuideCategory =
+  'basics' | 'guitar' | 'drums' | 'adapters' | 'turntable' | 'mods' | 'consoles';
 
 // A guide as it's defined. Its text comes from the translations, under guides.<id>
 export interface GuideSource {

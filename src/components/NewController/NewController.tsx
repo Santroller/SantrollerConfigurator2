@@ -59,6 +59,9 @@ export function NewController() {
           </Title>
           <Text size="sm">{t(`${N}.santroller1.${santroller1}`)}</Text>
           <Text size="sm">{t(`${N}.santroller1.byHand`)}</Text>
+          <Anchor component={Link} to="/guides/using-santroller?step=santroller1" size="sm">
+            {t(`${N}.santroller1.changes`)}
+          </Anchor>
           <Text size="xs" c="dimmed">
             <Trans
               i18nKey={`${N}.santroller1.avr`}

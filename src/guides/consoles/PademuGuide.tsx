@@ -2,10 +2,10 @@ import React from 'react';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Box, Group, List, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
-import { LayoutMarker, LayoutMarkerList } from '@/guides/basics/basicsSteps';
+import { LayoutMarker, LayoutMarkerList } from '../basics/basicsSteps';
 import { externalLink, Rich, RichItems, StepTitle } from './guideText';
 
-const K = 'compatibility.pademu';
+const K = 'guides.ps2-pademu';
 const OPL_RELEASES = 'https://github.com/ps2homebrew/Open-PS2-Loader/releases';
 
 // ---------------------------------------------------------------------------------------------
@@ -149,7 +149,7 @@ export function PademuGuide() {
   const link = externalLink(OPL_RELEASES);
 
   return (
-    <Box id="pademu">
+    <Box maw={900}>
       <Text size="sm" mb="md">
         <Rich i18nKey={`${K}.intro`} />
       </Text>

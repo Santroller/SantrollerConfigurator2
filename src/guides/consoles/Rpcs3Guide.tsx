@@ -25,11 +25,11 @@ import {
 import { BluetoothConfigDevice } from '@/components/SettingsContext/BluetoothConfigDevice';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { LayoutMarker, LayoutMarkerList } from '@/guides/basics/basicsSteps';
-import { ConnectPrompt } from '@/guides/components/StepActions';
+import { LayoutMarker, LayoutMarkerList } from '../basics/basicsSteps';
+import { ConnectPrompt } from '../components/StepActions';
 import { Rich, RichItems, StepTitle } from './guideText';
 
-const K = 'compatibility.rpcs3';
+const K = 'guides.rpcs3';
 
 // ---------------------------------------------------------------------------------------------
 // Switching to PS3 mode from the tool
@@ -322,127 +322,115 @@ function PadSettingsSketch() {
 const DIALOG_PARTS = ['handler', 'device', 'deviceClass', 'save'] as const;
 
 // ---------------------------------------------------------------------------------------------
-// The tab
+// The sections
 // ---------------------------------------------------------------------------------------------
 
-export function Rpcs3Guide() {
+// Guitar Hero games, which read the guitar through RPCS3's SDL pad handler
+export function Rpcs3GuitarHeroStep() {
   const { t } = useTranslation();
-
   return (
-    <Stack gap="lg">
-      <Alert icon={<IconInfoCircle size={18} />} title={t(`${K}.alertTitle`)} color="blue">
-        <Text size="xs">
-          <Rich i18nKey={`${K}.alertBody`} />
-        </Text>
-      </Alert>
+    <Box maw={900}>
+      <Text size="sm" mb="md">
+        <Rich i18nKey={`${K}.gh.intro`} />
+      </Text>
 
-      {/* ================= Guitar Hero: SDL pad handler ================= */}
-      <Paper id="rpcs3-gh" withBorder radius="md" p="lg">
-        <Title order={3} size="h4" mb="sm">
-          {t(`${K}.gh.title`)}
-        </Title>
-
-        <Text size="sm" mb="md">
-          <Rich i18nKey={`${K}.gh.intro`} />
-        </Text>
-
-        <Stack gap="lg">
-          <Stack gap="xs">
-            <StepTitle n={1} title={t(`${K}.gh.steps.switch.title`)} />
-            <Text size="sm">
-              <Rich i18nKey={`${K}.gh.steps.switch.body`} />
-            </Text>
-            <Ps3ModeSwitch />
-          </Stack>
-
-          <Stack gap="xs">
-            <StepTitle n={2} title={t(`${K}.gh.steps.open.title`)} />
-            <Text size="sm">
-              <Rich i18nKey={`${K}.gh.steps.open.body`} />
-            </Text>
-          </Stack>
-
-          <Stack gap="sm">
-            <StepTitle n={3} title={t(`${K}.gh.steps.configure.title`)} />
-            <Text size="sm">
-              <Rich i18nKey={`${K}.gh.steps.configure.body`} />
-            </Text>
-            <PadSettingsSketch />
-            <LayoutMarkerList
-              items={DIALOG_PARTS.map((part) => ({
-                title: t(`${M}.parts.${part}.title`),
-                bodyKey: `${M}.parts.${part}.body`,
-              }))}
-            />
-          </Stack>
-
-          <Stack gap="xs">
-            <StepTitle n={4} title={t(`${K}.gh.steps.back.title`)} />
-            <Text size="sm">
-              <Rich i18nKey={`${K}.gh.steps.back.body`} />
-            </Text>
-          </Stack>
-
-          <Accordion variant="separated" radius="md">
-            <Accordion.Item value="troubleshooting">
-              <Accordion.Control icon={<IconAlertTriangle size={16} />}>
-                <Text size="sm" fw={600}>
-                  {t(`${K}.gh.troubleshooting.title`)}
-                </Text>
-              </Accordion.Control>
-              <Accordion.Panel>
-                <List size="sm" spacing="xs">
-                  <RichItems i18nKey={`${K}.gh.troubleshooting.items`} />
-                </List>
-              </Accordion.Panel>
-            </Accordion.Item>
-          </Accordion>
+      <Stack gap="lg">
+        <Stack gap="xs">
+          <StepTitle n={1} title={t(`${K}.gh.steps.switch.title`)} />
+          <Text size="sm">
+            <Rich i18nKey={`${K}.gh.steps.switch.body`} />
+          </Text>
+          <Ps3ModeSwitch />
         </Stack>
-      </Paper>
-
-      {/* ================= Rock Band and others: USB passthrough ================= */}
-      <Paper id="rpcs3-passthrough" withBorder radius="md" p="lg">
-        <Title order={3} size="h4" mb="sm">
-          {t(`${K}.passthrough.title`)}
-        </Title>
-
-        <Text size="sm" mb="sm">
-          <Rich i18nKey={`${K}.passthrough.intro`} />
-        </Text>
-        <List size="sm" spacing={4} mb="md">
-          <RichItems i18nKey={`${K}.passthrough.instruments`} />
-        </List>
-
-        <Title order={4} size="h5" mb="xs">
-          {t(`${K}.passthrough.stepsTitle`)}
-        </Title>
-        <List type="ordered" size="sm" spacing="xs" mb="md">
-          <RichItems i18nKey={`${K}.passthrough.steps`} />
-        </List>
 
         <Stack gap="xs">
-          <Alert
-            color="orange"
-            variant="light"
-            icon={<IconAlertTriangle size={16} />}
-            title={t(`${K}.passthrough.conflicts.title`)}
-          >
-            <List size="sm" spacing="xs">
-              <RichItems i18nKey={`${K}.passthrough.conflicts.items`} />
-            </List>
-          </Alert>
-          <Alert color="blue" variant="light" icon={<IconInfoCircle size={16} />}>
-            <Text size="sm">
-              <Rich i18nKey={`${K}.passthrough.singleController`} />
-            </Text>
-          </Alert>
-          <Alert color="gray" variant="light" icon={<IconInfoCircle size={16} />}>
-            <Text size="sm">
-              <Rich i18nKey={`${K}.passthrough.drivers`} />
-            </Text>
-          </Alert>
+          <StepTitle n={2} title={t(`${K}.gh.steps.open.title`)} />
+          <Text size="sm">
+            <Rich i18nKey={`${K}.gh.steps.open.body`} />
+          </Text>
         </Stack>
-      </Paper>
-    </Stack>
+
+        <Stack gap="sm">
+          <StepTitle n={3} title={t(`${K}.gh.steps.configure.title`)} />
+          <Text size="sm">
+            <Rich i18nKey={`${K}.gh.steps.configure.body`} />
+          </Text>
+          <PadSettingsSketch />
+          <LayoutMarkerList
+            items={DIALOG_PARTS.map((part) => ({
+              title: t(`${M}.parts.${part}.title`),
+              bodyKey: `${M}.parts.${part}.body`,
+            }))}
+          />
+        </Stack>
+
+        <Stack gap="xs">
+          <StepTitle n={4} title={t(`${K}.gh.steps.back.title`)} />
+          <Text size="sm">
+            <Rich i18nKey={`${K}.gh.steps.back.body`} />
+          </Text>
+        </Stack>
+
+        <Accordion variant="separated" radius="md">
+          <Accordion.Item value="troubleshooting">
+            <Accordion.Control icon={<IconAlertTriangle size={16} />}>
+              <Text size="sm" fw={600}>
+                {t(`${K}.gh.troubleshooting.title`)}
+              </Text>
+            </Accordion.Control>
+            <Accordion.Panel>
+              <List size="sm" spacing="xs">
+                <RichItems i18nKey={`${K}.gh.troubleshooting.items`} />
+              </List>
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      </Stack>
+    </Box>
+  );
+}
+
+// Everything else, which RPCS3 hands over to the game as it is
+export function Rpcs3PassthroughStep() {
+  const { t } = useTranslation();
+  return (
+    <Box maw={900}>
+      <Text size="sm" mb="sm">
+        <Rich i18nKey={`${K}.passthrough.intro`} />
+      </Text>
+      <List size="sm" spacing={4} mb="md">
+        <RichItems i18nKey={`${K}.passthrough.instruments`} />
+      </List>
+
+      <Title order={4} size="h5" mb="xs">
+        {t(`${K}.passthrough.stepsTitle`)}
+      </Title>
+      <List type="ordered" size="sm" spacing="xs" mb="md">
+        <RichItems i18nKey={`${K}.passthrough.steps`} />
+      </List>
+
+      <Stack gap="xs">
+        <Alert
+          color="orange"
+          variant="light"
+          icon={<IconAlertTriangle size={16} />}
+          title={t(`${K}.passthrough.conflicts.title`)}
+        >
+          <List size="sm" spacing="xs">
+            <RichItems i18nKey={`${K}.passthrough.conflicts.items`} />
+          </List>
+        </Alert>
+        <Alert color="blue" variant="light" icon={<IconInfoCircle size={16} />}>
+          <Text size="sm">
+            <Rich i18nKey={`${K}.passthrough.singleController`} />
+          </Text>
+        </Alert>
+        <Alert color="gray" variant="light" icon={<IconInfoCircle size={16} />}>
+          <Text size="sm">
+            <Rich i18nKey={`${K}.passthrough.drivers`} />
+          </Text>
+        </Alert>
+      </Stack>
+    </Box>
   );
 }

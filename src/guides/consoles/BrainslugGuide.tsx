@@ -1,11 +1,11 @@
 import React from 'react';
 import { IconAlertTriangle, IconFile, IconFolder } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Box, Group, List, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
-import { LayoutMarker, LayoutMarkerList } from '@/guides/basics/basicsSteps';
-import { externalLink, Rich, RichItems, StepTitle } from './guideText';
+import { Alert, Box, Group, List, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { LayoutMarker, LayoutMarkerList } from '../basics/basicsSteps';
+import { externalLink, Rich, RichItems } from './guideText';
 
-const K = 'compatibility.brainslug';
+const K = 'guides.wii-brainslug';
 const BRAINSLUG_RELEASES = 'https://github.com/Santroller/santroller-bslug/releases/latest';
 const HIGHLIGHT = 'var(--mantine-color-orange-filled)';
 
@@ -159,84 +159,71 @@ function GameLoadSketch() {
 const SD_PARTS = ['app', 'modules', 'dol'] as const;
 const GAME_LOAD_PARTS = ['ios', 'customIos', 'dol', 'save'] as const;
 
-export function BrainslugGuide() {
+// What it is, what it needs, and what goes on the SD card however the game is started
+export function BrainslugSdStep() {
   const { t } = useTranslation();
-  const link = externalLink(BRAINSLUG_RELEASES);
-
   return (
-    <Box id="brainslug">
-      <Text size="sm" mb="sm">
+    <Stack gap="sm" maw={900}>
+      <Text size="sm">
         <Rich i18nKey={`${K}.intro`} />
       </Text>
-      <Text size="sm" fw={600} mb={4}>
+      <Text size="sm" fw={600}>
         {t(`${K}.needTitle`)}
       </Text>
-      <List size="sm" spacing={4} mb="lg">
+      <List size="sm" spacing={4}>
         <RichItems i18nKey={`${K}.need`} />
       </List>
+      <Text size="sm">
+        <Rich i18nKey={`${K}.sd.body`} components={externalLink(BRAINSLUG_RELEASES)} />
+      </Text>
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+        <FileTree entries={SD_TREE} />
+        <LayoutMarkerList
+          items={SD_PARTS.map((part) => ({
+            title: t(`${K}.sd.parts.${part}.title`),
+            bodyKey: `${K}.sd.parts.${part}.body`,
+          }))}
+        />
+      </SimpleGrid>
+    </Stack>
+  );
+}
 
-      <Stack gap="lg">
-        <Stack gap="sm">
-          <StepTitle n={1} title={t(`${K}.sd.title`)} />
-          <Text size="sm">
-            <Rich i18nKey={`${K}.sd.body`} components={link} />
-          </Text>
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-            <FileTree entries={SD_TREE} />
-            <LayoutMarkerList
-              items={SD_PARTS.map((part) => ({
-                title: t(`${K}.sd.parts.${part}.title`),
-                bodyKey: `${K}.sd.parts.${part}.body`,
-              }))}
-            />
-          </SimpleGrid>
-        </Stack>
+export function BrainslugDiscStep() {
+  return (
+    <List type="ordered" size="sm" spacing="xs" maw={900}>
+      <RichItems i18nKey={`${K}.disc.steps`} />
+    </List>
+  );
+}
 
-        <Stack gap="sm">
-          <StepTitle n={2} title={t(`${K}.playTitle`)} />
-          <Text size="sm">{t(`${K}.playBody`)}</Text>
-        </Stack>
-
-        <Paper withBorder radius="md" p="md">
-          <Title order={4} size="h5" mb="xs">
-            {t(`${K}.disc.title`)}
-          </Title>
-          <List type="ordered" size="sm" spacing="xs">
-            <RichItems i18nKey={`${K}.disc.steps`} />
-          </List>
-        </Paper>
-
-        <Paper withBorder radius="md" p="md">
-          <Stack gap="sm">
-            <Title order={4} size="h5">
-              {t(`${K}.usbLoader.title`)}
-            </Title>
-            <Alert
-              color="red"
-              icon={<IconAlertTriangle size={16} />}
-              title={t(`${K}.usbLoader.alertTitle`)}
-            >
-              <Text size="sm">
-                <Rich i18nKey={`${K}.usbLoader.alertBody`} />
-              </Text>
-            </Alert>
-            <Text size="sm">
-              <Rich i18nKey={`${K}.usbLoader.renameBody`} />
-            </Text>
-            <FileTree entries={RENAMED_TREE} />
-            <Text size="sm">
-              <Rich i18nKey={`${K}.usbLoader.settingsBody`} />
-            </Text>
-            <GameLoadSketch />
-            <LayoutMarkerList
-              items={GAME_LOAD_PARTS.map((part) => ({
-                title: t(`${K}.usbLoader.parts.${part}.title`),
-                bodyKey: `${K}.usbLoader.parts.${part}.body`,
-              }))}
-            />
-          </Stack>
-        </Paper>
-      </Stack>
-    </Box>
+export function BrainslugUsbLoaderStep() {
+  const { t } = useTranslation();
+  return (
+    <Stack gap="sm" maw={900}>
+      <Alert
+        color="red"
+        icon={<IconAlertTriangle size={16} />}
+        title={t(`${K}.usbLoader.alertTitle`)}
+      >
+        <Text size="sm">
+          <Rich i18nKey={`${K}.usbLoader.alertBody`} />
+        </Text>
+      </Alert>
+      <Text size="sm">
+        <Rich i18nKey={`${K}.usbLoader.renameBody`} />
+      </Text>
+      <FileTree entries={RENAMED_TREE} />
+      <Text size="sm">
+        <Rich i18nKey={`${K}.usbLoader.settingsBody`} />
+      </Text>
+      <GameLoadSketch />
+      <LayoutMarkerList
+        items={GAME_LOAD_PARTS.map((part) => ({
+          title: t(`${K}.usbLoader.parts.${part}.title`),
+          bodyKey: `${K}.usbLoader.parts.${part}.body`,
+        }))}
+      />
+    </Stack>
   );
 }

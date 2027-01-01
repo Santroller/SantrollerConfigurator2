@@ -494,7 +494,7 @@ function MigrateModal() {
               variant="default"
               onClick={() => {
                 cancel();
-                navigate('/differences');
+                navigate('/guides/using-santroller?step=santroller1');
               }}
             >
               {t('migrate.done.differences')}

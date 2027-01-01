@@ -7,6 +7,14 @@ import { USING_SANTROLLER_GUIDE } from './basics/usingSantrollerGuide';
 import { BH_DRUM_GUIDE } from './bhdrums/bhDrumGuide';
 import { BT_RECEIVER_GUIDE } from './btreceiver/btReceiverGuide';
 import { CONSOLE_OUTPUT_GUIDE } from './consoleout/consoleOutputGuide';
+import {
+  CONSOLE_AUTH_GUIDE,
+  FESTIVAL_GUIDE,
+  PS2_PADEMU_GUIDE,
+  RPCS3_GUIDE,
+  WII_BLUETOOTH_GUIDE,
+  WII_BRAINSLUG_GUIDE,
+} from './consoles/consoleGuides';
 import { DRUM_KIT_GUIDE } from './drums/drumGuide';
 import { GH_GUITAR_GUIDE, RB_GUITAR_GUIDE } from './guitar/guitarGuide';
 import { INLINE_LED_GUIDE } from './inlineleds/inlineLedGuide';
@@ -43,6 +51,12 @@ export const GUIDE_REGISTRY: Record<string, GuideSource> = {
   [WIRELESS_GUIDE.id]: WIRELESS_GUIDE,
   [XBOX360_RF_GUIDE.id]: XBOX360_RF_GUIDE,
   [XBOX_AUTH_GUIDE.id]: XBOX_AUTH_GUIDE,
+  [CONSOLE_AUTH_GUIDE.id]: CONSOLE_AUTH_GUIDE,
+  [FESTIVAL_GUIDE.id]: FESTIVAL_GUIDE,
+  [WII_BLUETOOTH_GUIDE.id]: WII_BLUETOOTH_GUIDE,
+  [WII_BRAINSLUG_GUIDE.id]: WII_BRAINSLUG_GUIDE,
+  [PS2_PADEMU_GUIDE.id]: PS2_PADEMU_GUIDE,
+  [RPCS3_GUIDE.id]: RPCS3_GUIDE,
 };
 
 // Guides opened from elsewhere in the app rather than listed in the build guide catalog
@@ -71,6 +85,11 @@ export const GUIDE_CATEGORIES: CategoryInfo[] = [
     id: 'mods',
     label: 'LEDs & Mods',
     description: 'WS2812B addressable LEDs and custom peripherals',
+  },
+  {
+    id: 'consoles',
+    label: 'Consoles & Games',
+    description: 'Get a console, emulator or game to take your controller',
   },
 ];
 

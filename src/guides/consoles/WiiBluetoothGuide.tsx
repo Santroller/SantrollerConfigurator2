@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Box, List, Stack, Text } from '@mantine/core';
 import { Rich, RichItems, StepTitle } from './guideText';
 
-const K = 'compatibility.wiiBluetooth';
+const K = 'guides.wii-bluetooth';
 
 export function WiiBluetoothGuide() {
   const { t } = useTranslation();
   return (
-    <Box id="wii-bluetooth">
+    <Box maw={900}>
       <Alert color="teal" icon={<IconCheck size={16} />} title={t(`${K}.alertTitle`)} mb="lg">
         <Text size="sm">
           <Rich i18nKey={`${K}.alertBody`} />
