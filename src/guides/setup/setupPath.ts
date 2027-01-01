@@ -1,10 +1,11 @@
 import { create } from 'zustand';
+import { CONSOLE_AUTH_LINK } from '../usb/usbHostUtils';
 
 // A new build, or a controller moving over from Santroller 1. The setup guide's steps depend on it.
 export type SetupPath = 'fresh' | 'santroller1';
 
-// What a fresh controller is being built as: a build guide's id, whose steps then run inside the
-// setup guide, or 'other' for the generic devices and profile steps
+// What a fresh controller is being built as: a build guide's id, whose page the setup guide
+// opens, or 'other' for the generic devices and profile steps
 export type SetupBuild = string;
 
 export const OTHER_BUILD = 'other';
@@ -12,27 +13,29 @@ export const OTHER_BUILD = 'other';
 // How controllers connect to a build: over USB, MIDI, Bluetooth or through an adapter
 export type PlugIn = 'usb' | 'midi' | 'wii' | 'ps2' | 'bluetooth' | 'xbox360rf';
 
-// Build guides that make a whole controller, and can run as part of the setup guide.
+// Build guides that make a whole controller, and are what the setup guide offers.
 // wired: the controller only uses the board's own pins, so its profile claims them, letting a
 //   second such profile (Bluetooth, a keyboard layout) take turns with it
 // recipes: the assignment setups that fit it, shown before the rest
 // instrument: a guitar or drums, so its guide asks which games it's for and sets up Fortnite Festival
 // plugIn: controllers plug into it, over USB, MIDI or an adapter, so its guide asks which ones and
 //   makes a profile for each
-export const BUILDS: Record<
-  string,
-  {
-    wired: boolean;
-    recipes: string[];
-    instrument?: 'guitar' | 'drums';
-    plugIn?: PlugIn;
-  }
-> = {
-  'direct-pico-guitar': {
-    wired: true,
-    recipes: ['usb', 'wiredWireless', 'festivalWired'],
-    instrument: 'guitar',
-  },
+interface Build {
+  wired: boolean;
+  recipes: string[];
+  instrument?: 'guitar' | 'drums';
+  plugIn?: PlugIn;
+}
+
+const DIRECT_GUITAR: Build = {
+  wired: true,
+  recipes: ['usb', 'wiredWireless', 'festivalWired'],
+  instrument: 'guitar',
+};
+
+export const BUILDS: Record<string, Build> = {
+  'direct-gh-guitar': DIRECT_GUITAR,
+  'direct-rb-guitar': DIRECT_GUITAR,
   'wii-adapter': {
     wired: false,
     recipes: ['adapter', 'festivalAdapter'],
@@ -57,9 +60,38 @@ export const BUILDS: Record<
 
 export const MAIN_BUILDS = Object.keys(BUILDS);
 
-// Guides for parts that go on top of a build, which can be picked alongside it so their steps run as
-// part of the setup guide too
-export const EXTRAS = ['wireless', 'xbox-auth', 'rgb-leds', 'console-output'];
+// Parts that go on top of a build, which the setup guide links to the guides for once it's built
+export const EXTRAS = ['wireless', 'console-auth', 'xbox-auth-chip', 'rgb-leds', 'console-output'];
+
+export const hasUsbPort = (build: SetupBuild | null) =>
+  build != null && BUILDS[build]?.plugIn === 'usb';
+
+// The guide page for an extra
+export function extraLink(extra: string, build: SetupBuild | null): string {
+  switch (extra) {
+    case 'console-auth':
+      // A build with a USB port already only needs to know what to plug into it
+      return hasUsbPort(build) ? CONSOLE_AUTH_LINK : '/guides/usb-host';
+    case 'xbox-auth-chip':
+      return '/guides/xbox-auth';
+    default:
+      return `/guides/${extra}`;
+  }
+}
+
+// The setup guide's steps that open other guides, which those guides lead back to. It's in their URL,
+// so it lasts through a reload, and a guide opened from anywhere else doesn't have it.
+const RETURN_PARAM = 'setup';
+const RETURN_STEPS = ['build', 'extras'] as const;
+export type SetupReturn = (typeof RETURN_STEPS)[number];
+
+export function fromSetup(link: string, step: SetupReturn): string {
+  return `${link}${link.includes('?') ? '&' : '?'}${RETURN_PARAM}=${step}`;
+}
+
+export function setupReturn(params: URLSearchParams): SetupReturn | undefined {
+  return RETURN_STEPS.find((step) => step === params.get(RETURN_PARAM));
+}
 
 // Bluetooth output isn't offered on a Bluetooth receiver, as its radio is already busy with the
 // controllers
@@ -69,7 +101,7 @@ export function extrasFor(build: SetupBuild | null) {
 
 const PATH_STORAGE_KEY = 'santroller.guides.setup.path';
 const BUILD_STORAGE_KEY = 'santroller.guides.setup.build';
-const EXTRAS_STORAGE_KEY = 'santroller.guides.setup.extras';
+const OPENED_STORAGE_KEY = 'santroller.guides.setup.opened';
 
 function loadPath(): SetupPath {
   try {
@@ -81,15 +113,22 @@ function loadPath(): SetupPath {
 
 function loadBuild(): SetupBuild | null {
   try {
-    return localStorage.getItem(BUILD_STORAGE_KEY);
+    const build = localStorage.getItem(BUILD_STORAGE_KEY);
+    // Both guitars used to be one build, with the kind picked inside it
+    if (build === 'direct-pico-guitar') {
+      return localStorage.getItem('santroller_guitar_family') === 'rb'
+        ? 'direct-rb-guitar'
+        : 'direct-gh-guitar';
+    }
+    return build;
   } catch {
     return null;
   }
 }
 
-function loadExtras(): string[] {
+function loadOpened(): string[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(EXTRAS_STORAGE_KEY) ?? '[]');
+    const saved = JSON.parse(localStorage.getItem(OPENED_STORAGE_KEY) ?? '[]');
     return Array.isArray(saved) ? saved.filter((extra) => EXTRAS.includes(extra)) : [];
   } catch {
     return [];
@@ -109,13 +148,15 @@ export const useSetupPath = create<{
   setPath: (path: SetupPath) => void;
   build: SetupBuild | null;
   setBuild: (build: SetupBuild) => void;
-  extras: string[];
-  setExtras: (extras: string[]) => void;
+  // The extras whose guides have been opened for this controller
+  opened: string[];
+  addOpened: (extra: string) => void;
+  clearOpened: () => void;
   // The desktop app flashed the controller and connected to it (and brought its Santroller 1
   // config over), so the guide skips those steps. Only for this session.
   flashedHere: boolean;
   setFlashedHere: (flashedHere: boolean) => void;
-}>((set) => ({
+}>((set, get) => ({
   path: loadPath(),
   setPath: (path) => {
     store(PATH_STORAGE_KEY, path);
@@ -126,10 +167,15 @@ export const useSetupPath = create<{
     store(BUILD_STORAGE_KEY, build);
     set({ build });
   },
-  extras: loadExtras(),
-  setExtras: (extras) => {
-    store(EXTRAS_STORAGE_KEY, JSON.stringify(extras));
-    set({ extras });
+  opened: loadOpened(),
+  addOpened: (extra) => {
+    const opened = [...new Set([...get().opened, extra])];
+    store(OPENED_STORAGE_KEY, JSON.stringify(opened));
+    set({ opened });
+  },
+  clearOpened: () => {
+    store(OPENED_STORAGE_KEY, '[]');
+    set({ opened: [] });
   },
   flashedHere: false,
   setFlashedHere: (flashedHere) => set({ flashedHere }),

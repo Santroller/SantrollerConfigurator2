@@ -10,9 +10,14 @@ vi.hoisted(() => {
 const { initialConfig, useConfigStore } =
   await import('@/components/SettingsContext/SettingsContext');
 const { GUITAR_TARGETS, getTargetPin, setTargetPin } = await import('./guitar/guitarMappingUtils');
-const { applyBasePinout, isBasePinoutApplied } = await import('./turntable/turntableSetup');
-const { configureDrumMux, countMappedPads } = await import('./drums/drumSetup');
+const { addPlatter, BASE_PINOUT, baseTarget, isPlatterConfigured } =
+  await import('./turntable/turntableSetup');
+const { configureDrumMux, countMappedPads, isDrumMuxConfigured, muxChip, findMux } =
+  await import('./drums/drumSetup');
 const { labelPin, pinName, setPinName, wiredGpio } = await import('./wiredInputs');
+
+const applyBasePinout = () =>
+  BASE_PINOUT.forEach((base) => setTargetPin(baseTarget(base), base.pin, base.analog));
 
 const profile = (deviceToEmulate: proto.SubType): proto.IProfile => ({
   opts: {
@@ -94,7 +99,10 @@ describe('guides wire pins through single input devices', () => {
       const count = singleInputs().length;
       expect(count).toBeGreaterThan(0);
       expect(mappings().every((m) => m.input?.singleInput)).toBe(true);
-      expect(isBasePinoutApplied(useConfigStore.getState())).toBe(true);
+      const pins = BASE_PINOUT.map((base) =>
+        getTargetPin(useConfigStore.getState(), baseTarget(base))
+      );
+      expect(pins).toEqual(BASE_PINOUT.map(({ pin }) => pin));
       applyBasePinout();
       expect(singleInputs()).toHaveLength(count);
       expect(mappings()).toHaveLength(count);
@@ -104,6 +112,34 @@ describe('guides wire pins through single input devices', () => {
       applyBasePinout();
       const state = useConfigStore.getState();
       expect(mappings().every((m) => (wiredGpio(state, m.input)?.pin ?? -1) >= 0)).toBe(true);
+    });
+  });
+
+  describe('turntable platters', () => {
+    const state = () => useConfigStore.getState();
+    const platters = () => devices().filter((d) => d.device.djhTurntable);
+
+    beforeEach(() => setUp(proto.SubType.Gamepad));
+
+    it('makes the profile a turntable and puts both on the same pins, once', () => {
+      addPlatter(true);
+      expect(isPlatterConfigured(state(), true)).toBe(true);
+      expect(isPlatterConfigured(state(), false)).toBe(false);
+      addPlatter(false);
+      addPlatter(true);
+      expect(platters().map((d) => d.device.djhTurntable!.i2c!.sda)).toEqual([18, 18]);
+      expect(state().config.profiles![0].opts.deviceToEmulate).toBe(proto.SubType.DjHeroTurntable);
+    });
+
+    it('gives one added without pins the guide pins', () => {
+      state().addDevice('djhTurntable', undefined, (device) => {
+        device.djhTurntable!.left = true;
+        device.djhTurntable!.i2c = { ...device.djhTurntable!.i2c, sda: -1, scl: -1 };
+      });
+      expect(isPlatterConfigured(state(), true)).toBe(false);
+      addPlatter(true);
+      expect(isPlatterConfigured(state(), true)).toBe(true);
+      expect(platters()).toHaveLength(1);
     });
   });
 
@@ -128,6 +164,21 @@ describe('guides wire pins through single input devices', () => {
       configureDrumMux('gh', '74hc4067');
       expect(devices().filter((d) => d.device.drumKit)).toHaveLength(1);
       expect(mappings()).toHaveLength(6);
+    });
+
+    it('still finds the multiplexer once its pins are changed', () => {
+      configureDrumMux('gh', '74hc4051');
+      const store = useConfigStore.getState();
+      const mux = findMux(store)!;
+      store.updateDevice(
+        { ...mux.device, multiplexer: { ...mux.device.multiplexer!, inputPin: 27 } },
+        mux.id
+      );
+      expect(isDrumMuxConfigured(useConfigStore.getState())).toBe(true);
+      configureDrumMux('gh', 'cd4067');
+      expect(devices().filter((d) => d.device.multiplexer)).toHaveLength(1);
+      const moved = findMux(useConfigStore.getState())!.device.multiplexer!;
+      expect([moved.inputPin, moved.s3Pin, muxChip(moved)]).toEqual([27, 5, 'cd4067']);
     });
   });
 
@@ -205,17 +256,15 @@ describe('guides wire pins through single input devices', () => {
       setTargetPin(GUITAR_TARGETS.WHAMMY, 27, true);
       setPinName(27, 'My whammy');
       const [device] = singleInputs();
-      useConfigStore
-        .getState()
-        .updateDevice(
-          {
-            deviceid: device.device.deviceid,
-            singleInput: {
-              input: { gpio: { pin: 28, analog: true, pinMode: proto.PinMode.Floating } },
-            },
+      useConfigStore.getState().updateDevice(
+        {
+          deviceid: device.device.deviceid,
+          singleInput: {
+            input: { gpio: { pin: 28, analog: true, pinMode: proto.PinMode.Floating } },
           },
-          device.id
-        );
+        },
+        device.id
+      );
       labelPin(28, 'My whammy', 27);
       expect(pinName(useConfigStore.getState(), 27)).toBe('');
       expect(pinName(useConfigStore.getState(), 28)).toBe('My whammy');

@@ -3,132 +3,127 @@ import {
   IconAlertTriangle,
   IconBattery,
   IconBluetooth,
-  IconCheck,
-  IconDeviceFloppy,
   IconInfoCircle,
   IconMoon,
 } from '@tabler/icons-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Alert,
   Badge,
-  Button,
-  Card,
+  Box,
   Group,
+  List,
   NumberInput,
-  Paper,
   Progress,
-  SegmentedControl,
   Stack,
-  Table,
   Text,
   Title,
 } from '@mantine/core';
 import { InactivitySettings } from '@/components/Inputs/InactivitySettings';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
+import { GuideChoice } from '../components/GuideChoice';
 import { GuideList } from '../components/GuideList';
+import { LiveDriver, LiveOnly } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
+import { PinTable } from '../components/PinTable';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { findDeviceStatus } from '../guideConfig';
+import { WireTable } from '../components/WireTable';
+import { SaveAction } from '../finish/testStep';
+import { findDeviceStatus, findDriver } from '../guideConfig';
 import { GuideStepProps } from '../types';
-import { PICO_PHYSICAL_PINS } from '../wiringText';
+import { ensureUsbHostDevice, USB_HOST_DRIVER, usbHostPins } from '../usb/usbHostUtils';
+import { UsbPortWires } from '../usb/UsbPortWires';
+import { gpPin, labelWithPin, pinWithLabel } from '../wiringText';
 import {
   addAdcBattery,
   addFuelGauge,
   BatterySensor,
+  bluetoothOn,
   boardChip,
   enableBluetoothOutput,
+  findFuelGauge,
   fuelGaugeConflicts,
   GAUGE_I2C,
   profileBluetoothMode,
   profileHasBluetoothOutput,
   sleepConfigured,
   useWirelessBoard,
-  WirelessBoard,
 } from './wirelessSetup';
 
 const P = 'guides.wireless.steps';
 const B = 'guides.wireless.board';
 
-// The firmware can't report whether the wireless chip is fitted, so the user picks their board. A
-// guide that works without it says what happens instead.
-export function BoardPicker({ plainNote }: { plainNote?: React.ReactNode }) {
+// The firmware can't report whether the wireless chip is fitted, so the user picks their board
+export function BoardPicker() {
   const { t } = useTranslation();
-  const board = useWirelessBoard((state) => state.board);
-  const setBoard = useWirelessBoard((state) => state.setBoard);
+  const [board, setBoard] = useWirelessBoard();
   const connected = useConfigStore((state) => state.connected);
   const type = useConfigStore((state) => state.type);
   const chip = connected ? boardChip(type) : undefined;
 
   return (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${B}.title`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${B}.desc`)}
-        </Text>
-        <SegmentedControl
-          data-guide-choice
-          fullWidth
-          size="xs"
-          value={board ?? ''}
-          onChange={(value) => setBoard(value as WirelessBoard)}
-          data={[
-            { value: 'wireless', label: t(`${B}.wireless`) },
-            { value: 'plain', label: t(`${B}.plain`) },
-          ]}
-        />
-        <Text size="xs">
-          {chip
-            ? t(`${B}.chip`, {
+    <Stack gap="xs">
+      <GuideChoice
+        label={t(`${B}.title`)}
+        value={board}
+        onChange={setBoard}
+        options={[
+          { value: 'wireless', label: t(`${B}.wireless`) },
+          { value: 'plain', label: t(`${B}.plain`) },
+        ]}
+        hint={
+          <>
+            {t(`${B}.identify`)}{' '}
+            {chip &&
+              t(`${B}.chip`, {
                 chip: t(chip === 'rp2350' ? `${B}.chipRp2350` : `${B}.chipRp2040`),
-              })
-            : t(`${B}.chipUnknown`)}
+              })}
+          </>
+        }
+      />
+      {board === 'plain' && (
+        <Alert color="blue" variant="light" icon={<IconInfoCircle size={16} />}>
+          {t(`${B}.plainNote`)}
+        </Alert>
+      )}
+      {board == null && (
+        <Text size="sm" c="yellow">
+          {t(`${B}.unknownPrompt`)}
         </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${B}.identify`)}
-        </Text>
-        {board === 'plain' && plainNote}
-        {board === 'plain' && !plainNote && (
-          <Alert color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
-            {t(`${B}.plainWarning`)}
-          </Alert>
-        )}
-        {board == null && (
-          <Text size="xs" c="yellow">
-            {t(`${B}.unknownPrompt`)}
-          </Text>
-        )}
-      </Stack>
-    </Card>
+      )}
+    </Stack>
   );
 }
 
-function StatusBadge({ ok, okLabel, missingLabel }: StatusBadgeProps) {
-  return ok ? (
-    <Badge color="teal" variant="light" leftSection={<IconCheck size={14} />}>
-      {okLabel}
-    </Badge>
-  ) : (
-    <Badge color="gray" variant="light">
-      {missingLabel}
-    </Badge>
+// Which USB Bluetooth adapters work
+export function AdapterSupport() {
+  return (
+    <Alert color="orange" variant="light" my={6} icon={<IconAlertTriangle size={16} />}>
+      <Trans
+        i18nKey="guides.bt-receiver.steps.bt-hardware.dongleSupport"
+        components={{ strong: <strong /> }}
+      />
+    </Alert>
   );
 }
 
-interface StatusBadgeProps {
-  ok: boolean;
-  okLabel: string;
-  missingLabel: string;
+// The board picked for the whole guide, above its sections
+export function WirelessBoardHeader() {
+  return (
+    <Box mb="md">
+      <BoardPicker />
+    </Box>
+  );
 }
 
-// Step 1: Supplies, overview & LiPo safety
+// Supplies, overview & LiPo safety
 export function WirelessIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const S = `${P}.wireless-intro`;
+  const [board] = useWirelessBoard();
+  const list = (key: string) => t(`${S}.${key}`, { returnObjects: true }) as string[];
 
   const guideContent = (
     <Stack gap="md">
@@ -144,16 +139,16 @@ export function WirelessIntroStep(props: GuideStepProps) {
         {t(`${S}.consoleNote`)}
       </Alert>
 
-      <Title order={4}>{t(`${S}.requiresTitle`)}</Title>
-      <GuideList iconColor="grape" items={t(`${S}.requiresList`, { returnObjects: true })} />
-
       <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList iconColor="teal" items={t(`${S}.supplies`, { returnObjects: true })} />
-    </Stack>
-  );
+      <GuideList
+        iconColor="teal"
+        items={[
+          ...list(board === 'plain' ? 'suppliesPlain' : 'suppliesWireless'),
+          ...list('supplies'),
+        ]}
+      />
+      <Text size="sm">{t(`${S}.usbAccess`)}</Text>
 
-  const workbenchContent = (
-    <Stack gap="md">
       <Alert
         color="red"
         variant="light"
@@ -166,18 +161,14 @@ export function WirelessIntroStep(props: GuideStepProps) {
           items={t(`${S}.safetyList`, { returnObjects: true })}
         />
       </Alert>
-      <BoardPicker />
     </Stack>
   );
 
   return (
     <StepWorkbench
       title={t(`${S}.title`)}
-      badge={t(`${S}.badge`)}
-      badgeColor="blue"
       description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -197,7 +188,7 @@ function AdcBatterySettings({ id }: { id: string }) {
   const update = (changes: Partial<proto.IAdcBatteryDevice>) =>
     updateDevice({ deviceid: parseInt(id, 10), adcBattery: { ...battery, ...changes } }, id);
   return (
-    <Group grow>
+    <Group grow maw={420}>
       <NumberInput
         size="xs"
         label={t(`${S}.emptyLabel`)}
@@ -218,181 +209,138 @@ function AdcBatterySettings({ id }: { id: string }) {
   );
 }
 
-// Step 2: Charger, diode & VSYS wiring, and battery level sensing
+// Charger, diode & VSYS wiring, and battery level sensing
 export function WirelessBatteryStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const S = `${P}.wireless-battery`;
-  const connected = useConfigStore((state) => state.connected);
   const adc = useConfigStore((state) => findDeviceStatus(state, 'adcBattery'));
-  const gauge = useConfigStore((state) => findDeviceStatus(state, 'max1704x'));
+  const gauge = useConfigStore(findFuelGauge);
   const hasBt = useConfigStore((state) => !!findDeviceStatus(state, 'bt'));
   const deviceStatus = useConfigStore((state) => state.deviceStatus);
   const profiles = useConfigStore((state) => state.config.profiles);
-  const board = useWirelessBoard((state) => state.board);
+  const [board] = useWirelessBoard();
   const [sensor, setSensor] = React.useState<BatterySensor>(gauge && !adc ? 'max1704x' : 'adc');
   const conflicts = React.useMemo(
     () => fuelGaugeConflicts(deviceStatus, profiles),
     [deviceStatus, profiles]
   );
-  // The gauge's own pins once it's added, which can be changed below, or the ones it's added with
-  const gaugeI2c = gauge?.device.max1704x?.i2c;
-  const gaugeSda = gaugeI2c?.sda ?? GAUGE_I2C.sda;
-  const gaugeScl = gaugeI2c?.scl ?? GAUGE_I2C.scl;
-  const gaugeParams = {
-    ...GAUGE_I2C,
-    sda: gaugeSda,
-    scl: gaugeScl,
-    sdaPin: PICO_PHYSICAL_PINS[gaugeSda],
-    sclPin: PICO_PHYSICAL_PINS[gaugeScl],
-  };
-  const pinRows = t(`${S}.pinRows`, { returnObjects: true });
+  // The gauge's own pins once it's added, which can be changed here, or the ones it's added with
+  const gaugePins = gauge?.device.max1704x?.i2c ?? GAUGE_I2C;
+  const gaugeBlocked = !!adc || (!gauge && conflicts.length > 0);
 
   const guideContent = (
     <Stack gap="md">
-      <Title order={4}>{t(`${S}.wiringTitle`)}</Title>
-      <GuideList type="ordered" items={t(`${S}.wiringSteps`, { returnObjects: true })} />
-
-      <Text fw={700} size="sm">
-        {t(`${S}.pinTitle`)}
-      </Text>
-      <Table striped withTableBorder withColumnBorders>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{t(`${S}.thPin`)}</Table.Th>
-            <Table.Th>{t(`${S}.thConnect`)}</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {Array.isArray(pinRows) &&
-            pinRows.map((row, idx) => (
-              <Table.Tr key={idx}>
-                <Table.Td>{String(row?.[0] ?? '')}</Table.Td>
-                <Table.Td>{String(row?.[1] ?? '')}</Table.Td>
-              </Table.Tr>
-            ))}
-        </Table.Tbody>
-      </Table>
-    </Stack>
-  );
-
-  const adcCard = (
-    <Stack gap="xs">
-      <Text size="xs" c="dimmed">
-        {t(`${S}.adcInfo`)}
-      </Text>
-      {board !== 'plain' && !hasBt && (
-        <Alert color="yellow" variant="light" icon={<IconInfoCircle size={16} />}>
-          {t(`${S}.adcPicoW`)}
-        </Alert>
-      )}
-      {adc ? (
-        <>
-          <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-            {t(`${S}.adcAdded`, {
-              pin: adc.device.adcBattery?.pin,
-              divider: (adc.device.adcBattery?.dividerX1000 ?? 0) / 1000,
-            })}
-          </Badge>
-          <AdcBatterySettings id={adc.id} />
-        </>
-      ) : gauge ? (
-        <Text size="xs" c="yellow">
-          {t(`${S}.otherSensorGauge`)}
-        </Text>
-      ) : (
-        <Button
-          size="sm"
-          color="teal"
-          leftSection={<IconBattery size={16} />}
-          disabled={!connected}
-          onClick={() => addAdcBattery()}
-        >
-          {t(`${S}.addAdcBtn`)}
-        </Button>
-      )}
-    </Stack>
-  );
-
-  const gaugeCard = (
-    <Stack gap="xs">
-      <Text size="xs" c="dimmed">
-        {t(`${S}.gaugeInfo`)}
-      </Text>
-      <GuideList
-        iconColor="cyan"
-        items={t(`${S}.gaugeWiring`, { returnObjects: true, ...gaugeParams })}
-      />
-      {gauge ? (
-        <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-          {t(`${S}.gaugeAdded`, {
-            sda: gauge.device.max1704x?.i2c?.sda,
-            scl: gauge.device.max1704x?.i2c?.scl,
-          })}
-        </Badge>
-      ) : adc ? (
-        <Text size="xs" c="yellow">
-          {t(`${S}.otherSensorAdc`)}
-        </Text>
-      ) : conflicts.length ? (
-        <Alert color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
-          {t(`${S}.gaugeConflict`, { ...GAUGE_I2C, conflicts: conflicts.join(', ') })}
-        </Alert>
-      ) : (
-        <Button
-          size="sm"
-          color="teal"
-          leftSection={<IconBattery size={16} />}
-          disabled={!connected}
-          onClick={() => addFuelGauge()}
-        >
-          {t(`${S}.addGaugeBtn`, GAUGE_I2C)}
-        </Button>
-      )}
-      {/* The gauge's pins, which can be changed here once it's added, and the wiring follows them */}
-      <GuideDeviceEditor kind="max1704x" />
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${S}.sensorTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${S}.sensorDesc`)}
-          </Text>
-          <SegmentedControl
-            data-guide-choice
-            fullWidth
-            size="xs"
-            value={sensor}
-            onChange={(value) => setSensor(value as BatterySensor)}
-            data={[
-              { value: 'adc', label: t(`${S}.sensorAdc`) },
-              { value: 'max1704x', label: t(`${S}.sensorGauge`) },
-            ]}
-          />
-          {sensor === 'adc' ? adcCard : gaugeCard}
-          {!connected && (
-            <Text size="xs" c="dimmed">
-              {t(`${S}.connectFirst`)}
-            </Text>
-          )}
-        </Stack>
-      </Card>
+      <Alert color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
+        {t(`${S}.warning`)}
+      </Alert>
+      <LiveSteps>
+        <List.Item>{t(`${S}.stepBattery`)}</List.Item>
+        <List.Item>
+          {t(`${S}.stepPower`)}
+          <Box my={6}>
+            <PinTable
+              headings={[t(`${S}.thFrom`), t(`${S}.thTo`)]}
+              rows={[
+                { key: 'out', cells: [t(`${S}.chargerOut`), t(`${S}.diodePlain`)] },
+                { key: 'diode', cells: [t(`${S}.diodeStripe`), pinWithLabel(39, 'VSYS')] },
+                { key: 'gnd', cells: [t(`${S}.chargerGnd`), pinWithLabel(38, 'GND')] },
+              ]}
+            />
+          </Box>
+          {t(`${S}.switchNote`)}
+        </List.Item>
+        <List.Item>{t(`${S}.stepMeasure`)}</List.Item>
+        <List.Item>
+          {t(`${S}.stepSensor`)}
+          <Stack gap="xs" my={6}>
+            <GuideChoice
+              label={t(`${S}.sensorTitle`)}
+              value={sensor}
+              onChange={setSensor}
+              options={[
+                { value: 'adc', label: t(`${S}.sensorAdc`) },
+                { value: 'max1704x', label: t(`${S}.sensorGauge`) },
+              ]}
+              hint={t(sensor === 'adc' ? `${S}.adcHint` : `${S}.gaugeHint`)}
+            />
+            {sensor === 'adc' ? (
+              <>
+                <LiveDriver
+                  label={t(`${S}.addAdcBtn`)}
+                  activeLabel={t(`${S}.adcAdded`, { pin: adc?.device.adcBattery?.pin })}
+                  active={!!adc}
+                  onEnable={addAdcBattery}
+                  disabled={!!gauge}
+                />
+                <LiveOnly>
+                  {adc ? (
+                    <AdcBatterySettings id={adc.id} />
+                  ) : (
+                    gauge && (
+                      <Text size="sm" c="yellow">
+                        {t(`${S}.otherSensorGauge`)}
+                      </Text>
+                    )
+                  )}
+                </LiveOnly>
+                {board !== 'plain' && !hasBt && (
+                  <Text size="sm" c="dimmed">
+                    {t(`${S}.adcPicoW`)}
+                  </Text>
+                )}
+              </>
+            ) : (
+              <>
+                <WireTable
+                  heading={t(`${S}.thGauge`)}
+                  rows={[
+                    { key: 'sda', wire: 'SDA', pin: gpPin(gaugePins.sda) },
+                    { key: 'scl', wire: 'SCL', pin: gpPin(gaugePins.scl) },
+                    { key: 'gnd', wire: 'GND', pin: labelWithPin('GND', 38) },
+                  ]}
+                />
+                <Alert color="orange" variant="light" icon={<IconAlertTriangle size={16} />}>
+                  {t(`${S}.gaugePullups`)}
+                </Alert>
+                <LiveDriver
+                  kind="max1704x"
+                  label={t(`${S}.addGaugeBtn`)}
+                  activeLabel={t(`${S}.gaugeAdded`, { sda: gaugePins.sda, scl: gaugePins.scl })}
+                  active={!!gauge}
+                  onEnable={addFuelGauge}
+                  disabled={gaugeBlocked}
+                />
+                <LiveOnly>
+                  {!gauge && gaugeBlocked && (
+                    <Text size="sm" c="yellow">
+                      {adc
+                        ? t(`${S}.otherSensorAdc`)
+                        : t(`${S}.gaugeConflict`, {
+                            ...GAUGE_I2C,
+                            conflicts: conflicts.join(', '),
+                          })}
+                    </Text>
+                  )}
+                </LiveOnly>
+              </>
+            )}
+          </Stack>
+        </List.Item>
+      </LiveSteps>
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.detailDiode`)}</Text>
+        <Text size="sm">{t(`${S}.detailCharging`)}</Text>
+        <Text size="sm">{t(`${S}.detailAdc`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
       title={t(`${S}.title`)}
-      badge={t(`${S}.badge`)}
-      badgeColor="orange"
       description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -401,90 +349,92 @@ export function WirelessBatteryStep(props: GuideStepProps) {
   );
 }
 
-// Step 3: Bluetooth radio, Bluetooth output on the profile, and pairing
+// Bluetooth radio, Bluetooth output on the profile, and pairing
 export function WirelessBluetoothStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const S = `${P}.wireless-bluetooth`;
-  const connected = useConfigStore((state) => state.connected);
-  const hasBt = useConfigStore((state) => !!findDeviceStatus(state, 'bt'));
   const hasOutput = useConfigStore(profileHasBluetoothOutput);
   const mode = useConfigStore(profileBluetoothMode);
   const profileName = useConfigStore(
     (state) => state.config.profiles?.[state.currentProfile]?.opts?.name ?? ''
   );
-  const board = useWirelessBoard((state) => state.board);
+  const [board] = useWirelessBoard();
+  const adapter = board === 'plain';
+  const on = useConfigStore((state) => bluetoothOn(state, board));
+  const usbHost = useConfigStore((state) => findDriver(state, USB_HOST_DRIVER));
+  const pins = usbHostPins(usbHost?.device.usbHost);
 
   const guideContent = (
     <Stack gap="md">
-      <Title order={4}>{t('guides.common.howTitle')}</Title>
-      <Text size="sm">{t(`${S}.howText`)}</Text>
-
-      <Title order={4}>{t(`${S}.pairTitle`)}</Title>
-      <GuideList type="ordered" items={t(`${S}.pairSteps`, { returnObjects: true })} />
-      <Text size="xs" c="dimmed">
-        {t(`${S}.syncNote`)}
-      </Text>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <BoardPicker />
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${S}.setupTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${S}.setupDesc`, { profile: profileName })}
-          </Text>
-          <Group gap="xs">
-            <StatusBadge
-              ok={hasBt}
-              okLabel={t(`${S}.radioBadge`)}
-              missingLabel={t(`${S}.radioMissing`)}
-            />
-            <StatusBadge
-              ok={hasOutput}
-              okLabel={t(
-                mode === proto.BluetoothMode.BTWiimote
-                  ? `${S}.outputBadgeWiimote`
-                  : mode === proto.BluetoothMode.BTClassic
-                    ? `${S}.outputBadgeClassic`
-                    : `${S}.outputBadge`
-              )}
-              missingLabel={t(`${S}.outputMissing`)}
-            />
-          </Group>
-          {!(hasBt && hasOutput) && (
-            <Button
-              size="sm"
-              color="blue"
-              leftSection={<IconBluetooth size={16} />}
-              disabled={!connected || board !== 'wireless'}
-              onClick={() => enableBluetoothOutput()}
-            >
-              {t(`${S}.enableBtn`)}
-            </Button>
-          )}
-          {hasOutput && (
-            <Text size="xs" c="dimmed">
-              {t(`${S}.inputsNote`)}
-            </Text>
-          )}
-        </Stack>
-      </Card>
+      <LiveSteps>
+        {adapter && (
+          <List.Item>
+            {t(`${S}.stepBoost`)}
+            <Alert color="red" variant="light" my={6} icon={<IconAlertTriangle size={16} />}>
+              {t(`${S}.boostWarning`)}
+            </Alert>
+          </List.Item>
+        )}
+        {adapter && (
+          <List.Item>
+            {t(`${S}.stepSocket`)}
+            <UsbPortWires dp={gpPin(pins.dp)} dm={gpPin(pins.dm)} power={t(`${S}.boostOut`)} />
+          </List.Item>
+        )}
+        <List.Item>
+          {t(adapter ? `${S}.stepEnableAdapter` : `${S}.stepEnable`)}
+          <LiveDriver
+            kind={adapter ? 'usbHost' : undefined}
+            showFound={false}
+            label={t(adapter ? `${S}.enableAdapterBtn` : `${S}.enableBtn`)}
+            activeLabel={t(
+              mode === proto.BluetoothMode.BTWiimote
+                ? `${S}.outputBadgeWiimote`
+                : mode === proto.BluetoothMode.BTClassic
+                  ? `${S}.outputBadgeClassic`
+                  : `${S}.outputBadge`
+            )}
+            active={on && hasOutput}
+            onEnable={() => {
+              if (adapter) {
+                ensureUsbHostDevice();
+              }
+              enableBluetoothOutput();
+            }}
+            disabled={board == null}
+          />
+          <LiveOnly>
+            {profileName && (
+              <Text size="sm" c="dimmed">
+                {t(`${S}.profileNote`, { profile: profileName })}
+              </Text>
+            )}
+          </LiveOnly>
+        </List.Item>
+        {adapter && (
+          <List.Item>
+            {t('guides.bt-receiver.steps.bt-hardware.stepDongle')}
+            <AdapterSupport />
+          </List.Item>
+        )}
+        <List.Item>{t(`${S}.stepPair`)}</List.Item>
+      </LiveSteps>
+      <Text size="sm">{t(`${S}.reconnect`)}</Text>
+      <Text size="sm">{t(`${S}.pairFails`)}</Text>
+      <MoreDetail>
+        {adapter && <Text size="sm">{t(`${S}.detailAdapter`)}</Text>}
+        <Text size="sm">{t(`${S}.howText`)}</Text>
+        <Text size="sm">{t(`${S}.syncNote`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
       title={t(`${S}.title`)}
-      badge={t(`${S}.badge`)}
-      badgeColor="blue"
       description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -517,7 +467,7 @@ function BluetoothTimeout({ id }: { id: string }) {
   );
 }
 
-// Step 4: Bluetooth timeout, sleep and LED timeout
+// Bluetooth timeout, sleep and LED timeout
 export function WirelessPowerStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const S = `${P}.wireless-power`;
@@ -527,66 +477,56 @@ export function WirelessPowerStep(props: GuideStepProps) {
 
   const guideContent = (
     <Stack gap="md">
-      <Title order={4}>{t(`${S}.optionsTitle`)}</Title>
-      <GuideList iconColor="indigo" items={t(`${S}.optionsList`, { returnObjects: true })} />
-      <Alert color="blue" variant="light" icon={<IconInfoCircle size={16} />}>
-        {t(`${S}.wakeTip`)}
-      </Alert>
-
-      <Title order={5}>{t(`${S}.powerMgmtTitle`)}</Title>
-      <Text size="sm">{t(`${S}.powerMgmtText`)}</Text>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${S}.btTitle`)}
-          </Text>
-          {bt ? (
+      <Title order={4}>{t(`${S}.btTitle`)}</Title>
+      <Text size="sm">{t(`${S}.btText`)}</Text>
+      <LiveOnly>
+        {bt ? (
+          <Box maw={420}>
             <BluetoothTimeout id={bt.id} />
-          ) : (
-            <Text size="xs" c="dimmed">
-              {t(`${S}.btMissing`)}
-            </Text>
-          )}
+          </Box>
+        ) : (
+          <Text size="sm" c="dimmed">
+            {t(`${S}.btMissing`)}
+          </Text>
+        )}
+      </LiveOnly>
+
+      <Title order={4}>{t(`${S}.inactivityTitle`)}</Title>
+      <Text size="sm">{t(`${S}.sleepText`)}</Text>
+      <Text size="sm">{t(`${S}.wakeTip`)}</Text>
+      <LiveOnly>
+        <Stack gap="sm" align="flex-start">
+          <Badge
+            color={sleeping ? 'teal' : 'gray'}
+            variant="light"
+            tt="none"
+            leftSection={<IconMoon size={14} />}
+          >
+            {sleeping
+              ? t(`${S}.sleepActive`, {
+                  seconds: inactivity?.sleepTimeoutSec,
+                  pin: inactivity?.wakePin,
+                })
+              : t(`${S}.sleepInactive`)}
+          </Badge>
+          <Box maw={420} w="100%">
+            <InactivitySettings />
+          </Box>
         </Stack>
-      </Card>
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Group justify="space-between">
-            <Text fw={700} size="sm">
-              {t(`${S}.inactivityTitle`)}
-            </Text>
-            <Badge
-              color={sleeping ? 'teal' : 'gray'}
-              variant="light"
-              leftSection={<IconMoon size={14} />}
-            >
-              {sleeping
-                ? t(`${S}.sleepActive`, {
-                    seconds: inactivity?.sleepTimeoutSec,
-                    pin: inactivity?.wakePin,
-                  })
-                : t(`${S}.sleepInactive`)}
-            </Badge>
-          </Group>
-          <InactivitySettings />
-        </Stack>
-      </Card>
+      </LiveOnly>
+
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.powerMgmtText`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
       title={t(`${S}.title`)}
-      badge={t(`${S}.badge`)}
-      badgeColor="indigo"
       description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -681,86 +621,45 @@ function BluetoothStatus() {
   );
 }
 
-// Step 5: Live battery / Bluetooth status and save
+// Live battery / Bluetooth status and save
 export function WirelessTestStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const S = `${P}.wireless-test`;
-  const commitConfig = useConfigStore((state) => state.commitConfig);
-  const connected = useConfigStore((state) => state.connected);
-
-  const [saving, setSaving] = React.useState(false);
-  const [saved, setSaved] = React.useState(false);
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await commitConfig();
-      setSaved(true);
-      setTimeout(() => setSaved(false), 4000);
-    } catch {
-      //
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const guideContent = (
     <Stack gap="md">
-      <Title order={4}>{t(`${S}.testTitle`)}</Title>
-      <GuideList type="ordered" items={t(`${S}.testSteps`, { returnObjects: true })} />
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Paper withBorder p="md" radius="md" bg="var(--mantine-color-body)">
-        <Stack gap="sm">
-          <Text size="xs" fw={600} c="dimmed">
-            {t(`${S}.statusTitle`)}
-          </Text>
-          {connected ? (
-            <>
-              <Text size="sm" fw={700}>
-                {t(`${S}.batteryLabel`)}
-              </Text>
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepBattery`)}
+          <LiveOnly>
+            <Box maw={420}>
               <BatteryStatus />
-              <Text size="sm" fw={700}>
-                {t(`${S}.btLabel`)}
-              </Text>
-              <BluetoothStatus />
-            </>
-          ) : (
-            <Text size="xs" c="dimmed">
-              {t(`${S}.connectPrompt`)}
-            </Text>
-          )}
-        </Stack>
-      </Paper>
-      {/* Saving needs the controller, so it lives with the live status. The setup guide saves in
-          a step of its own */}
-      {!props.nested && (
-        <Button
-          size="md"
-          color="teal"
-          disabled={!connected}
-          loading={saving}
-          leftSection={<IconDeviceFloppy size={18} />}
-          onClick={handleSave}
-        >
-          {saved ? t('guides.common.btnSaved') : t(`${S}.btnSave`)}
-        </Button>
-      )}
+            </Box>
+          </LiveOnly>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepBluetooth`)}
+          <LiveOnly>
+            <BluetoothStatus />
+          </LiveOnly>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepSave`)}
+          <Box my={6}>
+            <SaveAction />
+          </Box>
+        </List.Item>
+        <List.Item>{t(`${S}.stepUnplug`)}</List.Item>
+      </LiveSteps>
     </Stack>
   );
 
   return (
     <StepWorkbench
       title={t(`${S}.title`)}
-      badge={t(`${S}.badge`)}
-      badgeColor="green"
       description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}

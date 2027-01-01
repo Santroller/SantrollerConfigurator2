@@ -1,18 +1,16 @@
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconInfoCircle,
-  IconPlugConnected,
-} from '@tabler/icons-react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, Image, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Box, List, Stack, Text } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { BrainStatusBadge } from '../bhdrums/bhDrumGuideSteps';
-import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { GuidePhoto } from '../components/GuidePhoto';
+import { LiveDriver, LiveOnly } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
+import { WireTable } from '../components/WireTable';
 import { GuideStepProps } from '../types';
-import { gpPin } from '../wiringText';
 import {
   addWtDrumDriver,
   findWtDrum,
@@ -28,93 +26,26 @@ function useWtPins() {
   return wtPins(useConfigStore((state) => findWtDrum(state)?.device.worldTourDrum));
 }
 
-function ConnectorTable({ withType }: { withType?: boolean }) {
-  const { t } = useTranslation();
-  const pins = useWtPins();
-  return (
-    <Table striped highlightOnHover withTableBorder withColumnBorders>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th>{t(`${P}.wt-wiring.thConnector`)}</Table.Th>
-          <Table.Th>{t('guides.common.thPicoPin')}</Table.Th>
-          {withType && <Table.Th>{t('guides.common.thType')}</Table.Th>}
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        {WT_CONNECTOR.map((pin) => (
-          <Table.Tr key={pin.label}>
-            <Table.Td>{pin.label}</Table.Td>
-            <Table.Td>{pin.pico(pins)}</Table.Td>
-            {withType && <Table.Td>{t(`${P}.wt-wiring.${pin.type}`)}</Table.Td>}
-          </Table.Tr>
-        ))}
-      </Table.Tbody>
-    </Table>
-  );
-}
-
-// Step 1: Supplies & Overview
+// Supplies
 export function WtDrumIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
-
+  const S = `${P}.wt-intro`;
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.wt-intro.intro`)}</Text>
-
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={16} />}
-        title={t(`${P}.wt-intro.notPiezoTitle`)}
-      >
-        {t(`${P}.wt-intro.notPiezoText`)}
-      </Alert>
-
-      <Title order={4}>{t(`${P}.wt-intro.howTitle`)}</Title>
-      <Text size="sm">{t(`${P}.wt-intro.howText`)}</Text>
-
-      <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList iconColor="orange" items={t(`${P}.wt-intro.supplies`, { returnObjects: true })} />
-
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={16} />}
-        title={t(`${P}.wt-intro.reversibleTitle`)}
-      >
-        {t(`${P}.wt-intro.reversibleText`)}
-      </Alert>
-
-      <Alert
-        color="orange"
-        icon={<IconAlertTriangle size={16} />}
-        title={t(`${P}.wt-intro.buttonsTitle`)}
-      >
-        {t(`${P}.wt-intro.buttonsText`)}
+      <Text size="sm">{t(`${S}.intro`)}</Text>
+      <GuideList iconColor="orange" items={t(`${S}.supplies`, { returnObjects: true })} />
+      <Text size="sm">{t(`${S}.reversible`)}</Text>
+      <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
+        {t(`${S}.buttons`)}
       </Alert>
     </Stack>
   );
 
-  const workbenchContent = (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${P}.wt-intro.pinoutTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${P}.wt-intro.pinoutDesc`)}
-        </Text>
-        <ConnectorTable />
-      </Stack>
-    </Card>
-  );
-
   return (
     <StepWorkbench
-      title={t(`${P}.wt-intro.title`)}
-      badge={t(`${P}.wt-intro.badge`)}
-      badgeColor="orange"
-      description={t(`${P}.wt-intro.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -123,113 +54,74 @@ export function WtDrumIntroStep(props: GuideStepProps) {
   );
 }
 
-function DriverSetup() {
-  const { t } = useTranslation();
-  const connected = useConfigStore((state) => state.connected);
-  const drum = useConfigStore(findWtDrum);
-  const configured = useConfigStore(isWtDrumConfigured);
-  const device = drum?.device.worldTourDrum;
-  const pins = useWtPins();
-  return (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${P}.wt-wiring.setupTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${P}.wt-wiring.setupDesc`, { ...pins })}
-        </Text>
-        <ConnectorTable withType />
-        {configured ? (
-          <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-            {t(`${P}.wt-wiring.driverAdded`, {
-              sck: device?.spi.sck,
-              mosi: device?.spi.mosi,
-              miso: device?.spi.miso,
-              cs: device?.csPin,
-            })}
-          </Badge>
-        ) : (
-          <Button
-            size="xs"
-            color="orange"
-            leftSection={<IconPlugConnected size={14} />}
-            disabled={!connected}
-            onClick={addWtDrumDriver}
-          >
-            {t(`${P}.wt-wiring.addDriverBtn`)}
-          </Button>
-        )}
-      </Stack>
-    </Card>
-  );
-}
-
-// Step 2: Wiring
+// Wiring the drum cable and turning its driver on
 export function WtDrumWiringStep(props: GuideStepProps) {
   const { t } = useTranslation();
+  const S = `${P}.wt-wiring`;
   const pins = useWtPins();
-  const connected = useConfigStore((state) => state.connected);
   const configured = useConfigStore(isWtDrumConfigured);
 
   const guideContent = (
     <Stack gap="md">
-      <Stack gap={4}>
-        <Image
-          src="/guides/drums/wt_mainboard.jpg"
-          radius="md"
-          alt={t(`${P}.wt-wiring.photoCaption`)}
-        />
-        <Text size="xs" c="dimmed" ta="center">
-          {t(`${P}.wt-wiring.photoCaption`)}
-        </Text>
-      </Stack>
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepUnplug`)}
+          <Box my={6} maw={560}>
+            <GuidePhoto
+              src="/guides/drums/wt_mainboard.jpg"
+              alt={t(`${S}.photoCaption`)}
+              caption={t(`${S}.photoCaption`)}
+            />
+          </Box>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepWires`)}
+          <Box my={6}>
+            <WireTable
+              heading={t(`${S}.thConnector`)}
+              rows={WT_CONNECTOR.map(({ label, pico }) => ({
+                key: label,
+                wire: label,
+                pin: pico(pins),
+              }))}
+            />
+          </Box>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepDriver`)}
+          <LiveDriver
+            kind="worldTourDrum"
+            showFound={false}
+            label={t(`${S}.addDriverBtn`)}
+            activeLabel={t(`${S}.driverAdded`)}
+            active={configured}
+            onEnable={addWtDrumDriver}
+          />
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepCheck`)}
+          <LiveOnly>
+            <BrainStatusBadge prefix="guides.wt-drums.check" findBrain={findWtDrum} />
+          </LiveOnly>
+        </List.Item>
+      </LiveSteps>
 
-      <Title order={4}>{t(`${P}.wt-wiring.cableTitle`)}</Title>
-      <GuideList
-        type="ordered"
-        items={t(`${P}.wt-wiring.cableSteps`, {
-          returnObjects: true,
-          sckPin: gpPin(pins.sck),
-          mosiPin: gpPin(pins.mosi),
-          misoPin: gpPin(pins.miso),
-          csPin: gpPin(pins.cs),
-        })}
-      />
-
-      <Alert
-        color="orange"
-        icon={<IconAlertTriangle size={16} />}
-        title={t(`${P}.wt-wiring.leaveTitle`)}
-      >
-        {t(`${P}.wt-wiring.leaveText`)}
-      </Alert>
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.detailLabels`)}</Text>
+        <Text size="sm">{t(`${S}.detailConnector`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.wt-wiring.title`)}
-      badge={t(`${P}.wt-wiring.badge`)}
-      badgeColor="orange"
-      description={t(`${P}.wt-wiring.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={
-        <Stack gap="sm">
-          <DriverSetup />
-          {/* Its pins, which can be changed here once it's added, and the wiring follows them */}
-          <GuideDeviceEditor kind="worldTourDrum" />
-        </Stack>
-      }
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
-      // Moving on sets the driver up too, so it isn't missed by not pressing the button
-      onNext={() => {
-        if (connected && !configured) {
-          addWtDrumDriver();
-        }
-        props.onNext?.();
-      }}
+      onNext={props.onNext}
       onPrevious={props.onPrevious}
     />
   );

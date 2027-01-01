@@ -1,11 +1,12 @@
-import { create } from 'zustand';
 import { Bus, findBusConflicts } from '@/components/Devices/busConflicts';
 import { getDevicePins } from '@/components/Devices/deviceRegistry';
 import { migrateSlotIds } from '@/components/Inputs/slotRemap';
 import { retargetRule } from '@/components/SettingsContext/assignmentTargets';
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { findDeviceStatus } from '../guideConfig';
+import { useGuideChoices } from '../guideChoices';
+import { ensureDriver, findDeviceStatus, findDriver, GuideDriver } from '../guideConfig';
+import { USB_HOST_DRIVER } from '../usb/usbHostUtils';
 
 // GP29 reads VSYS through the Pico's own divide by 3 (the adcBattery defaults in deviceRegistry).
 // On a Pico W it is shared with the wireless chip, which the firmware handles while bluetooth is
@@ -34,20 +35,28 @@ function loadBoard(): WirelessBoard | null {
 // The firmware is one build for both the Pico and Pico W (it only finds out whether the wireless
 // chip is there when bluetooth starts, and falls back to a USB bluetooth adapter if it isn't), so
 // the configurator can't tell them apart. The user says which board they have instead.
-export const useWirelessBoard = create<{
-  board: WirelessBoard | null;
-  setBoard: (board: WirelessBoard) => void;
-}>((set) => ({
-  board: loadBoard(),
-  setBoard: (board) => {
-    try {
-      localStorage.setItem(BOARD_STORAGE_KEY, board);
-    } catch {
-      // Ignore storage issues
-    }
-    set({ board });
-  },
-}));
+const BOARD_CHOICE = 'wireless.board';
+
+// Kept with the other guides' choices, or where it was saved before
+function pickedBoard(choices: Readonly<Record<string, string>>): WirelessBoard | null {
+  return (choices[BOARD_CHOICE] as WirelessBoard | undefined) ?? loadBoard();
+}
+
+export function useWirelessBoard(): [WirelessBoard | null, (board: WirelessBoard) => void] {
+  const board = useGuideChoices((state) => pickedBoard(state.choices));
+  const setChoice = useGuideChoices((state) => state.setChoice);
+  return [board, (next) => setChoice(BOARD_CHOICE, next)];
+}
+
+// Whether Bluetooth is on, along with the USB port its adapter plugs into on a Pico without a radio
+export function bluetoothOn(state: ConfigState, board: WirelessBoard | null) {
+  return (
+    !!findDeviceStatus(state, 'bt') && (board !== 'plain' || !!findDriver(state, USB_HOST_DRIVER))
+  );
+}
+
+export const pickedBluetoothOn = (state: ConfigState, choices: Readonly<Record<string, string>>) =>
+  bluetoothOn(state, pickedBoard(choices));
 
 // The firmware reports the board it was built for (pico_w_compat / pico2_w_compat), which only
 // tells the chip apart, not whether the wireless chip is fitted
@@ -139,15 +148,17 @@ export function addAdcBattery(): string {
   return findDeviceStatus(store, 'adcBattery')?.id ?? store.addDevice('adcBattery');
 }
 
-export function addFuelGauge(): string {
-  const store = useConfigStore.getState();
-  return (
-    findDeviceStatus(store, 'max1704x')?.id ??
-    store.addDevice('max1704x', undefined, (device) => {
-      device.max1704x!.i2c = { ...device.max1704x!.i2c, ...GAUGE_I2C };
-    })
-  );
-}
+const GAUGE_DRIVER: GuideDriver = {
+  kind: 'max1704x',
+  pins: ({ max1704x }) => [max1704x?.i2c?.sda, max1704x?.i2c?.scl],
+  wire: (device) => {
+    device.max1704x!.i2c = { ...device.max1704x!.i2c, ...GAUGE_I2C };
+  },
+};
+
+export const findFuelGauge = (state: ConfigState) => findDriver(state, GAUGE_DRIVER);
+
+export const addFuelGauge = () => ensureDriver(GAUGE_DRIVER);
 
 function collectGpioPins(value: unknown, pins: Set<number>) {
   if (!value || typeof value !== 'object') {

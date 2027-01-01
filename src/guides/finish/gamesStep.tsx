@@ -109,7 +109,6 @@ function FestivalCard({
 // rule for PC, where Festival takes Xbox One guitars and drum kits.
 export function GamesStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const connected = useConfigStore((state) => state.connected);
   const profiles = useConfigStore((state) => state.config.profiles);
   // Kept by uid, as setting up Festival adds keyboard profiles above them, moving them down
   const instruments = (profiles ?? []).flatMap((profile) =>
@@ -131,12 +130,9 @@ export function GamesStep(props: GuideStepProps) {
   // The choices last set up, so leaving the step doesn't redo them
   const applied = useRef<string>(undefined);
 
-  // Sets up each profile that has something ticked. The button says what it did, moving on doesn't,
-  // as the guide's step change waits for a transition, so the confirmation would flash up just
-  // before the page changes. Returns whether it all worked, so moving on can stop to say what didn't.
-  const apply = (confirm: boolean) => {
+  // Sets up each profile that has something ticked
+  const apply = () => {
     applied.current = JSON.stringify(choices);
-    let ok = true;
     const next: Record<number, { done: string[]; failed: boolean }> = {};
     for (const { uid } of ticked) {
       const plan = planFor(uid);
@@ -144,20 +140,17 @@ export function GamesStep(props: GuideStepProps) {
         continue;
       }
       const converted = applyFestival(uid, choiceFor(uid));
-      ok &&= converted;
       const games = choiceFor(uid).games;
       next[uid] = {
-        done:
-          confirm || !converted ? (converted ? games : games.filter((g) => g !== 'console')) : [],
+        done: converted ? games : games.filter((g) => g !== 'console'),
         failed: !converted,
       };
     }
     setResults(next);
-    return ok;
   };
 
-  // Leaving the step any way, not just by Next (the step bar, Previous, another page), sets up
-  // whatever's ticked, unless two choices use the same button, which only Next can stop to say
+  // Leaving sets up whatever's ticked, so it isn't lost by missing the button, unless two choices use
+  // the same button
   const leave = useRef(() => {});
   leave.current = () => {
     if (
@@ -166,7 +159,7 @@ export function GamesStep(props: GuideStepProps) {
       !clash &&
       applied.current !== JSON.stringify(choices)
     ) {
-      apply(false);
+      apply();
     }
   };
   useEffect(() => () => leave.current(), []);
@@ -193,11 +186,7 @@ export function GamesStep(props: GuideStepProps) {
             ))}
             {ticked.length > 0 && (
               <Group>
-                <Button
-                  leftSection={<IconCheck size={16} />}
-                  onClick={() => apply(true)}
-                  disabled={clash}
-                >
+                <Button leftSection={<IconCheck size={16} />} onClick={apply} disabled={clash}>
                   {t(`${G}.apply`)}
                 </Button>
               </Group>
@@ -208,22 +197,5 @@ export function GamesStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      {...useFinishText('games')}
-      // Moving on sets up whatever's ticked, so it isn't lost by missing the button. Running it again
-      // redoes the same profiles and rules, so it doesn't matter if the button was used first.
-      onNext={() => {
-        if (connected && ticked.length > 0) {
-          // The warning about picking the same button for both says what to change
-          if (clash || !apply(false)) {
-            return;
-          }
-        }
-        props.onNext?.();
-      }}
-      guideContent={guideContent}
-    />
-  );
+  return <StepWorkbench {...props} {...useFinishText('games')} guideContent={guideContent} />;
 }

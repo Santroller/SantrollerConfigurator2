@@ -1,31 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { proto } from '@/components/SettingsContext/config';
 import { ConfigState } from '@/components/SettingsContext/SettingsContext';
 import { GuideContext } from '../types';
 import { USB_HUB_GUIDE } from './usbHubGuide';
-import {
-  forcesNonHubMode,
-  HOST_CHOICE,
-  hubPins,
-  hubProfiles,
-  pickSecondaryUsbHostPin,
-} from './usbHubSetup';
+import { HOST_CHOICE, hubPins, pickSecondaryUsbHostPin } from './usbHubSetup';
 
 vi.hoisted(() => {
   vi.stubGlobal('localStorage', { getItem: () => null });
-});
-
-const profile = (
-  name: string,
-  deviceToEmulate: proto.SubType,
-  assignments: proto.IProfileAssignmentInfo[]
-): proto.IProfile => ({
-  opts: { name, deviceToEmulate } as proto.IProfileOpts,
-  assignments: [{ assignments }],
-});
-
-const usb = (forcedType?: proto.ConsoleMode): proto.IProfileAssignmentInfo => ({
-  consoleType: { forcedType: forcedType ?? null } as proto.IUsbDeviceAssignment,
 });
 
 describe('usb hub guide', () => {
@@ -35,45 +15,21 @@ describe('usb hub guide', () => {
     expect(hubPins({ firstPin: -1, dmFirst: false })).toEqual({ dp: -1, dm: -1 });
   });
 
-  it('puts only USB profiles that are not microphones on ports', () => {
-    const profiles = hubProfiles([
-      profile('Guitar', proto.SubType.RockBandGuitar, [usb()]),
-      profile('Mic', proto.SubType.Microphone, [usb()]),
-      profile('Wii only', proto.SubType.Gamepad, [{ wiiEmulation: {} }]),
-      profile('Drums', proto.SubType.RockBandDrums, [usb(proto.ConsoleMode.ModePs4)]),
-    ]);
-    expect(profiles.map((p) => [p.index, p.name, p.forced])).toEqual([
-      [0, 'Guitar', undefined],
-      [3, 'Drums', proto.ConsoleMode.ModePs4],
-    ]);
-  });
-
-  it('knows which forced modes keep the hub from running', () => {
-    const [ps3, x360, auto] = hubProfiles([
-      profile('a', proto.SubType.Gamepad, [usb(proto.ConsoleMode.ModePs3)]),
-      profile('b', proto.SubType.Gamepad, [usb(proto.ConsoleMode.ModeXbox360)]),
-      profile('c', proto.SubType.Gamepad, [usb()]),
-    ]);
-    expect(forcesNonHubMode(ps3)).toBe(false);
-    expect(forcesNonHubMode(x360)).toBe(true);
-    expect(forcesNonHubMode(auto)).toBe(false);
-  });
-
-  it('only adds the secondary Pico steps when a USB host is picked', () => {
+  it('only adds the secondary Pico steps when one is picked', () => {
     const steps = (choices: Record<string, string>) => {
-      const context: GuideContext = { guitarFamily: 'gh', connected: true, choices };
+      const context: GuideContext = { connected: true, choices };
       return USB_HUB_GUIDE.steps
         .filter((step) => step.visible?.(context) ?? true)
         .map((step) => step.id);
     };
-    expect(steps({})).toEqual(['hub-intro', 'hub-wiring', 'hub-ports']);
+    expect(steps({})).toEqual(['hub-intro', 'hub-wiring', 'hub-test']);
     expect(steps({ [HOST_CHOICE]: 'yes' })).toEqual([
       'hub-intro',
       'hub-wiring',
       'periph-flash',
       'periph-wiring',
       'hub-usb-host',
-      'hub-ports',
+      'hub-test',
     ]);
   });
 

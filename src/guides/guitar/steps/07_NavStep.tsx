@@ -1,108 +1,99 @@
 import React from 'react';
-import { IconInfoCircle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Group, Image, List, Stack, Text, Title } from '@mantine/core';
-import { InputTestRow } from '@/guides/components/InputTestRow';
+import { Box, List, SimpleGrid, Stack } from '@mantine/core';
+import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
+import { GuideChoice } from '@/guides/components/GuideChoice';
+import { GuidePhoto } from '@/guides/components/GuidePhoto';
+import { LivePins } from '@/guides/components/LiveInputs';
+import { LiveSteps } from '@/guides/components/LiveSteps';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
 import { GuideStepProps } from '@/guides/types';
-import { gpPin, IMAGE_ALT } from '../../wiringText';
-import { GUITAR_TARGETS, useTargetPin } from '../guitarMappingUtils';
+import { IMAGE_ALT } from '../../wiringText';
+import { getTargetPin, GUITAR_TARGETS } from '../guitarMappingUtils';
+import { HomeCombo } from '../HomeCombo';
 
+const S = 'guides.direct-pico-guitar.steps.nav';
 const START_PIN = 9;
 const SELECT_PIN = 10;
 
 export function NavStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const startPin = useTargetPin(GUITAR_TARGETS.START, START_PIN);
-  const selectPin = useTargetPin(GUITAR_TARGETS.SELECT, SELECT_PIN);
+  const homeWired = useConfigStore((state) => getTargetPin(state, GUITAR_TARGETS.GUIDE) >= 0);
+  // Opens on the kind it already has, which isn't known until there's a controller
+  const [picked, setHome] = React.useState<'combo' | 'button'>();
+  const home = picked ?? (homeWired ? 'button' : 'combo');
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t('guides.direct-pico-guitar.steps.nav.intro')}</Text>
-
-      <Group grow align="start">
-        <Stack gap={4}>
-          <Image
-            src="/guides/guitar/360startselect.jpg"
-            radius="md"
-            alt={t(`${IMAGE_ALT}.xbox360StartSelect`)}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.direct-pico-guitar.steps.nav.x360Caption')}
-          </Text>
-        </Stack>
-        <Stack gap={4}>
-          <Image
-            src="/guides/guitar/wiiLPstartselect.jpg"
-            radius="md"
-            alt={t(`${IMAGE_ALT}.wiiLesPaulStartSelect`)}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.direct-pico-guitar.steps.nav.wiiCaption')}
-          </Text>
-        </Stack>
-      </Group>
-
-      <Title order={4}>{t('guides.common.wiringTitle')}</Title>
-      <List type="ordered" spacing="xs" size="sm">
-        <List.Item>{t('guides.direct-pico-guitar.steps.nav.navGround')}</List.Item>
+      <LiveSteps>
         <List.Item>
-          {t('guides.direct-pico-guitar.steps.nav.startSignal', { pin: gpPin(startPin) })}
+          {t(`${S}.stepGround`)}
+          <Box my={6}>
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+              <GuidePhoto
+                src="/guides/guitar/360startselect.jpg"
+                alt={t(`${IMAGE_ALT}.xbox360StartSelect`)}
+                caption={t(`${S}.x360Caption`)}
+              />
+              <GuidePhoto
+                src="/guides/guitar/wiiLPstartselect.jpg"
+                alt={t(`${IMAGE_ALT}.wiiLesPaulStartSelect`)}
+                caption={t(`${S}.wiiCaption`)}
+              />
+            </SimpleGrid>
+          </Box>
         </List.Item>
         <List.Item>
-          {t('guides.direct-pico-guitar.steps.nav.selectSignal', { pin: gpPin(selectPin) })}
+          {t(`${S}.stepSignals`)}
+          <LivePins
+            pins={[
+              {
+                label: t(`${S}.startLabel`),
+                target: GUITAR_TARGETS.START,
+                color: 'cyan',
+                pin: START_PIN,
+              },
+              {
+                label: t(`${S}.selectLabel`),
+                target: GUITAR_TARGETS.SELECT,
+                color: 'indigo',
+                pin: SELECT_PIN,
+              },
+            ]}
+          />
         </List.Item>
-      </List>
-
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={16} />}
-        title={t('guides.direct-pico-guitar.steps.nav.comboTitle')}
-      >
-        {t('guides.direct-pico-guitar.steps.nav.comboDesc')}
-      </Alert>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="sm">
-      <Text size="xs" c="dimmed">
-        {t('guides.direct-pico-guitar.steps.nav.benchHint')}
-      </Text>
-
-      <InputTestRow
-        label={t('guides.direct-pico-guitar.steps.nav.startLabel')}
-        target={GUITAR_TARGETS.START}
-        color="cyan"
-        recommendedPin={START_PIN}
-      />
-
-      <InputTestRow
-        label={t('guides.direct-pico-guitar.steps.nav.selectLabel')}
-        target={GUITAR_TARGETS.SELECT}
-        color="cyan"
-        recommendedPin={SELECT_PIN}
-      />
-
-      <InputTestRow
-        label={t('guides.direct-pico-guitar.steps.nav.homeLabel')}
-        target={GUITAR_TARGETS.GUIDE}
-        color="blue"
-      />
+        <List.Item>
+          <GuideChoice
+            label={t(`${S}.homeChoice`)}
+            options={[
+              { label: t(`${S}.homeKinds.combo`), value: 'combo' },
+              { label: t(`${S}.homeKinds.button`), value: 'button' },
+            ]}
+            value={home}
+            onChange={setHome}
+            hint={t(`${S}.homeHint.${home}`)}
+          />
+          <Box my="xs">
+            {home === 'combo' ? (
+              <HomeCombo />
+            ) : (
+              <LivePins
+                hint={t('guides.live.pinHint')}
+                pins={[{ label: t(`${S}.homeLabel`), target: GUITAR_TARGETS.GUIDE, color: 'blue' }]}
+              />
+            )}
+          </Box>
+        </List.Item>
+      </LiveSteps>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t('guides.direct-pico-guitar.steps.nav.title')}
-      badge={t('guides.direct-pico-guitar.steps.nav.badge')}
-      badgeColor="cyan"
-      description={t('guides.direct-pico-guitar.steps.nav.description', {
-        start: `GP${startPin}`,
-        select: `GP${selectPin}`,
-      })}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}

@@ -2,14 +2,9 @@ import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { findDeviceStatus } from '../guideConfig';
 
-export type XboxAuthMethod = 'usb' | 'chip';
-
-const STORAGE_KEY = 'santroller_xbox_auth_method';
-
 // The chip goes on the same I2C1 header pins the other guides use (GP18 SDA / GP19 SCL). It
 // answers on address 0x20, so it can share the bus with a Wii extension, GH5 neck, etc.
 export const XBOX_AUTH_I2C = { sda: 18, scl: 19, block: 1 };
-export const XBOX_AUTH_I2C_PHYSICAL = { sda: 24, scl: 25 };
 
 export function findAuthChip(state: ConfigState) {
   return findDeviceStatus(state, 'xboxOneAuth');
@@ -17,30 +12,6 @@ export function findAuthChip(state: ConfigState) {
 
 export function authChipPinsSet(device?: proto.IXboxOneAuthDevice | null) {
   return !!device && device.i2c.sda >= 0 && device.i2c.scl >= 0;
-}
-
-export function getXboxAuthMethod(state?: ConfigState): XboxAuthMethod {
-  // A configured chip wins over the method picked in a previous session
-  if (findAuthChip(state ?? useConfigStore.getState())) {
-    return 'chip';
-  }
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'usb' || saved === 'chip') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage issues
-  }
-  return 'usb';
-}
-
-export function saveXboxAuthMethod(method: XboxAuthMethod) {
-  try {
-    localStorage.setItem(STORAGE_KEY, method);
-  } catch {
-    // Ignore storage issues
-  }
 }
 
 /**

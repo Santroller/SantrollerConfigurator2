@@ -32,7 +32,6 @@ export function HostDevicesStep({ plugIn, ...props }: GuideStepProps & { plugIn:
   const { t } = useTranslation();
   const profiles = useConfigStore((state) => state.config.profiles);
   const hasUsbHost = useConfigStore((state) => !!findDeviceStatus(state, 'usbHost'));
-  const connected = useConfigStore((state) => state.connected);
   const have = devicesWithProfiles(profiles);
   const [picked, setPicked] = useState<string[]>([]);
   const [gamepad, setGamepad] = useState(false);
@@ -70,9 +69,7 @@ export function HostDevicesStep({ plugIn, ...props }: GuideStepProps & { plugIn:
     setGamepad(false);
   };
 
-  // Leaving the step any way, not just by Next (the step bar, Previous, another page), sets up
-  // whatever's still ticked, so it isn't lost. Profiles that already exist are skipped, so running
-  // it again after Next does nothing.
+  // Leaving sets up whatever's still ticked, so it isn't lost by missing the button
   const leave = useRef(() => {});
   leave.current = () => {
     if (
@@ -119,18 +116,5 @@ export function HostDevicesStep({ plugIn, ...props }: GuideStepProps & { plugIn:
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      {...useFinishText('hostDevices')}
-      // Moving on sets up whatever's ticked, so it isn't lost by missing the button
-      onNext={() => {
-        if (connected && (adding.length > 0 || (gamepad && !navigationDone))) {
-          apply();
-        }
-        props.onNext?.();
-      }}
-      guideContent={guideContent}
-    />
-  );
+  return <StepWorkbench {...props} {...useFinishText('hostDevices')} guideContent={guideContent} />;
 }

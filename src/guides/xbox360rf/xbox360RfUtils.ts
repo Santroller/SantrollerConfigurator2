@@ -1,6 +1,7 @@
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { ensureUsbHostDevice } from '../usb/usbHostUtils';
+import { ensureDriver, findDriver, GuideDriver } from '../guideConfig';
+import { ensureUsbHostDevice, USB_HOST_DRIVER } from '../usb/usbHostUtils';
 
 export type Xbox360RfModel = 'fat' | 'slim';
 
@@ -59,21 +60,31 @@ export function setXbox360RfModel(model: Xbox360RfModel): void {
   }
 }
 
+const RF_DRIVER: GuideDriver = {
+  kind: 'xbox360Rf',
+  // The sync button is optional
+  pins: ({ xbox360Rf }) => [xbox360Rf?.dataPin, xbox360Rf?.clockPin],
+  wire: (device) => {
+    device.xbox360Rf = { ...device.xbox360Rf!, dataPin: 4, clockPin: 5, syncPin: 6 };
+  },
+};
+
+export const findWiredXbox360Rf = (state: ConfigState) => findDriver(state, RF_DRIVER);
+
 // Adds the RF module on GP4 (data), GP5 (clock) and GP6 (sync) unless it's already there, and the USB
 // host port its receiver's controller data arrives on. The module's own device only drives the
 // serial bus (LEDs, sync).
 export function addXbox360Rf(model: Xbox360RfModel) {
-  const store = useConfigStore.getState();
-  if (!findXbox360RfDevice(store)) {
-    store.addDevice('xbox360Rf', undefined, (device) => {
-      device.xbox360Rf = {
-        ...device.xbox360Rf,
-        type: xbox360RfModuleType(model),
-        dataPin: 4,
-        clockPin: 5,
-        syncPin: 6,
-      };
-    });
-  }
+  ensureDriver({
+    ...RF_DRIVER,
+    wire: (device) => {
+      RF_DRIVER.wire(device);
+      device.xbox360Rf!.type = xbox360RfModuleType(model);
+    },
+  });
   ensureUsbHostDevice();
 }
+
+// Whether the module and the USB port its receiver uses are both on
+export const rfAdded = (state: ConfigState) =>
+  !!findWiredXbox360Rf(state) && !!findDriver(state, USB_HOST_DRIVER);

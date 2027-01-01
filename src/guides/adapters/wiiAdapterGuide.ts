@@ -1,16 +1,37 @@
 import { finishSteps } from '../finish/finishSteps';
-import { GuideSource } from '../types';
-import { WiiCheck, WiiIntroStep, WiiTiltStep, WiiWiringStep } from './wiiAdapterGuideSteps';
+import { findDriver } from '../guideConfig';
+import { PLAIN_PAGE } from '../plainPage';
+import { GuideSource, GuideStepSource } from '../types';
+import {
+  WII_DRIVER,
+  WiiCheck,
+  wiiGuitarProfile,
+  WiiIntroStep,
+  WiiTiltStep,
+  WiiWiringStep,
+} from './wiiAdapterGuideSteps';
+
+const TILT: GuideStepSource = {
+  id: 'wii-tilt',
+  render: WiiTiltStep,
+  // Only guitars use it. Without a controller there's no telling, so it's there to read.
+  visible: ({ profiles }) => !profiles || wiiGuitarProfile(profiles) !== -1,
+};
 
 export const WII_ADAPTER_GUITAR_GUIDE: GuideSource = {
   id: 'wii-adapter',
   category: 'adapters',
+  page: PLAIN_PAGE,
   steps: [
     { id: 'wii-intro', render: WiiIntroStep },
-    { id: 'wii-wiring', render: WiiWiringStep },
+    {
+      id: 'wii-wiring',
+      render: WiiWiringStep,
+      driver: (state) => !!findDriver(state, WII_DRIVER),
+    },
     // Tilt goes on the Wii guitar's profile, so it comes once the profiles are made
-    ...finishSteps('wii-adapter', WiiCheck).flatMap((step) =>
-      step.id === 'hostDevices' ? [step, { id: 'wii-tilt', render: WiiTiltStep }] : [step]
+    ...finishSteps('wii-adapter', { check: WiiCheck }).flatMap((step) =>
+      step.id === 'hostDevices' ? [step, TILT] : [step]
     ),
   ],
 };

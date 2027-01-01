@@ -33,10 +33,6 @@ export const pinNum = (n: number | string) => tr(`${WIRING}.pin`, { n });
 export const pinWithLabel = (n: number | string, label: string) =>
   tr(`${WIRING}.pinWithLabel`, { n, label });
 
-/** "Pin 7 (Blue)" */
-export const pinWithColour = (n: number | string, colour: WireColour) =>
-  pinWithLabel(n, wireColour(colour));
-
 /** "3V3(OUT) (Pin 36)" */
 export const labelWithPin = (label: string, n: number | string | undefined) =>
   tr(`${WIRING}.labelWithPin`, { label, n });
@@ -78,23 +74,9 @@ export const PICO_PHYSICAL_PINS: Record<number, number> = {
 /** "GP18 (Pin 24)", for any GP pin */
 export const gpPin = (gp: number) => gpWithPin(gp, PICO_PHYSICAL_PINS[gp]);
 
-/** "GP4 (Pin 6) + 1kΩ to 3V3" */
-export const withPullup = (pin: string) => tr(`${WIRING}.pullup1k`, { pin });
-
 /** "SDA (Data)" */
 export const signalWithName = (signal: string, name: 'data' | 'clock') =>
   tr(`${WIRING}.signalWithName`, { signal, name: tr(`${WIRING}.names.${name}`) });
-
-/** "Pico Pin 36 (3V3 OUT)" */
-export const picoPinWithLabel = (n: number | string, label: string) =>
-  tr(`${WIRING}.picoPinWithLabel`, { n, label });
-
-/** "Pico GP Pin (e.g. GP4)" */
-export const picoGpPinExample = (pin: string) => tr(`${WIRING}.picoGpPinExample`, { pin });
-
-/** "Pico GP3 (USB host D-)" */
-export const picoUsbHostPin = (pin: string, signal: string) =>
-  tr(`${WIRING}.picoUsbHostPin`, { pin, signal });
 
 /** "ADC1", for an analog pin on the Pico header (GP26 - GP28) */
 export const adcChannel = (gp: number) => `ADC${gp - 26}`;

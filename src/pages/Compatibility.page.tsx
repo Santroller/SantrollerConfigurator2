@@ -41,6 +41,7 @@ import { BrainslugGuide } from '@/components/Compatibility/BrainslugGuide';
 import { PademuGuide } from '@/components/Compatibility/PademuGuide';
 import { Rpcs3Guide } from '@/components/Compatibility/Rpcs3Guide';
 import { WiiBluetoothGuide } from '@/components/Compatibility/WiiBluetoothGuide';
+import { CONSOLE_AUTH_LINK } from '@/guides/usb/usbHostUtils';
 
 type ConsoleEcosystem = 'playstation' | 'xbox' | 'nintendo' | 'pc';
 
@@ -499,7 +500,7 @@ export function CompatibilityPage() {
                 </Alert>
                 <Button
                   component={Link}
-                  to="/guides/xbox-auth"
+                  to={CONSOLE_AUTH_LINK}
                   variant="light"
                   size="xs"
                   rightSection={<IconExternalLink size={14} />}

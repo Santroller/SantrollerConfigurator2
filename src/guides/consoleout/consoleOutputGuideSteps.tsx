@@ -1,230 +1,154 @@
-import React, { useState } from 'react';
 import {
   IconAlertTriangle,
-  IconCheck,
-  IconDeviceFloppy,
   IconDeviceGamepad2,
   IconPlugConnected,
   IconX,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Image,
-  Paper,
-  SegmentedControl,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Alert, Badge, Box, List, Stack, Text, Title } from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
+import { GuideChoice } from '../components/GuideChoice';
 import { GuideList } from '../components/GuideList';
+import { GuidePhoto } from '../components/GuidePhoto';
+import { DriverSettings, LiveDriver, LiveOnly } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
+import { PinTable } from '../components/PinTable';
 import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { findDeviceStatus } from '../guideConfig';
+import { SaveAction } from '../finish/testStep';
+import { useGuideChoices } from '../guideChoices';
+import { findDeviceStatus, findDriver } from '../guideConfig';
 import { GuideStepProps } from '../types';
-import { IMAGE_ALT, pinNum, WireColour } from '../wiringText';
+import { USB_HOST_DRIVER } from '../usb/usbHostUtils';
+import { UsbPortWires } from '../usb/UsbPortWires';
+import { IMAGE_ALT, pinNum, pinWithLabel, WireColour } from '../wiringText';
 import {
-  consoleListHasUsbSlot,
+  CONSOLE_CHOICES,
+  consoleChoice,
   consoleOutputConflicts,
   consoleOutputPins,
   consoleOutputTriggered,
-  ConsolePower,
   consoleSubtype,
   ConsoleTarget,
   consoleUsbHostPins,
   findConsoleOutput,
-  findConsoleOutputList,
-  getConsolePower,
-  getConsoleTarget,
-  getConsoleUsbHost,
   isConsoleOutputConfigured,
   picoPinLabel,
-  setConsolePower,
-  setConsoleTarget,
-  setConsoleUsbHost,
   setupConsoleOutput,
 } from './consoleOutputSetup';
 
 const K = 'guides.console-output.steps';
 
-/** The console, USB host and power choices, shared between steps through localStorage */
+/** The console, USB host and power choices, shared between every part of the guide */
 function useConsoleChoice() {
-  const [target, setTargetState] = useState<ConsoleTarget>(() => getConsoleTarget());
-  const [usbHost, setUsbHostState] = useState<boolean>(() => getConsoleUsbHost());
-  const setTarget = (value: ConsoleTarget) => {
-    setTargetState(value);
-    setConsoleTarget(value);
-  };
-  const setUsbHost = (value: boolean) => {
-    setUsbHostState(value);
-    setConsoleUsbHost(value);
-  };
-  const [power, setPowerState] = useState<ConsolePower>(() => getConsolePower());
-  const setPower = (value: ConsolePower) => {
-    setPowerState(value);
-    setConsolePower(value);
-  };
-  return { target, setTarget, usbHost, setUsbHost, power, setPower };
+  const choices = useGuideChoices((state) => state.choices);
+  return useConfigStore(useShallow((state) => consoleChoice(state, choices)));
 }
 
-function ConsoleChoice({
-  target,
-  setTarget,
-  usbHost,
-  setUsbHost,
-  power,
-  setPower,
-}: ReturnType<typeof useConsoleChoice>) {
+function ConsoleChoice() {
   const { t } = useTranslation();
+  const S = `${K}.console-intro`;
+  const { target, usbHost, power } = useConsoleChoice();
+  const setChoice = useGuideChoices((state) => state.setChoice);
   return (
     <Stack gap="sm">
-      <Stack gap={4}>
-        <Text size="xs" fw={700} c="dimmed">
-          {t(`${K}.console-intro.consoleSelectLabel`)}
-        </Text>
-        <SegmentedControl
-          data-guide-choice
-          orientation="vertical"
-          fullWidth
-          value={target}
-          onChange={(v) => setTarget(v as ConsoleTarget)}
-          data={[
-            { label: t(`${K}.console-intro.consoleWii`), value: 'wii' },
-            { label: t(`${K}.console-intro.consolePs2`), value: 'ps2' },
-          ]}
-        />
-      </Stack>
-      <Stack gap={4}>
-        <Text size="xs" fw={700} c="dimmed">
-          {t(`${K}.console-intro.usbSelectLabel`)}
-        </Text>
-        <SegmentedControl
-          data-guide-choice
-          orientation="vertical"
-          fullWidth
-          value={usbHost ? 'yes' : 'no'}
-          onChange={(v) => setUsbHost(v === 'yes')}
-          data={[
-            { label: t(`${K}.console-intro.usbNo`), value: 'no' },
-            { label: t(`${K}.console-intro.usbYes`), value: 'yes' },
-          ]}
-        />
-        <Text size="xs" c="dimmed">
-          {t(`${K}.console-intro.usbHelp`)}
-        </Text>
-      </Stack>
-      <Stack gap={4}>
-        <Text size="xs" fw={700} c="dimmed">
-          {t(`${K}.console-intro.powerSelectLabel`)}
-        </Text>
-        <SegmentedControl
-          data-guide-choice
-          orientation="vertical"
-          fullWidth
-          value={power}
-          onChange={(v) => setPower(v as ConsolePower)}
-          data={[
-            { label: t(`${K}.console-intro.powerConsole`), value: 'console' },
-            { label: t(`${K}.console-intro.powerUsb`), value: 'usb' },
-          ]}
-        />
-      </Stack>
+      <GuideChoice
+        label={t(`${S}.consoleSelectLabel`)}
+        value={target}
+        onChange={(value) => setChoice(CONSOLE_CHOICES.target, value)}
+        options={[
+          { label: t(`${S}.consoleWii`), value: 'wii' },
+          { label: t(`${S}.consolePs2`), value: 'ps2' },
+        ]}
+      />
+      <GuideChoice
+        label={t(`${S}.usbSelectLabel`)}
+        value={usbHost ? 'yes' : 'no'}
+        onChange={(value) => setChoice(CONSOLE_CHOICES.usbHost, value)}
+        options={[
+          { label: t(`${S}.usbNo`), value: 'no' },
+          { label: t(`${S}.usbYes`), value: 'yes' },
+        ]}
+      />
+      <GuideChoice
+        label={t(`${S}.powerSelectLabel`)}
+        value={power}
+        onChange={(value) => setChoice(CONSOLE_CHOICES.power, value)}
+        options={[
+          { label: t(`${S}.powerConsole`), value: 'console' },
+          { label: t(`${S}.powerUsb`), value: 'usb' },
+        ]}
+      />
     </Stack>
   );
 }
 
+// The choices for the whole guide, above its sections
+export function ConsoleChoiceHeader() {
+  return (
+    <Box mb="md">
+      <ConsoleChoice />
+    </Box>
+  );
+}
+
 /** The controller type the console will see for the active profile */
-function ConsoleTypeCard({ target }: { target: ConsoleTarget }) {
+function ConsoleType({ target }: { target: ConsoleTarget }) {
   const { t } = useTranslation();
+  const S = `${K}.console-intro`;
   const deviceToEmulate = useConfigStore(
     (state) => state.config.profiles?.[state.currentProfile]?.opts?.deviceToEmulate
   );
-  const connected = useConfigStore((state) => state.connected);
   const subtype = consoleSubtype(target, deviceToEmulate);
   const profileType = t(`subType.${proto.SubType[deviceToEmulate ?? proto.SubType.Gamepad]}`);
   const typeLabel =
     subtype === null
       ? '-'
       : target === 'wii' && subtype === proto.SubType.Gamepad
-        ? t(`${K}.console-intro.classicController`)
+        ? t(`${S}.classicController`)
         : t(`subType.${proto.SubType[subtype]}`);
   return (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${K}.console-intro.profileTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${K}.console-intro.profileDesc`)}
-        </Text>
-        {connected && (
-          <Badge
-            size="lg"
-            variant="light"
-            color={subtype === null ? 'red' : 'teal'}
-            leftSection={<IconDeviceGamepad2 size={16} />}
-          >
-            {t(`${K}.console-intro.profileSees`, {
-              console: t(
-                target === 'wii'
-                  ? `${K}.console-intro.consoleNameWii`
-                  : `${K}.console-intro.consoleNamePs2`
-              ),
-              type: typeLabel,
-            })}
-          </Badge>
-        )}
-        {connected && subtype === null && (
-          <Alert
-            color="red"
-            icon={<IconAlertTriangle size={16} />}
-            title={t(`${K}.console-intro.ps2UnsupportedTitle`)}
-          >
-            {t(`${K}.console-intro.ps2UnsupportedText`, { type: profileType })}
-          </Alert>
-        )}
-        <Text size="xs" c="dimmed">
-          {t(
-            target === 'wii' ? `${K}.console-intro.wiiTypesHint` : `${K}.console-intro.ps2TypesHint`
-          )}
-        </Text>
-      </Stack>
-    </Card>
+    <LiveOnly>
+      {subtype === null ? (
+        <Alert
+          color="red"
+          icon={<IconAlertTriangle size={16} />}
+          title={t(`${S}.ps2UnsupportedTitle`)}
+        >
+          {t(`${S}.ps2UnsupportedText`, { type: profileType })}
+        </Alert>
+      ) : (
+        <Badge
+          size="lg"
+          variant="light"
+          color="teal"
+          tt="none"
+          leftSection={<IconDeviceGamepad2 size={16} />}
+        >
+          {t(`${S}.profileSees`, {
+            console: t(target === 'wii' ? `${S}.consoleNameWii` : `${S}.consoleNamePs2`),
+            type: typeLabel,
+          })}
+        </Badge>
+      )}
+    </LiveOnly>
   );
 }
 
 function PlugImage({ target }: { target: ConsoleTarget }) {
   const { t } = useTranslation();
+  const wii = target === 'wii';
   return (
-    <Stack gap={4}>
-      <Image
-        src={
-          target === 'wii'
-            ? '/guides/consoleout/wii-ext-plug-pinout.jpg'
-            : '/guides/ps2/ps2-pinout.png'
-        }
-        radius="md"
-        maw={target === 'wii' ? 360 : undefined}
-        mx="auto"
-        alt={t(`${IMAGE_ALT}.${target === 'wii' ? 'wiiExtPlugPinout' : 'ps2PlugPinout'}`)}
+    <Box maw={wii ? 360 : 560}>
+      <GuidePhoto
+        src={wii ? '/guides/consoleout/wii-ext-plug-pinout.jpg' : '/guides/ps2/ps2-pinout.png'}
+        alt={t(`${IMAGE_ALT}.${wii ? 'wiiExtPlugPinout' : 'ps2PlugPinout'}`)}
+        caption={t(`${K}.console-wiring.${wii ? 'plugCaptionWii' : 'plugCaptionPs2'}`)}
       />
-      <Text size="xs" c="dimmed" ta="center">
-        {t(
-          target === 'wii'
-            ? `${K}.console-wiring.plugCaptionWii`
-            : `${K}.console-wiring.plugCaptionPs2`
-        )}
-      </Text>
-    </Stack>
+    </Box>
   );
 }
 
@@ -246,12 +170,12 @@ function UsbPowerWarning({ target }: { target: ConsoleTarget }) {
   );
 }
 
-// Step 1: Overview, console choice & supplies
+// Overview, console choice & supplies
 export function ConsoleOutputIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const choice = useConsoleChoice();
-  const { target, usbHost, power } = choice;
-  const list = (key: string) => t(`${K}.console-intro.${key}`, { returnObjects: true }) as string[];
+  const S = `${K}.console-intro`;
+  const { target, usbHost, power } = useConsoleChoice();
+  const list = (key: string) => t(`${S}.${key}`, { returnObjects: true }) as string[];
   const supplies = [
     ...list(target === 'wii' ? 'suppliesWii' : 'suppliesPs2'),
     ...list(power === 'console' ? 'suppliesConsolePower' : 'suppliesUsbPower'),
@@ -262,64 +186,27 @@ export function ConsoleOutputIntroStep(props: GuideStepProps) {
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${K}.console-intro.intro`)}</Text>
+      <Text size="sm">{t(`${S}.intro`)}</Text>
 
-      <ConsoleChoice {...choice} />
-
-      <Title order={4}>{t('guides.common.howTitle')}</Title>
-      <Text size="sm">
-        {t(target === 'wii' ? `${K}.console-intro.howWii` : `${K}.console-intro.howPs2`)}
-      </Text>
+      <Title order={4}>{t(`${S}.profileTitle`)}</Title>
+      <ConsoleType target={target} />
+      <Text size="sm">{t(target === 'wii' ? `${S}.wiiTypesHint` : `${S}.ps2TypesHint`)}</Text>
 
       <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
       <GuideList iconColor="grape" items={supplies} />
 
-      {target === 'ps2' ? (
-        <Alert
-          color="red"
-          icon={<IconAlertTriangle size={16} />}
-          title={t(`${K}.console-intro.rumbleTitle`)}
-        >
-          {t(`${K}.console-intro.rumbleText`)}
-        </Alert>
-      ) : (
-        <Alert
-          color="red"
-          icon={<IconAlertTriangle size={16} />}
-          title={t(`${K}.console-intro.coloursTitle`)}
-        >
-          {t(`${K}.console-intro.coloursText`)}
-        </Alert>
-      )}
-      {power === 'console' ? (
-        <Alert
-          color="orange"
-          icon={<IconAlertTriangle size={16} />}
-          title={t(`${K}.console-intro.diodeTitle`)}
-        >
-          {t(`${K}.console-intro.diodeText`)}
-        </Alert>
-      ) : (
-        <UsbPowerWarning target={target} />
-      )}
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <ConsoleTypeCard target={target} />
-      <PlugImage target={target} />
+      <MoreDetail>
+        <Text size="sm">{t(target === 'wii' ? `${S}.howWii` : `${S}.howPs2`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${K}.console-intro.title`)}
-      badge={t(`${K}.console-intro.badge`)}
-      badgeColor="grape"
-      description={t(`${K}.console-intro.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -328,31 +215,13 @@ export function ConsoleOutputIntroStep(props: GuideStepProps) {
   );
 }
 
-function StatusLine({ ok, label }: { ok: boolean; label: string }) {
-  return (
-    <Group gap={6} wrap="nowrap">
-      {ok ? (
-        <IconCheck size={14} color="var(--mantine-color-teal-6)" />
-      ) : (
-        <IconX size={14} color="var(--mantine-color-orange-6)" />
-      )}
-      <Text size="xs" c={ok ? 'dimmed' : 'orange'}>
-        {label}
-      </Text>
-    </Group>
-  );
-}
-
-// Step 2: Wiring & setup
+// Wiring & setup
 export function ConsoleOutputWiringStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const choice = useConsoleChoice();
-  const { target, usbHost } = choice;
-  const connected = useConfigStore((state) => state.connected);
+  const S = `${K}.console-wiring`;
+  const { target, usbHost, power } = useConsoleChoice();
   const device = useConfigStore((state) => findConsoleOutput(state, target));
-  const hasList = useConfigStore((state) => findConsoleOutputList(state, target) !== -1);
-  const usbHostDevice = useConfigStore((state) => findDeviceStatus(state, 'usbHost'));
-  const hasUsbSlot = useConfigStore((state) => consoleListHasUsbSlot(state, target));
+  const usbHostDevice = useConfigStore((state) => findDriver(state, USB_HOST_DRIVER));
   const configured = useConfigStore((state) => isConsoleOutputConfigured(state, target, usbHost));
   const pins = useConfigStore(useShallow((state) => consoleOutputPins(state, target)));
   const usbPins = useConfigStore(useShallow((state) => consoleUsbHostPins(state, target)));
@@ -361,249 +230,152 @@ export function ConsoleOutputWiringStep(props: GuideStepProps) {
   const labels = Object.fromEntries(
     Object.entries(pins).map(([key, pin]) => [key, picoPinLabel(pin)])
   );
-  const usbLabels = usbPins
-    ? { dp: picoPinLabel(usbPins.dp), dm: picoPinLabel(usbPins.dm) }
-    : { dp: '-', dm: '-' };
   const blocked = conflicts.length > 0 || (usbHost && !usbPins);
 
-  const rows: { signal: string; plug: string; pico: string; color?: WireColour }[] =
+  const gnd = pinWithLabel(38, 'GND');
+  const row = (key: string, plug: string, signal: string, to: string, colour?: WireColour) => ({
+    key,
+    cells: [plug, <SignalLabel colour={colour}>{signal}</SignalLabel>, to],
+  });
+  const signals =
     target === 'wii'
       ? [
-          {
-            signal: t(`${K}.console-wiring.sigSda`),
-            plug: 'SDA',
-            pico: labels.sda,
-          },
-          {
-            signal: t(`${K}.console-wiring.sigScl`),
-            plug: 'SCL',
-            pico: labels.scl,
-          },
+          row('sda', 'SDA', t(`${S}.sigData`), labels.sda),
+          row('scl', 'SCL', t(`${S}.sigClock`), labels.scl),
+          row('gnd', 'GND', t(`${S}.sigGround`), gnd),
         ]
       : [
-          {
-            signal: t(`${K}.console-wiring.sigData`),
-            plug: pinNum(1),
-            pico: labels.data,
-            color: 'brown',
-          },
-          {
-            signal: t(`${K}.console-wiring.sigCommand`),
-            plug: pinNum(2),
-            pico: labels.command,
-            color: 'orange',
-          },
-          {
-            signal: t(`${K}.console-wiring.sigAttention`),
-            plug: pinNum(6),
-            pico: labels.attention,
-            color: 'yellow',
-          },
-          {
-            signal: t(`${K}.console-wiring.sigClock`),
-            plug: pinNum(7),
-            pico: labels.clock,
-            color: 'blue',
-          },
-          {
-            signal: t(`${K}.console-wiring.sigAcknowledge`),
-            plug: pinNum(9),
-            pico: labels.acknowledge,
-            color: 'green',
-          },
+          row('data', pinNum(1), t(`${S}.sigData`), labels.data, 'brown'),
+          row('command', pinNum(2), t(`${S}.sigCommand`), labels.command, 'orange'),
+          row('rumble', pinNum(3), t(`${S}.sigRumble`), t(`${S}.notConnected`)),
+          row('gnd', pinNum(4), t(`${S}.sigGround`), gnd, 'black'),
+          row('attention', pinNum(6), t(`${S}.sigAttention`), labels.attention, 'yellow'),
+          row('clock', pinNum(7), t(`${S}.sigClock`), labels.clock, 'blue'),
+          row('acknowledge', pinNum(9), t(`${S}.sigAcknowledge`), labels.acknowledge, 'green'),
         ];
-  if (usbHost) {
-    const plug = t(`${K}.console-wiring.plugUsb`);
-    rows.push(
-      { signal: t(`${K}.console-wiring.sigDp`), plug, pico: usbLabels.dp, color: 'green' },
-      { signal: t(`${K}.console-wiring.sigDm`), plug, pico: usbLabels.dm, color: 'white' }
-    );
-  }
 
-  const { power } = choice;
-  const powerSteps = t(
-    power === 'usb'
-      ? `${K}.console-wiring.usbSupplyPower`
-      : usbHost
-        ? target === 'wii'
-          ? `${K}.console-wiring.wiiUsbPower`
-          : `${K}.console-wiring.ps2UsbPower`
-        : target === 'wii'
-          ? `${K}.console-wiring.wiiPower`
-          : `${K}.console-wiring.ps2Power`,
-    { returnObjects: true }
-  );
+  // The console's 3.3V, which pin of the plug it's on
+  const plugPower = target === 'wii' ? t(`${S}.plugPowerWii`) : t(`${S}.plugPowerPs2`);
+  // With a USB socket it's boosted to 5V first
+  const powerRows = usbHost
+    ? [
+        { key: 'in', cells: [plugPower, t(`${S}.boostIn`)] },
+        { key: 'out', cells: [t(`${S}.boostOut`), t(`${S}.diodePlain`)] },
+        { key: 'diode', cells: [t(`${S}.diodeStripe`), pinWithLabel(40, 'VBUS')] },
+        { key: 'gnd', cells: [t(`${S}.boostGround`), gnd] },
+      ]
+    : [
+        { key: 'in', cells: [plugPower, t(`${S}.diodePlain`)] },
+        { key: 'diode', cells: [t(`${S}.diodeStripe`), pinWithLabel(39, 'VSYS')] },
+      ];
 
   const guideContent = (
     <Stack gap="md">
-      <ConsoleChoice {...choice} />
-
-      <PlugImage target={target} />
-
-      <Title order={4}>{t(`${K}.console-wiring.signalTitle`)}</Title>
-      <GuideList
-        type="ordered"
-        items={t(
-          target === 'wii' ? `${K}.console-wiring.wiiSteps` : `${K}.console-wiring.ps2Steps`,
-          { returnObjects: true, ...labels }
-        )}
-      />
-      {target === 'ps2' && (
-        <Text size="xs" c="dimmed">
-          {t(`${K}.console-wiring.ps2ColoursNote`)}
-        </Text>
-      )}
-
-      <Title order={4}>
-        {t(
-          power === 'usb'
-            ? `${K}.console-wiring.usbSupplyTitle`
-            : usbHost
-              ? `${K}.console-wiring.usbPowerTitle`
-              : `${K}.console-wiring.powerTitle`
-        )}
-      </Title>
-      {power === 'console' && usbHost && (
-        <Text size="sm">{t(`${K}.console-wiring.usbPowerIntro`)}</Text>
-      )}
-      <GuideList type="ordered" items={powerSteps} />
-      {power === 'usb' && <UsbPowerWarning target={target} />}
-      {target === 'ps2' && (
-        <Alert
-          color="red"
-          icon={<IconAlertTriangle size={16} />}
-          title={t(`${K}.console-intro.rumbleTitle`)}
-        >
-          {t(`${K}.console-intro.rumbleText`)}
-        </Alert>
-      )}
-
-      {usbHost && (
-        <>
-          <Title order={4}>{t(`${K}.console-wiring.usbTitle`)}</Title>
-          <GuideList
-            type="ordered"
-            items={t(`${K}.console-wiring.usbSteps`, { returnObjects: true, ...usbLabels })}
-          />
-          <Stack gap={4}>
-            <Image src="/guides/usb/usb.svg" radius="md" alt={t(`${IMAGE_ALT}.usbSocket`)} />
-            <Text size="xs" c="dimmed" ta="center">
-              {t(`${K}.console-wiring.usbCaption`)}
-            </Text>
-          </Stack>
-        </>
-      )}
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${K}.console-wiring.setupTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {target === 'wii'
-              ? t(`${K}.console-wiring.setupDescWii`, labels)
-              : t(`${K}.console-wiring.setupDescPs2`)}
-          </Text>
-          {usbHost && usbPins && (
-            <Text size="xs" c="dimmed">
-              {t(`${K}.console-wiring.setupDescUsb`, usbLabels)}
-            </Text>
-          )}
-
-          {configured ? (
-            <Badge color="teal" size="md" variant="filled" leftSection={<IconCheck size={14} />}>
-              {t(`${K}.console-wiring.configuredBadge`)}
-            </Badge>
-          ) : (
-            <>
-              <Stack gap={2}>
-                {!device && (
-                  <StatusLine ok={false} label={t(`${K}.console-wiring.deviceMissing`)} />
-                )}
-                {!hasList && <StatusLine ok={false} label={t(`${K}.console-wiring.listMissing`)} />}
-                {usbHost && !usbHostDevice && (
-                  <StatusLine ok={false} label={t(`${K}.console-wiring.usbHostMissing`)} />
-                )}
-                {usbHost && hasList && !hasUsbSlot && (
-                  <StatusLine ok={false} label={t(`${K}.console-wiring.usbSlotMissing`)} />
-                )}
-              </Stack>
-              <Button
-                size="sm"
-                color="grape"
-                leftSection={<IconPlugConnected size={16} />}
-                onClick={() => setupConsoleOutput(target, usbHost)}
-                disabled={!connected || blocked}
-              >
-                {device ? t(`${K}.console-wiring.finishBtn`) : t(`${K}.console-wiring.setupBtn`)}
-              </Button>
-            </>
-          )}
-
-          {conflicts.length > 0 && (
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepSignals`)}
+          <Stack gap="sm" my={6}>
+            <PinTable
+              headings={[
+                t(`${S}.thPlugPin`),
+                t('guides.common.thSignal'),
+                t('guides.common.thPicoPin'),
+              ]}
+              rows={signals}
+            />
+            <PlugImage target={target} />
             <Alert
-              color="orange"
+              color="red"
               icon={<IconAlertTriangle size={16} />}
-              title={t(`${K}.console-wiring.conflictTitle`)}
+              title={t(`${K}.console-intro.${target === 'ps2' ? 'rumbleTitle' : 'coloursTitle'}`)}
             >
-              {t(`${K}.console-wiring.conflictText`, {
-                pins: conflicts.map((pin) => `GP${pin}`).join(', '),
-              })}
+              {t(`${K}.console-intro.${target === 'ps2' ? 'rumbleText' : 'coloursText'}`)}
             </Alert>
-          )}
-          {usbHost && !usbPins && (
-            <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
-              {t(`${K}.console-wiring.usbNoPins`)}
-            </Alert>
-          )}
-        </Stack>
-      </Card>
+            {target === 'ps2' && <Text size="sm">{t(`${S}.ps2ColoursNote`)}</Text>}
+          </Stack>
+        </List.Item>
+        {target === 'wii' && <List.Item>{t(`${S}.stepDetect`)}</List.Item>}
+        {power === 'usb' ? (
+          <List.Item>
+            {t(`${S}.stepUsbPower`)}
+            <Box my={6}>
+              <UsbPowerWarning target={target} />
+            </Box>
+          </List.Item>
+        ) : (
+          <>
+            {usbHost && <List.Item>{t(`${S}.stepBoost`)}</List.Item>}
+            <List.Item>
+              {t(`${S}.stepPower`)}
+              <Stack gap="sm" my={6}>
+                <PinTable headings={[t(`${S}.thFrom`), t(`${S}.thTo`)]} rows={powerRows} />
+                <Alert
+                  color="orange"
+                  icon={<IconAlertTriangle size={16} />}
+                  title={t(`${K}.console-intro.diodeTitle`)}
+                >
+                  {t(`${K}.console-intro.diodeText`)}
+                </Alert>
+              </Stack>
+            </List.Item>
+          </>
+        )}
+        {usbHost && (
+          <List.Item>
+            {t(`${S}.stepUsb`)}
+            {usbPins ? (
+              <UsbPortWires dp={picoPinLabel(usbPins.dp)} dm={picoPinLabel(usbPins.dm)} />
+            ) : (
+              <Alert color="orange" my={6} icon={<IconAlertTriangle size={16} />}>
+                {t(`${S}.usbNoPins`)}
+              </Alert>
+            )}
+          </List.Item>
+        )}
+        <List.Item>
+          {t(`${S}.stepDriver`)}
+          <LiveDriver
+            label={t(device ? `${S}.finishBtn` : `${S}.setupBtn`)}
+            activeLabel={t(`${S}.configuredBadge`)}
+            active={configured}
+            onEnable={() => setupConsoleOutput(target, usbHost)}
+            disabled={blocked}
+          />
+          <LiveOnly>
+            <Stack gap="xs">
+              {conflicts.length > 0 && (
+                <Alert
+                  color="orange"
+                  icon={<IconAlertTriangle size={16} />}
+                  title={t(`${S}.conflictTitle`)}
+                >
+                  {t(`${S}.conflictText`, {
+                    pins: conflicts.map((pin) => `GP${pin}`).join(', '),
+                  })}
+                </Alert>
+              )}
+              {device && (
+                <DriverSettings kind={target === 'wii' ? 'wiiEmulation' : 'psxEmulation'} />
+              )}
+              {usbHost && usbHostDevice && <DriverSettings kind="usbHost" />}
+            </Stack>
+          </LiveOnly>
+        </List.Item>
+      </LiveSteps>
 
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${K}.console-wiring.pinsTitle`)}
-          </Text>
-          <Table striped withTableBorder withColumnBorders>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t('guides.common.thSignal')}</Table.Th>
-                <Table.Th>{t(`${K}.console-wiring.thPlugPin`)}</Table.Th>
-                <Table.Th>{t('guides.common.thPicoPin')}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map((row) => (
-                <Table.Tr key={row.signal}>
-                  <Table.Td>
-                    <SignalLabel colour={row.color}>{row.signal}</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{row.plug}</Table.Td>
-                  <Table.Td>{row.pico}</Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Stack>
-      </Card>
-      {/* The drivers' pins, which can be changed here once they're added, and the wiring follows */}
-      <GuideDeviceEditor kind={target === 'wii' ? 'wiiEmulation' : 'psxEmulation'} />
-      {usbHost && <GuideDeviceEditor kind="usbHost" />}
+      <MoreDetail>
+        <Text size="sm">{t(target === 'wii' ? `${S}.detailWii` : `${S}.detailPs2`)}</Text>
+        {usbHost && <Text size="sm">{t(`${S}.detailUsb`)}</Text>}
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${K}.console-wiring.title`)}
-      badge={t(`${K}.console-wiring.badge`)}
-      badgeColor="orange"
-      description={t(`${K}.console-wiring.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -612,122 +384,86 @@ export function ConsoleOutputWiringStep(props: GuideStepProps) {
   );
 }
 
-// Step 3: Save & play
-export function ConsoleOutputTestStep(props: GuideStepProps) {
+function ConsoleStatus({ target, usbHost }: { target: ConsoleTarget; usbHost: boolean }) {
   const { t } = useTranslation();
-  const { target, usbHost } = useConsoleChoice();
-  const commitConfig = useConfigStore((state) => state.commitConfig);
-  const connected = useConfigStore((state) => state.connected);
+  const S = `${K}.console-test`;
   const configured = useConfigStore((state) => isConsoleOutputConfigured(state, target, usbHost));
   const talking = useConfigStore((state) => consoleOutputTriggered(state, target));
   const usbCount = useConfigStore(
     (state) => Object.keys(findDeviceStatus(state, 'usbHost')?.usbDevices ?? {}).length
   );
+  if (!configured) {
+    return (
+      <Stack gap="xs" align="flex-start">
+        <Badge size="lg" tt="none" color="gray" variant="light" leftSection={<IconX size={16} />}>
+          {t(`${S}.notConfiguredBadge`)}
+        </Badge>
+        <Text size="sm" c="dimmed">
+          {t(`${S}.notConfiguredPrompt`)}
+        </Text>
+      </Stack>
+    );
+  }
+  return (
+    <Stack gap="xs" align="flex-start">
+      <Badge
+        size="lg"
+        tt="none"
+        color={talking ? 'teal' : 'yellow'}
+        variant="light"
+        leftSection={talking ? <IconPlugConnected size={16} /> : <IconDeviceGamepad2 size={16} />}
+      >
+        {t(talking ? `${S}.detectedBadge` : `${S}.waitingBadge`)}
+      </Badge>
+      {usbHost && (
+        <Text size="sm" c={usbCount > 0 ? 'teal' : 'dimmed'}>
+          {usbCount > 0 ? t(`${S}.usbDetected`, { count: usbCount }) : t(`${S}.usbNone`)}
+        </Text>
+      )}
+    </Stack>
+  );
+}
 
-  const [saving, setSaving] = React.useState(false);
-  const [saved, setSaved] = React.useState(false);
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await commitConfig();
-      setSaved(true);
-      setTimeout(() => setSaved(false), 4000);
-    } catch {
-      //
-    } finally {
-      setSaving(false);
-    }
-  };
+// Save & play
+export function ConsoleOutputTestStep(props: GuideStepProps) {
+  const { t } = useTranslation();
+  const S = `${K}.console-test`;
+  const { target, usbHost } = useConsoleChoice();
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${K}.console-test.saveText`)}</Text>
-      <Title order={4}>{t(`${K}.console-test.expectTitle`)}</Title>
-      <GuideList
-        type="ordered"
-        items={[
-          ...(t(target === 'wii' ? `${K}.console-test.wiiExpect` : `${K}.console-test.ps2Expect`, {
-            returnObjects: true,
-          }) as string[]),
-          ...(usbHost ? [t(`${K}.console-test.usbExpect`)] : []),
-        ]}
-      />
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Paper withBorder p="md" radius="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text size="xs" fw={600} c="dimmed">
-            {t(`${K}.console-test.statusTitle`)}
-          </Text>
-          {!configured ? (
-            <Badge size="lg" color="gray" variant="light" leftSection={<IconX size={16} />}>
-              {t(`${K}.console-test.notConfiguredBadge`)}
-            </Badge>
-          ) : connected && talking ? (
-            <Badge
-              size="lg"
-              color="teal"
-              variant="light"
-              leftSection={<IconPlugConnected size={16} />}
-            >
-              {t(`${K}.console-test.detectedBadge`)}
-            </Badge>
-          ) : (
-            <Badge
-              size="lg"
-              color="yellow"
-              variant="light"
-              leftSection={<IconDeviceGamepad2 size={16} />}
-            >
-              {t(`${K}.console-test.waitingBadge`)}
-            </Badge>
-          )}
-          {configured && usbHost && connected && (
-            <Text size="xs" c={usbCount > 0 ? 'teal' : 'dimmed'}>
-              {usbCount > 0
-                ? t(`${K}.console-test.usbDetected`, { count: usbCount })
-                : t(`${K}.console-test.usbNone`)}
-            </Text>
-          )}
-          <Text size="xs" c="dimmed">
-            {!configured
-              ? t(`${K}.console-test.notConfiguredPrompt`)
-              : !connected
-                ? t(`${K}.console-test.connectPrompt`)
-                : t(`${K}.console-test.liveHint`)}
-          </Text>
-        </Stack>
-      </Paper>
-      <ConsoleTypeCard target={target} />
-      {/* Saving needs the controller, so it lives with the live status. The setup guide saves in
-          a step of its own */}
-      {!props.nested && (
-        <Button
-          size="md"
-          color="teal"
-          disabled={!connected}
-          loading={saving}
-          leftSection={<IconDeviceFloppy size={18} />}
-          onClick={handleSave}
-        >
-          {saved ? t('guides.common.btnSaved') : t(`${K}.console-test.btnSave`)}
-        </Button>
-      )}
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepSave`)}
+          <Box my={6}>
+            <SaveAction />
+          </Box>
+        </List.Item>
+        {usbHost && <List.Item>{t(`${S}.stepUsb`)}</List.Item>}
+        <List.Item>
+          {t(target === 'wii' ? `${S}.stepPlugWii` : `${S}.stepPlugPs2`)}
+          <LiveOnly>
+            <ConsoleStatus target={target} usbHost={usbHost} />
+          </LiveOnly>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepType`)}
+          <ConsoleType target={target} />
+        </List.Item>
+      </LiveSteps>
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.liveHint`)}</Text>
+        {target === 'ps2' && <Text size="sm">{t(`${S}.detailPs2`)}</Text>}
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${K}.console-test.title`)}
-      badge={t(`${K}.console-test.badge`)}
-      badgeColor="green"
-      description={t(`${K}.console-test.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}

@@ -1,31 +1,18 @@
 import React from 'react';
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconInfoCircle,
-  IconMusic,
-  IconPlugConnected,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconMusic, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Image,
-  Select,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, List, Select, Stack, Table, Text } from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideList } from '../components/GuideList';
+import { GuidePhoto } from '../components/GuidePhoto';
+import { LiveDriver, LiveOnly } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
+import { WireTable } from '../components/WireTable';
 import { GuideStepProps } from '../types';
+import { gpPin, labelWithPin } from '../wiringText';
 import {
   addMidiDinInput,
   DEFAULT_MIDI_CHANNEL,
@@ -58,108 +45,25 @@ function useCurrentPins(): MidiDinPinOption {
   return configured ?? picked;
 }
 
-interface ConnectionRow {
-  from: string;
-  to: string;
-}
-
-function ConnectionTable({ rows }: { rows: ConnectionRow[] }) {
-  const { t } = useTranslation();
-  return (
-    <Table striped highlightOnHover withTableBorder withColumnBorders>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th>{t(`${P}.din-wiring.thFrom`)}</Table.Th>
-          <Table.Th>{t(`${P}.din-wiring.thTo`)}</Table.Th>
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        {rows.map((row) => (
-          <Table.Tr key={row.from}>
-            <Table.Td>{row.from}</Table.Td>
-            <Table.Td>{row.to}</Table.Td>
-          </Table.Tr>
-        ))}
-      </Table.Tbody>
-    </Table>
-  );
-}
-
-function useSocketRows(): ConnectionRow[] {
-  const { t } = useTranslation();
-  const R = `${P}.din-wiring.rows`;
-  return [
-    { from: t(`${R}.din4`), to: t(`${R}.din4To`) },
-    { from: t(`${R}.din5`), to: t(`${R}.din5To`) },
-    { from: t(`${R}.dinNc`), to: t(`${R}.dinNcTo`) },
-    { from: t(`${R}.diode`), to: t(`${R}.diodeTo`) },
-  ];
-}
-
-function usePicoRows(pins: MidiDinPinOption): ConnectionRow[] {
-  const { t } = useTranslation();
-  const R = `${P}.din-wiring.rows`;
-  return [
-    { from: t(`${R}.opto6`), to: t(`${R}.opto6To`) },
-    { from: t(`${R}.opto5`), to: t(`${R}.opto5To`) },
-    { from: t(`${R}.opto4`), to: t(`${R}.opto4To`, { rx: pins.rx, physical: pins.rxPhysical }) },
-    { from: t(`${R}.r2`), to: t(`${R}.r2To`) },
-    { from: t(`${R}.opto3`), to: t(`${R}.opto3To`) },
-  ];
-}
-
-// Step 1: Supplies & Overview
+// Supplies
 export function MidiDinIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const socketRows = useSocketRows();
-  const picoRows = usePicoRows(useCurrentPins());
-
+  const S = `${P}.din-intro`;
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.din-intro.intro`)}</Text>
-
-      <Title order={4}>{t('guides.common.howTitle')}</Title>
-      <Text size="sm">{t(`${P}.din-intro.howText`)}</Text>
-
-      <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList iconColor="orange" items={t(`${P}.din-intro.supplies`, { returnObjects: true })} />
-
-      <Alert
-        color="orange"
-        icon={<IconAlertTriangle size={16} />}
-        title={t(`${P}.din-intro.voltageTitle`)}
-      >
-        {t(`${P}.din-intro.voltageText`)}
-      </Alert>
-
-      <Alert color="blue" icon={<IconInfoCircle size={16} />} title={t(`${P}.din-intro.keysTitle`)}>
-        {t(`${P}.din-intro.keysText`)}
-      </Alert>
+      <Text size="sm">{t(`${S}.intro`)}</Text>
+      <GuideList iconColor="orange" items={t(`${S}.supplies`, { returnObjects: true })} />
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.detailKeys`)}</Text>
+      </MoreDetail>
     </Stack>
-  );
-
-  const workbenchContent = (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${P}.din-intro.glanceTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${P}.din-intro.glanceDesc`)}
-        </Text>
-        <ConnectionTable rows={[...socketRows, ...picoRows]} />
-      </Stack>
-    </Card>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.din-intro.title`)}
-      badge={t(`${P}.din-intro.badge`)}
-      badgeColor="orange"
-      description={t(`${P}.din-intro.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -168,7 +72,6 @@ export function MidiDinIntroStep(props: GuideStepProps) {
   );
 }
 
-// Step 2: Circuit & Wiring
 // The RX pin picked on the wiring step. Picking one moves the MIDI input there straight away, and
 // the wiring shown follows it.
 function useMidiPin() {
@@ -205,158 +108,93 @@ function useMidiPin() {
   };
 }
 
-function MidiPinCard({ pin }: { pin: ReturnType<typeof useMidiPin> }) {
-  const { t } = useTranslation();
-  const S = `${P}.din-setup`;
-  const W = `${P}.din-wiring`;
-  return (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${W}.pinCardTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${W}.pinCardDesc`)}
-        </Text>
-        <Select
-          label={t(`${S}.pinLabel`)}
-          data={MIDI_DIN_PINS.map((option) => ({
-            value: String(option.rx),
-            label: t(`${S}.pinOption`, {
-              rx: option.rx,
-              physical: option.rxPhysical,
-              block: option.block,
-            }),
-          }))}
-          value={String(pin.option.rx)}
-          onChange={(value) => value && pin.pick(parseInt(value, 10))}
-          allowDeselect={false}
-        />
-        {pin.conflicts.length > 0 && (
-          <Alert color="red" icon={<IconAlertTriangle size={16} />}>
-            {t(`${S}.pinConflict`, { pins: pin.conflicts.map((p) => `GP${p}`).join(', ') })}
-          </Alert>
-        )}
-        {pin.uartInUse && (
-          <Alert color="red" icon={<IconAlertTriangle size={16} />}>
-            {t(`${S}.uartInUse`, { block: pin.option.block })}
-          </Alert>
-        )}
-        {pin.applied && (
-          <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-            {t(`${W}.pinApplied`, { rx: pin.option.rx, block: pin.option.block })}
-          </Badge>
-        )}
-        {!pin.applied && !pin.blocked && (
-          <Button
-            size="xs"
-            color="orange"
-            leftSection={<IconPlugConnected size={14} />}
-            disabled={!pin.connected}
-            onClick={pin.apply}
-          >
-            {t(`${W}.pinApplyBtn`)}
-          </Button>
-        )}
-      </Stack>
-    </Card>
-  );
-}
-
+// Building the receiver
 export function MidiDinWiringStep(props: GuideStepProps) {
   const { t } = useTranslation();
+  const S = `${P}.din-wiring`;
   const pin = useMidiPin();
-  const pins = pin.option;
-  const socketRows = useSocketRows();
-  const picoRows = usePicoRows(pins);
 
   const guideContent = (
     <Stack gap="md">
-      <Stack gap={4}>
-        <Image src={SCHEMATIC} radius="md" bg="white" alt={t(`${P}.din-wiring.schematicCaption`)} />
-        <Text size="xs" c="dimmed" ta="center">
-          {t(`${P}.din-wiring.schematicCaption`)}
-        </Text>
-      </Stack>
+      <Box maw={720}>
+        <GuidePhoto
+          src={SCHEMATIC}
+          alt={t(`${S}.schematicCaption`)}
+          caption={t(`${S}.schematicCaption`)}
+        />
+      </Box>
 
-      <Text size="sm">{t(`${P}.din-wiring.schematicText`)}</Text>
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepSocket`)}
+          <Stack gap="sm" my={6}>
+            <WireTable
+              heading={t(`${S}.thFrom`)}
+              pinHeading={t(`${S}.thTo`)}
+              rows={['din4', 'din5', 'diode'].map((key) => ({
+                key,
+                wire: t(`${S}.rows.${key}`),
+                pin: t(`${S}.rows.${key}To`),
+              }))}
+            />
+            <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
+              {t(`${S}.socketOrder`)}
+            </Alert>
+          </Stack>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepPin`)}
+          {/* Only changes the wiring shown until there's a controller to set it on */}
+          <Stack gap="xs" my={6} maw={320} data-guide-choice>
+            <Select
+              aria-label={t(`${S}.pinLabel`)}
+              data={MIDI_DIN_PINS.map(({ rx }) => ({ value: String(rx), label: gpPin(rx) }))}
+              value={String(pin.option.rx)}
+              onChange={(value) => value && pin.pick(parseInt(value, 10))}
+              allowDeselect={false}
+            />
+            {pin.blocked && (
+              <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+                {t(`${S}.pinInUse`, { pin: `GP${pin.option.rx}` })}
+              </Alert>
+            )}
+          </Stack>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepPico`)}
+          <Stack gap="sm" my={6}>
+            <WireTable
+              heading={t(`${S}.thChip`)}
+              rows={[
+                { key: '6', wire: '6', pin: labelWithPin('3V3(OUT)', 36) },
+                { key: '5', wire: '5', pin: labelWithPin('GND', 38) },
+                { key: '4', wire: '4', pin: gpPin(pin.option.rx) },
+              ]}
+            />
+            <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
+              {t(`${S}.voltage`)}
+            </Alert>
+          </Stack>
+        </List.Item>
+        <List.Item>{t(`${S}.stepPullUp`)}</List.Item>
+        <List.Item>{t(`${S}.stepCable`)}</List.Item>
+      </LiveSteps>
 
-      <Alert
-        color="orange"
-        icon={<IconAlertTriangle size={16} />}
-        title={t(`${P}.din-wiring.socketTitle`)}
-      >
-        {t(`${P}.din-wiring.socketText`)}
-      </Alert>
-
-      <Title order={4}>{t(`${P}.din-wiring.buildTitle`)}</Title>
-      <GuideList
-        type="ordered"
-        items={t(`${P}.din-wiring.buildSteps`, {
-          returnObjects: true,
-          rx: pins.rx,
-          rxPhysical: pins.rxPhysical,
-        })}
-      />
-
-      <Alert color="blue" icon={<IconInfoCircle size={16} />} title={t(`${P}.din-wiring.capTitle`)}>
-        {t(`${P}.din-wiring.capText`)}
-      </Alert>
-
-      <Title order={4}>{t(`${P}.din-setup.pinTitle`)}</Title>
-      <Text size="sm">{t(`${P}.din-setup.pinText`)}</Text>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="sm">
-      <MidiPinCard pin={pin} />
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${P}.din-wiring.socketTableTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${P}.din-wiring.socketTableDesc`)}
-          </Text>
-          <ConnectionTable rows={socketRows} />
-        </Stack>
-      </Card>
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${P}.din-wiring.picoTableTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${P}.din-wiring.picoTableDesc`)}
-          </Text>
-          <ConnectionTable rows={picoRows} />
-        </Stack>
-      </Card>
+      <MoreDetail>
+        <GuideList items={t(`${S}.details`, { returnObjects: true })} />
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.din-wiring.title`)}
-      badge={t(`${P}.din-wiring.badge`)}
-      badgeColor="orange"
-      description={t(`${P}.din-wiring.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
-      // Moving on adds the MIDI input on the picked pin too, so it isn't missed. A pin that clashes
-      // with another device stops it, and the card says what's in the way.
-      onNext={() => {
-        if (pin.connected && !pin.applied) {
-          if (pin.blocked) {
-            return;
-          }
-          pin.apply();
-        }
-        props.onNext?.();
-      }}
+      onNext={props.onNext}
       onPrevious={props.onPrevious}
     />
   );
@@ -364,108 +202,65 @@ export function MidiDinWiringStep(props: GuideStepProps) {
 
 const CHANNELS = Array.from({ length: 16 }, (_, i) => String(i + 1));
 
-// The MIDI input card's choices, kept by the step so moving on can set it up with them
-function useMidiInputSetup() {
-  const connected = useConfigStore((state) => state.connected);
+// Picking the kit's channel and turning the MIDI input on
+export function MidiDinSetupStep(props: GuideStepProps) {
+  const { t } = useTranslation();
+  const S = `${P}.din-setup`;
   const configured = useConfigStore(isMidiDinConfigured);
-  // The pin is picked on the wiring step, or picked here if that was skipped
   const current = useCurrentPins();
   const slotChannel = useConfigStore(midiSlotChannel);
   const [channel, setChannel] = React.useState(slotChannel ?? DEFAULT_MIDI_CHANNEL);
-  const changed = !configured || slotChannel !== channel;
-  return {
-    connected,
-    configured,
-    current,
-    slotChannel,
-    channel,
-    setChannel,
-    changed,
-    apply: () => addMidiDinInput(current, channel),
-  };
-}
-
-function MidiInputSetup({ setup }: { setup: ReturnType<typeof useMidiInputSetup> }) {
-  const { t } = useTranslation();
-  const S = `${P}.din-setup`;
-  const { connected, configured, current, slotChannel, channel, setChannel, changed, apply } =
-    setup;
-
-  return (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${S}.cardTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${S}.cardDesc`)}
-        </Text>
-        <Select
-          label={t(`${S}.channelLabel`)}
-          data={CHANNELS}
-          value={String(channel)}
-          onChange={(value) => value && setChannel(parseInt(value, 10))}
-          allowDeselect={false}
-        />
-        <Text size="xs">{t(`${S}.pinFromWiring`, { rx: current.rx, block: current.block })}</Text>
-        {configured && (
-          <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-            {t(`${S}.added`, { rx: current.rx, block: current.block, channel: slotChannel })}
-          </Badge>
-        )}
-        {changed && (
-          <Button
-            size="xs"
-            color="orange"
-            leftSection={<IconPlugConnected size={14} />}
-            disabled={!connected}
-            onClick={apply}
-          >
-            {configured ? t(`${S}.updateBtn`) : t(`${S}.addBtn`)}
-          </Button>
-        )}
-      </Stack>
-    </Card>
-  );
-}
-
-// Step 3: MIDI Input Setup
-export function MidiDinSetupStep(props: GuideStepProps) {
-  const { t } = useTranslation();
-  const setup = useMidiInputSetup();
+  // Picking another channel needs setting up again
+  const active = configured && slotChannel === channel;
+  const enable = () => addMidiDinInput(current, channel);
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.din-setup.intro`)}</Text>
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepChannel`)}
+          <Select
+            my={6}
+            maw={160}
+            aria-label={t(`${S}.channelLabel`)}
+            data={CHANNELS}
+            value={String(channel)}
+            onChange={(value) => value && setChannel(parseInt(value, 10))}
+            allowDeselect={false}
+          />
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepDriver`)}
+          <LiveDriver
+            label={t(`${S}.${configured ? 'updateBtn' : 'addBtn'}`)}
+            activeLabel={t(`${S}.active`, { rx: current.rx, channel })}
+            active={active}
+            onEnable={enable}
+          />
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepCheck`)}
+          <LiveOnly>
+            <MidiActivity />
+          </LiveOnly>
+        </List.Item>
+      </LiveSteps>
 
-      <Title order={4}>{t(`${P}.din-setup.channelTitle`)}</Title>
-      <Text size="sm">{t(`${P}.din-setup.channelText`)}</Text>
-
-      <Title order={4}>{t(`${P}.din-setup.notesTitle`)}</Title>
-      <Text size="sm">{t(`${P}.din-setup.notesText`)}</Text>
-
-      <Title order={4}>{t(`${P}.din-setup.whatTitle`)}</Title>
-      <GuideList items={t(`${P}.din-setup.whatList`, { returnObjects: true })} />
+      <MoreDetail>
+        <GuideList items={t(`${S}.details`, { returnObjects: true })} />
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.din-setup.title`)}
-      badge={t(`${P}.din-setup.badge`)}
-      badgeColor="orange"
-      description={t(`${P}.din-setup.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={<MidiInputSetup setup={setup} />}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
-      // Moving on sets the MIDI input up too, so it isn't missed by not pressing the button
-      onNext={() => {
-        if (setup.connected && setup.changed) {
-          setup.apply();
-        }
-        props.onNext?.();
-      }}
+      onNext={props.onNext}
       onPrevious={props.onPrevious}
     />
   );

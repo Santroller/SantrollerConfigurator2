@@ -1,7 +1,7 @@
 import { getSlotDeviceKind } from '@/components/Inputs/inputRegistry';
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { assignDeviceToProfile, findDeviceStatus } from '../guideConfig';
+import { assignDeviceToProfile, ensureDriver, GuideDriver } from '../guideConfig';
 
 // PIO-USB needs D+ and D- on consecutive pins, in either order (dmFirst); the guides wire D+ first
 export const USB_HOST_DP_PIN = 2;
@@ -18,17 +18,17 @@ export function profileHasUsbSlot(state: ConfigState): boolean {
   );
 }
 
-// Adds a usbHost device on GP2 (D+) / GP3 (D-) unless one already exists
-export function ensureUsbHostDevice(): string {
-  const store = useConfigStore.getState();
-  return (
-    findDeviceStatus(store, 'usbHost')?.id ??
-    store.addDevice('usbHost', undefined, (device) => {
-      device.usbHost!.firstPin = USB_HOST_DP_PIN;
-      device.usbHost!.dmFirst = false;
-    })
-  );
-}
+export const USB_HOST_DRIVER: GuideDriver = {
+  kind: 'usbHost',
+  pins: ({ usbHost }) => [usbHost?.firstPin],
+  wire: (device) => {
+    device.usbHost!.firstPin = USB_HOST_DP_PIN;
+    device.usbHost!.dmFirst = false;
+  },
+};
+
+// Adds a usbHost device on GP2 (D+) / GP3 (D-) unless there's already one with its pins picked
+export const ensureUsbHostDevice = () => ensureDriver(USB_HOST_DRIVER);
 
 /**
  * Adds the usbHost device, then makes sure the active profile has a USB slot for it so the plugged
@@ -47,3 +47,6 @@ export function ensureUsbHost(): string {
   });
   return id;
 }
+
+// The part of the USB host guide on what to plug in for each console
+export const CONSOLE_AUTH_LINK = '/guides/usb-host?step=usb-auth';

@@ -49,6 +49,13 @@ export function useGuideSteps(guide: GuideDefinition, onFinish: () => void) {
   useEffect(() => {
     if (paramStep < 0) {
       setSearchParams({ step: guide.steps[activeStep].id }, { replace: true });
+    } else {
+      // A link can open a step too, like coming back from a build guide, which is then where it was left
+      try {
+        localStorage.setItem(`santroller_guide_step_${guide.id}`, String(paramStep));
+      } catch {
+        // Ignore storage errors
+      }
     }
   }, [paramStep, activeStep, guide.id]);
 

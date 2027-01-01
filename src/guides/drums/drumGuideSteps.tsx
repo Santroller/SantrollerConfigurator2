@@ -1,29 +1,31 @@
 import React from 'react';
-import { IconAlertTriangle, IconCheck, IconInfoCircle, IconMusic } from '@tabler/icons-react';
+import { IconInfoCircle, IconMusic } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Badge,
-  Button,
-  Card,
+  Box,
   Group,
-  Image,
+  List,
   Paper,
   Progress,
-  SegmentedControl,
+  SimpleGrid,
   Stack,
-  Table,
   Text,
-  Title,
 } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
+import { GuideChoice } from '../components/GuideChoice';
 import { GuideList } from '../components/GuideList';
+import { GuidePhoto } from '../components/GuidePhoto';
+import { LiveDriver, LiveOnly } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
 import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
+import { WireTable } from '../components/WireTable';
 import { GuideStepProps } from '../types';
 import { wiredInput } from '../wiredInputs';
-import { IMAGE_ALT, PICO_PHYSICAL_PINS } from '../wiringText';
+import { gpPin, IMAGE_ALT, labelWithPin } from '../wiringText';
 import {
   configureDrumMux,
   countMappedPads,
@@ -32,15 +34,20 @@ import {
   drumFamily,
   DrumPad,
   findMux,
+  isDrumMuxConfigured,
   MUX_CHIPS,
-  MUX_COM_PIN,
-  MUX_SELECT_PINS,
   MuxChip,
+  muxChip,
+  muxPins,
   padOutput,
   sameOutput,
 } from './drumSetup';
 
 const P = 'guides.drum-kit.steps';
+
+// The chips' own pins for channels 0 to 5, as on their pinouts
+const CHIP_PINS_4051 = [13, 14, 15, 12, 1, 5];
+const CHIP_PINS_4067 = [9, 8, 7, 6, 5, 4];
 
 // Hits only last a few milliseconds, so hold the highest reading long enough to see it
 function usePeakHold(value: number, holdMs = 500) {
@@ -60,6 +67,7 @@ function usePeakHold(value: number, holdMs = 500) {
 
 function PadMonitor({ pad, family }: { pad: DrumPad; family: DrumFamily }) {
   const { t } = useTranslation();
+  const W = `${P}.drum-wiring`;
   const output = padOutput(pad, family);
   const idx = useConfigStore((state) => {
     const mappings = state.config.profiles?.[state.currentProfile]?.mappings ?? [];
@@ -76,22 +84,20 @@ function PadMonitor({ pad, family }: { pad: DrumPad; family: DrumFamily }) {
   const wired = useConfigStore((state) => wiredInput(state, mapping?.input));
   const mux = wired?.multiplexer;
   const gpio = wired?.gpio;
-  const source = !output
-    ? t(`${P}.drum-wiring.padUnused`)
-    : !mapping
-      ? t(`${P}.drum-wiring.padNotMapped`)
-      : mux
-        ? t(`${P}.drum-wiring.padMuxChannel`, { channel: mux.channel })
-        : gpio && gpio.pin != null && gpio.pin >= 0
-          ? `GP${gpio.pin}`
-          : t(`${P}.drum-wiring.padOtherInput`);
+  const source = !mapping
+    ? t(`${W}.padNotMapped`)
+    : mux
+      ? t(`${W}.padMuxChannel`, { channel: mux.channel })
+      : gpio && gpio.pin >= 0
+        ? `GP${gpio.pin}`
+        : t(`${W}.padOtherInput`);
 
   return (
-    <Paper withBorder p="sm" radius="md" bg="var(--mantine-color-body)">
+    <Paper withBorder p="xs" radius="md">
       <Stack gap="xs">
         <Group justify="space-between">
-          <Badge color={pad.color} size="md" variant={mapping ? 'filled' : 'outline'}>
-            {t(`${P}.drum-wiring.pad.${pad.key}`)}
+          <Badge color={pad.color} variant={mapping ? 'filled' : 'outline'}>
+            {t(`${W}.pad.${pad.key}`)}
           </Badge>
           <Text size="xs" c="dimmed">
             {source}
@@ -106,101 +112,33 @@ function PadMonitor({ pad, family }: { pad: DrumPad; family: DrumFamily }) {
 function DrumHitMonitor() {
   const family = useConfigStore(drumFamily);
   return (
-    <Stack gap="xs">
-      {DRUM_PADS.map((pad) => (
+    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" verticalSpacing="xs">
+      {DRUM_PADS.filter((pad) => padOutput(pad, family)).map((pad) => (
         <PadMonitor key={pad.key} pad={pad} family={family} />
       ))}
-    </Stack>
+    </SimpleGrid>
   );
 }
 
-// Step 1: Supplies & Intro
+// Supplies
 export function DrumIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
-
+  const S = `${P}.drum-intro`;
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.drum-intro.intro`)}</Text>
-
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={16} />}
-        title={t(`${P}.drum-intro.otherKitsTitle`)}
-      >
-        {t(`${P}.drum-intro.otherKitsText`)}
+      <Text size="sm">{t(`${S}.intro`)}</Text>
+      <GuideList iconColor="orange" items={t(`${S}.supplies`, { returnObjects: true })} />
+      <Alert color="blue" icon={<IconInfoCircle size={16} />}>
+        {t(`${S}.otherKits`)}
       </Alert>
-
-      <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList
-        iconColor="orange"
-        items={t(`${P}.drum-intro.supplies`, { returnObjects: true })}
-      />
-
-      <Group grow align="start">
-        <Stack gap={4}>
-          <Image src="/guides/drums/cd4051.png" radius="md" alt={t(`${IMAGE_ALT}.mux4051`)} />
-          <Text size="xs" c="dimmed" ta="center">
-            {t(`${P}.drum-intro.mux4051Caption`)}
-          </Text>
-        </Stack>
-        <Stack gap={4}>
-          <Image src="/guides/drums/cd4067.png" radius="md" alt={t(`${IMAGE_ALT}.mux4067`)} />
-          <Text size="xs" c="dimmed" ta="center">
-            {t(`${P}.drum-intro.mux4067Caption`)}
-          </Text>
-        </Stack>
-      </Group>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${P}.drum-intro.layoutTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${P}.drum-intro.layoutDesc`)}
-          </Text>
-
-          <Table striped highlightOnHover withTableBorder withColumnBorders>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t(`${P}.drum-intro.thPad`)}</Table.Th>
-                <Table.Th>{t(`${P}.drum-intro.thMuxChannel`)}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {DRUM_PADS.map((pad) => (
-                <Table.Tr key={pad.key}>
-                  <Table.Td>
-                    {/* The kick pedal has no colour of its own */}
-                    <SignalLabel colour={pad.key === 'kick' ? undefined : pad.key}>
-                      {t(`${P}.drum-wiring.pad.${pad.key}`)}
-                    </SignalLabel>
-                  </Table.Td>
-                  <Table.Td>
-                    {t(`${P}.drum-wiring.padMuxChannel`, { channel: pad.channel })}
-                    {!pad.rb && ` (${t(`${P}.drum-intro.ghOnly`)})`}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Stack>
-      </Card>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.drum-intro.title`)}
-      badge={t(`${P}.drum-intro.badge`)}
-      badgeColor="orange"
-      description={t(`${P}.drum-intro.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -209,187 +147,128 @@ export function DrumIntroStep(props: GuideStepProps) {
   );
 }
 
-// The multiplexer's pins: its own once it's added, which can be changed on the wiring step, or the
-// ones it's added with
-function useMuxPins() {
-  const mux = useConfigStore((state) => findMux(state)?.device.multiplexer);
-  const com = mux?.inputPin ?? MUX_COM_PIN;
-  const [s0, s1, s2] = [mux?.s0Pin, mux?.s1Pin, mux?.s2Pin].map(
-    (pin, i) => pin ?? MUX_SELECT_PINS[i]
-  );
-  const s3 = mux?.s3Pin != null && mux.s3Pin >= 0 ? mux.s3Pin : MUX_SELECT_PINS[3];
-  const physical = (pin: number) => PICO_PHYSICAL_PINS[pin];
-  return {
-    com,
-    comPhysical: physical(com),
-    s0,
-    s1,
-    s2,
-    s3,
-    s0Physical: physical(s0),
-    s1Physical: physical(s1),
-    s2Physical: physical(s2),
-    s3Physical: physical(s3),
-  };
-}
-
-// The multiplexer card's choices, kept by the step so moving on can set it up with them
-function useMuxSetup() {
-  const connected = useConfigStore((state) => state.connected);
-  const profileFamily = useConfigStore(drumFamily);
-  const mux = useConfigStore(findMux);
-  const [family, setFamily] = React.useState<DrumFamily>(profileFamily);
-  const [chip, setChip] = React.useState<MuxChip>(() => {
-    const device = mux?.device.multiplexer;
-    return (
-      MUX_CHIPS.find((c) => c.sixteen === !!device?.sixteenChannel && c.slow === !!device?.slow)
-        ?.value ?? '74hc4051'
-    );
-  });
-  const mapped = useConfigStore((state) => countMappedPads(state, family));
-  const total = DRUM_PADS.filter((pad) => padOutput(pad, family)).length;
-  const done = !!mux && mapped === total && profileFamily === family;
-  return {
-    connected,
-    profileFamily,
-    mux,
-    family,
-    setFamily,
-    chip,
-    setChip,
-    mapped,
-    total,
-    done,
-    apply: () => configureDrumMux(family, chip),
-  };
-}
-
-function MuxSetupCard({ setup }: { setup: ReturnType<typeof useMuxSetup> }) {
-  const { t } = useTranslation();
-  const pins = useMuxPins();
-  const { connected, profileFamily, mux, family, setFamily, chip, setChip, mapped, total } = setup;
-
-  return (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${P}.drum-wiring.setupTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${P}.drum-wiring.setupDesc`, pins)}
-        </Text>
-        <SegmentedControl
-          data-guide-choice
-          size="xs"
-          value={family}
-          onChange={(value) => setFamily(value as DrumFamily)}
-          data={[
-            { value: 'gh', label: t(`${P}.drum-wiring.familyGh`) },
-            { value: 'rb', label: t(`${P}.drum-wiring.familyRb`) },
-          ]}
-        />
-        <SegmentedControl
-          data-guide-choice
-          size="xs"
-          value={chip}
-          onChange={(value) => setChip(value as MuxChip)}
-          data={MUX_CHIPS.map((c) => ({ value: c.value, label: c.label }))}
-        />
-        {mux && mapped === total && profileFamily === family ? (
-          <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-            {t(`${P}.drum-wiring.setupDone`, { count: mapped })}
-          </Badge>
-        ) : (
-          <Text size="xs" c="dimmed">
-            {t(`${P}.drum-wiring.setupProgress`, { mapped, total })}
-          </Text>
-        )}
-        <Button
-          size="sm"
-          color="orange"
-          leftSection={<IconMusic size={16} />}
-          disabled={!connected}
-          onClick={() => configureDrumMux(family, chip)}
-        >
-          {mux ? t(`${P}.drum-wiring.updateBtn`) : t(`${P}.drum-wiring.createBtn`)}
-        </Button>
-      </Stack>
-    </Card>
-  );
-}
-
-// Step 2: Piezo & Multiplexer Wiring
+// Wiring the piezos and the multiplexer, and turning it on
 export function DrumPadWiringStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const setup = useMuxSetup();
-  const pins = useMuxPins();
+  const S = `${P}.drum-wiring`;
+  const mux = useConfigStore((state) => findMux(state)?.device.multiplexer);
+  const profileFamily = useConfigStore(drumFamily);
+  const configured = useConfigStore(isDrumMuxConfigured);
+  const [family, setFamily] = React.useState<DrumFamily>(profileFamily);
+  const [chip, setChip] = React.useState<MuxChip>(() => muxChip(mux) ?? '74hc4051');
+  // Picking another kit or chip needs setting up again
+  const active = configured && profileFamily === family && muxChip(mux) === chip;
+  const enable = () => configureDrumMux(family, chip);
+
+  const pins = muxPins(mux);
+  const { sixteen } = MUX_CHIPS.find((c) => c.value === chip)!;
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.drum-wiring.intro`)}</Text>
-
-      <Alert
-        color="red"
-        icon={<IconAlertTriangle size={16} />}
-        title={t(`${P}.drum-wiring.polarityWarningTitle`)}
-      >
-        {t(`${P}.drum-wiring.polarityWarningText`)}
-      </Alert>
-
-      <Title order={4}>{t(`${P}.drum-wiring.circuitTitle`)}</Title>
-      <GuideList
-        type="ordered"
-        items={t(`${P}.drum-wiring.wiringSteps`, { returnObjects: true })}
+      <GuideChoice
+        label={t(`${S}.familyLabel`)}
+        hint={t(`${S}.familyHint.${family}`)}
+        value={family}
+        onChange={setFamily}
+        options={[
+          { value: 'gh', label: t(`${S}.familyGh`) },
+          { value: 'rb', label: t(`${S}.familyRb`) },
+        ]}
+      />
+      <GuideChoice
+        label={t(`${S}.chipLabel`)}
+        hint={t(`${S}.chipHint`)}
+        value={chip}
+        onChange={setChip}
+        options={MUX_CHIPS.map((c) => ({ value: c.value, label: c.label }))}
       />
 
-      <Title order={4}>{t(`${P}.drum-wiring.muxTitle`)}</Title>
-      <GuideList
-        type="ordered"
-        items={t(`${P}.drum-wiring.muxSteps`, { returnObjects: true, ...pins })}
-      />
+      <LiveSteps>
+        <List.Item>{t(`${S}.stepPiezo`)}</List.Item>
+        <List.Item>
+          {t(`${S}.stepMux`)}
+          <Stack gap="sm" my={6}>
+            <WireTable
+              heading={t(`${S}.thMuxPin`)}
+              rows={[
+                { key: 'com', wire: sixteen ? 'COMMON' : 'Z', pin: gpPin(pins.com) },
+                { key: 's0', wire: 'S0', pin: gpPin(pins.s0) },
+                { key: 's1', wire: 'S1', pin: gpPin(pins.s1) },
+                { key: 's2', wire: 'S2', pin: gpPin(pins.s2) },
+                ...(sixteen ? [{ key: 's3', wire: 'S3', pin: gpPin(pins.s3) }] : []),
+                { key: 'vcc', wire: 'VCC', pin: labelWithPin('3V3(OUT)', 36) },
+                {
+                  key: 'gnd',
+                  wire: t(`${S}.${sixteen ? 'groundPins4067' : 'groundPins4051'}`),
+                  pin: labelWithPin('GND', 38),
+                },
+              ]}
+            />
+            <Box maw={sixteen ? 360 : 180}>
+              <GuidePhoto
+                src={sixteen ? '/guides/drums/cd4067.png' : '/guides/drums/cd4051.png'}
+                alt={t(`${IMAGE_ALT}.${sixteen ? 'mux4067' : 'mux4051'}`)}
+              />
+            </Box>
+          </Stack>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepPads`)}
+          <Box my={6}>
+            <WireTable
+              heading={t(`${S}.thPad`)}
+              pinHeading={t(`${S}.thMuxPin`)}
+              rows={DRUM_PADS.filter((pad) => padOutput(pad, family)).map((pad) => ({
+                key: pad.key,
+                // The kick pedal has no colour of its own
+                wire: (
+                  <SignalLabel colour={pad.key === 'kick' ? undefined : pad.key}>
+                    {t(`${S}.pad.${pad.key}`)}
+                  </SignalLabel>
+                ),
+                pin: sixteen
+                  ? labelWithPin(`I${pad.channel}`, CHIP_PINS_4067[pad.channel])
+                  : labelWithPin(`Y${pad.channel}`, CHIP_PINS_4051[pad.channel]),
+              }))}
+            />
+          </Box>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepDriver`)}
+          <LiveDriver
+            kind="multiplexer"
+            showFound={false}
+            label={t(`${S}.${mux ? 'updateBtn' : 'createBtn'}`)}
+            activeLabel={t(`${S}.active`)}
+            active={active}
+            onEnable={enable}
+          />
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepCheck`)}
+          {active && (
+            <LiveOnly>
+              <DrumHitMonitor />
+            </LiveOnly>
+          )}
+        </List.Item>
+      </LiveSteps>
 
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={16} />}
-        title={t(`${P}.drum-wiring.slowTitle`)}
-      >
-        {t(`${P}.drum-wiring.slowText`)}
-      </Alert>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="sm">
-      <MuxSetupCard setup={setup} />
-      {/* Its pins, which can be changed here once it's added, and the wiring follows them */}
-      <GuideDeviceEditor kind="multiplexer" />
-      <Text fw={700} size="sm">
-        {t(`${P}.drum-wiring.hitMonitorTitle`)}
-      </Text>
-      <Text size="xs" c="dimmed">
-        {t(`${P}.drum-wiring.hitMonitorDesc`)}
-      </Text>
-      <DrumHitMonitor />
+      <MoreDetail>
+        <GuideList items={t(`${S}.details`, { returnObjects: true })} />
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.drum-wiring.title`)}
-      badge={t(`${P}.drum-wiring.badge`)}
-      badgeColor="red"
-      description={t(`${P}.drum-wiring.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
-      // Moving on sets the multiplexer up too, so it isn't missed by not pressing the button
-      onNext={() => {
-        if (setup.connected && !setup.done) {
-          setup.apply();
-        }
-        props.onNext?.();
-      }}
+      onNext={props.onNext}
       onPrevious={props.onPrevious}
     />
   );
@@ -401,21 +280,13 @@ export function DrumCheck() {
   const { t } = useTranslation();
   const C = `guides.drum-kit.check`;
   const connected = useConfigStore((state) => state.connected);
-  const mux = useConfigStore(findMux);
-  const family = useConfigStore(drumFamily);
-  const mapped = useConfigStore((state) => countMappedPads(state, family));
-  const muxDevice = mux?.device.multiplexer;
+  const mux = useConfigStore((state) => findMux(state)?.device.multiplexer);
+  const mapped = useConfigStore((state) => countMappedPads(state, drumFamily(state)));
   const status = !connected
     ? t('guides.common.picoNotConnected')
-    : !muxDevice
+    : !mux
       ? t(`${C}.muxMissing`)
-      : t(`${C}.muxConfigured`, {
-          com: muxDevice.inputPin,
-          s0: muxDevice.s0Pin,
-          s1: muxDevice.s1Pin,
-          s2: muxDevice.s2Pin,
-          count: mapped,
-        });
+      : t(`${C}.muxConfigured`, { count: mapped });
 
   return (
     <Stack gap="xs">
@@ -424,7 +295,7 @@ export function DrumCheck() {
       </Text>
       <Badge
         size="lg"
-        color={connected && muxDevice ? 'teal' : 'gray'}
+        color={connected && mux ? 'teal' : 'gray'}
         variant="light"
         leftSection={<IconMusic size={16} />}
         tt="none"

@@ -1,13 +1,22 @@
 import React from 'react';
-import type { GuitarFamily } from './guitar/guitarMappingUtils';
+import type { proto } from '@/components/SettingsContext/config';
+import type { ConfigState } from '@/components/SettingsContext/SettingsContext';
 
 export interface GuideStepProps {
   onNext?: () => void;
   onPrevious?: () => void;
   isFirstStep?: boolean;
   isLastStep?: boolean;
-  // Running inside the setup guide, which saves in a step of its own
+  // Somewhere that saves in its own way, like the setup guide, which has a step for it
   nested?: boolean;
+}
+
+// How many of a part's inputs are assigned, and whether those that are all have a pin of their own
+// rather than being read from something like a neck
+export interface GuideProgress {
+  done: number;
+  total: number;
+  pins: boolean;
 }
 
 // A step as a guide defines it. Its text comes from the translations, under
@@ -17,17 +26,21 @@ export interface GuideStepSource {
   render: React.ComponentType<GuideStepProps>;
   // Where its text is instead, for a step shared between guides
   textKey?: string;
-  // Leave out to always show it. Otherwise, whether it applies to this build, such as a part only
-  // some guitars have
+  // Leave out to always show it. Otherwise, whether it applies to this build
   visible?: (context: GuideContext) => boolean;
+  // For a part that sets something up, how much of it the current profile has
+  progress?: (state: ConfigState) => GuideProgress;
+  // For a part that turns on a driver, whether it's on, going by what's been picked in the guide
+  driver?: (state: ConfigState, choices: GuideContext['choices']) => boolean;
 }
 
 // What a step's visibility can depend on
 export interface GuideContext {
-  guitarFamily: GuitarFamily;
   // False only on a build guide opened without a controller, where steps that do nothing but use
-  // one are left out. The setup guide connects partway through, so it always counts as true.
+  // one are left out.
   connected: boolean;
+  // The connected controller's profiles. Left out without a controller.
+  profiles?: proto.IProfile[] | null;
   // Choices made on the guide's own steps, by key (see guideChoices)
   choices: Readonly<Record<string, string>>;
 }
@@ -36,8 +49,6 @@ export interface GuideStep extends GuideStepSource {
   title: string;
   shortTitle: string;
   description: string;
-  // The guide this step comes from, when it runs inside another one
-  group?: string;
 }
 
 // basics: explains the configurator rather than a build, and isn't listed in the catalog
@@ -48,6 +59,17 @@ export interface GuideSource {
   id: string;
   category: GuideCategory;
   steps: GuideStepSource[];
+  // There's nothing in it to set up, so it doesn't ask for a controller
+  readingOnly?: boolean;
+  // Shown as one page with a section for each step, rather than a step at a time. Going to the next
+  // section doesn't set anything up.
+  page?: {
+    // What every section depends on, shown above them
+    header: React.ComponentType;
+    // Whether the sections' controls are greyed out until what the notice asks for is done
+    useBlocked: () => boolean;
+    notice: React.ComponentType;
+  };
 }
 
 // A guide with its text filled in from the translations

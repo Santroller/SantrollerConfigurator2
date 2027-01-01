@@ -36,7 +36,7 @@ function renderStep(id: string, nested = false) {
 
 describe('input behavior guide', () => {
   it('is not offered as a hardware setup extra', () => {
-    expect(extrasFor('direct-pico-guitar')).not.toContain(INPUT_BEHAVIOR_GUIDE.id);
+    expect(extrasFor('direct-gh-guitar')).not.toContain(INPUT_BEHAVIOR_GUIDE.id);
     expect(extrasFor('bt-receiver')).not.toContain(INPUT_BEHAVIOR_GUIDE.id);
   });
 

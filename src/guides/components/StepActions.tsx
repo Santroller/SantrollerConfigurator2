@@ -6,14 +6,15 @@ import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 
 // Set by the build guide page. There the steps stay readable without a controller, but everything
 // that needs one is greyed out and the page itself asks for a connection. The setup guide leaves
-// it off, since its flashing steps run before there is a controller to connect.
-export const GuideDeviceGateContext = createContext(false);
+// it off, since its flashing steps run before there is a controller to connect. 'blocked' greys
+// them out with one connected too, while the page has something else to ask for first.
+export const GuideDeviceGateContext = createContext<boolean | 'blocked'>(false);
 
 // Whether this step's controls should be greyed out for want of a controller
 export function useGuideDeviceGated() {
   const gate = useContext(GuideDeviceGateContext);
   const connected = useConfigStore((state) => state.connected);
-  return gate && !connected;
+  return gate === 'blocked' || (gate && !connected);
 }
 
 // Asks for the controller to be connected, for the actions that need it

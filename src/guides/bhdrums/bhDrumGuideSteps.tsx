@@ -1,24 +1,29 @@
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconInfoCircle,
-  IconMusic,
-  IconPlugConnected,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconMusic } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, Image, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Badge, Box, List, Stack, Text } from '@mantine/core';
 import {
   ConfigState,
   DeviceStatus,
   useConfigStore,
 } from '@/components/SettingsContext/SettingsContext';
-import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
-import { InputTestRow } from '../components/InputTestRow';
+import { GuidePhoto } from '../components/GuidePhoto';
+import { LiveDriver, LiveOnly, LivePins } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
+import { WireTable } from '../components/WireTable';
+import { findDriver } from '../guideConfig';
 import { GuideStepProps } from '../types';
-import { gpPin, gpWithPin, labelWithPin } from '../wiringText';
-import { addBhDrumDriver, BH_BUTTONS, BH_I2C, findBhDrum, isBhDrumConfigured } from './bhDrumSetup';
+import { gpPin, labelWithPin } from '../wiringText';
+import {
+  addBhDrumDriver,
+  BH_BUTTONS,
+  BH_DRIVER,
+  BH_I2C,
+  findBhDrum,
+  isBhDrumConfigured,
+} from './bhDrumSetup';
 
 const P = 'guides.bh-drums.steps';
 
@@ -56,99 +61,32 @@ export function BrainStatusBadge({
   );
 }
 
-// Step 1: Supplies & Overview
 // The brain's I2C pins: the driver's own once it's added, which can be changed on the wiring step,
 // or the ones it's added with
 function useBhPins() {
-  const i2c = useConfigStore((state) => findBhDrum(state)?.device.bhDrum?.i2c);
+  const i2c = useConfigStore((state) => findDriver(state, BH_DRIVER)?.device.bhDrum?.i2c);
   return { sda: i2c?.sda ?? BH_I2C.sda, scl: i2c?.scl ?? BH_I2C.scl };
 }
 
+// Supplies
 export function BhDrumIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const pins = useBhPins();
-
+  const S = `${P}.bh-intro`;
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.bh-intro.intro`)}</Text>
-
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={16} />}
-        title={t(`${P}.bh-intro.notPiezoTitle`)}
-      >
-        {t(`${P}.bh-intro.notPiezoText`)}
-      </Alert>
-
-      <Title order={4}>{t(`${P}.bh-intro.howTitle`)}</Title>
-      <Text size="sm">{t(`${P}.bh-intro.howText`)}</Text>
-
-      <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList iconColor="orange" items={t(`${P}.bh-intro.supplies`, { returnObjects: true })} />
-
-      <Alert
-        color="orange"
-        icon={<IconAlertTriangle size={16} />}
-        title={t(`${P}.bh-intro.warningTitle`)}
-      >
-        {t(`${P}.bh-intro.warningText`)}
+      <Text size="sm">{t(`${S}.intro`)}</Text>
+      <GuideList iconColor="orange" items={t(`${S}.supplies`, { returnObjects: true })} />
+      <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
+        {t(`${S}.warning`)}
       </Alert>
     </Stack>
   );
 
-  const workbenchContent = (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${P}.bh-intro.pinoutTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${P}.bh-intro.pinoutDesc`, pins)}
-        </Text>
-        <Table striped highlightOnHover withTableBorder withColumnBorders>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t(`${P}.bh-intro.thBoardPad`)}</Table.Th>
-              <Table.Th>{t('guides.common.thPicoPin')}</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            <Table.Tr>
-              <Table.Td>DATA</Table.Td>
-              <Table.Td>{gpPin(pins.sda)}</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td>CLK</Table.Td>
-              <Table.Td>{gpPin(pins.scl)}</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td>+V</Table.Td>
-              <Table.Td>{labelWithPin('3V3(OUT)', 36)}</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td>0V, BUTTON COM, BUT COM</Table.Td>
-              <Table.Td>{labelWithPin('GND', 38)}</Table.Td>
-            </Table.Tr>
-            {BH_BUTTONS.map((button) => (
-              <Table.Tr key={button.key}>
-                <Table.Td>{button.pad}</Table.Td>
-                <Table.Td>{gpWithPin(button.pin, button.physicalPin)}</Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Stack>
-    </Card>
-  );
-
   return (
     <StepWorkbench
-      title={t(`${P}.bh-intro.title`)}
-      badge={t(`${P}.bh-intro.badge`)}
-      badgeColor="orange"
-      description={t(`${P}.bh-intro.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -157,173 +95,126 @@ export function BhDrumIntroStep(props: GuideStepProps) {
   );
 }
 
-function DriverSetup() {
-  const { t } = useTranslation();
-  const connected = useConfigStore((state) => state.connected);
-  const brain = useConfigStore(findBhDrum);
-  const configured = useConfigStore(isBhDrumConfigured);
-  const i2c = brain?.device.bhDrum?.i2c;
-  const pins = useBhPins();
-  return (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          {t(`${P}.bh-wiring.setupTitle`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${P}.bh-wiring.setupDesc`, pins)}
-        </Text>
-        <Table withTableBorder withColumnBorders>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t(`${P}.bh-wiring.thConnector`)}</Table.Th>
-              <Table.Th>{t('guides.common.thPicoPin')}</Table.Th>
-              <Table.Th>{t('guides.common.thType')}</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            <Table.Tr>
-              <Table.Td>+V</Table.Td>
-              <Table.Td>{labelWithPin('3V3(OUT)', 36)}</Table.Td>
-              <Table.Td>{t(`${P}.bh-wiring.typePower`)}</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td>CLK</Table.Td>
-              <Table.Td>{gpPin(pins.scl)}</Table.Td>
-              <Table.Td>{t(`${P}.bh-wiring.typeI2cClock`)}</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td>DATA</Table.Td>
-              <Table.Td>{gpPin(pins.sda)}</Table.Td>
-              <Table.Td>{t(`${P}.bh-wiring.typeI2cData`)}</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td>0V</Table.Td>
-              <Table.Td>{labelWithPin('GND', 38)}</Table.Td>
-              <Table.Td>{t(`${P}.bh-wiring.typeGround`)}</Table.Td>
-            </Table.Tr>
-          </Table.Tbody>
-        </Table>
-        {configured ? (
-          <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-            {t(`${P}.bh-wiring.driverAdded`, { sda: i2c?.sda, scl: i2c?.scl })}
-          </Badge>
-        ) : (
-          <Button
-            size="xs"
-            color="orange"
-            leftSection={<IconPlugConnected size={14} />}
-            disabled={!connected}
-            onClick={addBhDrumDriver}
-          >
-            {t(`${P}.bh-wiring.addDriverBtn`)}
-          </Button>
-        )}
-      </Stack>
-    </Card>
-  );
-}
-
-// Step 2: Wiring
+// Wiring the drum chip and turning its driver on
 export function BhDrumWiringStep(props: GuideStepProps) {
   const { t } = useTranslation();
+  const S = `${P}.bh-wiring`;
   const pins = useBhPins();
-  const connected = useConfigStore((state) => state.connected);
   const configured = useConfigStore(isBhDrumConfigured);
 
   const guideContent = (
     <Stack gap="md">
-      <Title order={4}>{t(`${P}.bh-wiring.removalTitle`)}</Title>
-      <Stack gap={4}>
-        <Image
-          src="/guides/drums/bh_microcontroller_board_removal.jpg"
-          radius="md"
-          alt={t(`${P}.bh-wiring.removalPhotoCaption`)}
-        />
-        <Text size="xs" c="dimmed" ta="center">
-          {t(`${P}.bh-wiring.removalPhotoCaption`)}
-        </Text>
-      </Stack>
-      <GuideList type="ordered" items={t(`${P}.bh-wiring.removalSteps`, { returnObjects: true })} />
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepRemove`)}
+          <Box my={6} maw={560}>
+            <GuidePhoto
+              src="/guides/drums/bh_microcontroller_board_removal.jpg"
+              alt={t(`${S}.removalPhotoCaption`)}
+              caption={t(`${S}.removalPhotoCaption`)}
+            />
+          </Box>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepWires`)}
+          <Stack gap="sm" my={6}>
+            <WireTable
+              heading={t(`${S}.thConnector`)}
+              rows={[
+                { key: 'v', wire: '+V', pin: labelWithPin('3V3(OUT)', 36) },
+                { key: 'data', wire: 'DATA', pin: gpPin(pins.sda) },
+                { key: 'clk', wire: 'CLK', pin: gpPin(pins.scl) },
+                { key: '0v', wire: '0V', pin: labelWithPin('GND', 38) },
+              ]}
+            />
+            <Box maw={560}>
+              <GuidePhoto
+                src="/guides/drums/bh_mainboard_annotated.jpg"
+                alt={t(`${S}.mainBoardPhotoCaption`)}
+                caption={t(`${S}.mainBoardPhotoCaption`)}
+              />
+            </Box>
+            <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
+              {t(`${S}.leave`)}
+            </Alert>
+          </Stack>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepDriver`)}
+          <LiveDriver
+            kind="bhDrum"
+            showFound={false}
+            label={t(`${S}.addDriverBtn`)}
+            activeLabel={t(`${S}.driverAdded`)}
+            active={configured}
+            onEnable={addBhDrumDriver}
+          />
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepCheck`)}
+          <LiveOnly>
+            <BrainStatusBadge prefix="guides.bh-drums.check" findBrain={findBhDrum} />
+          </LiveOnly>
+        </List.Item>
+      </LiveSteps>
 
-      <Title order={4}>{t(`${P}.bh-wiring.brainTitle`)}</Title>
-      <Stack gap={4}>
-        <Image
-          src="/guides/drums/bh_mainboard_annotated.jpg"
-          radius="md"
-          alt={t(`${P}.bh-wiring.mainBoardPhotoCaption`)}
-        />
-        <Text size="xs" c="dimmed" ta="center">
-          {t(`${P}.bh-wiring.mainBoardPhotoCaption`)}
-        </Text>
-      </Stack>
-
-      <GuideList
-        type="ordered"
-        items={t(`${P}.bh-wiring.brainSteps`, {
-          returnObjects: true,
-          sdaPin: gpPin(pins.sda),
-          sclPin: gpPin(pins.scl),
-        })}
-      />
-
-      <Title order={4}>{t(`${P}.bh-wiring.buttonsTitle`)}</Title>
-      <GuideList type="ordered" items={t(`${P}.bh-wiring.buttonSteps`, { returnObjects: true })} />
-
-      <Title order={4}>{t(`${P}.bh-wiring.ledsTitle`)}</Title>
-      <Text size="sm">{t(`${P}.bh-wiring.ledsText`)}</Text>
-
-      <Alert
-        color="orange"
-        icon={<IconAlertTriangle size={16} />}
-        title={t(`${P}.bh-wiring.leaveTitle`)}
-      >
-        {t(`${P}.bh-wiring.leaveText`)}
-      </Alert>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="sm">
-      <DriverSetup />
-      {/* Its pins, which can be changed here once it's added, and the wiring follows them */}
-      <GuideDeviceEditor kind="bhDrum" />
-
-      <Text fw={700} size="sm">
-        {t(`${P}.bh-wiring.buttonsHeader`)}
-      </Text>
-      <Text size="xs" c="dimmed">
-        {t(`${P}.bh-wiring.buttonsDesc`)}
-      </Text>
-      {BH_BUTTONS.map((button) => (
-        <InputTestRow
-          key={button.key}
-          label={`${t(`${P}.bh-wiring.button.${button.key}`)} (${button.pad})`}
-          target={button.target}
-          color={button.color}
-          recommendedPin={button.pin}
-        />
-      ))}
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.detailLeds`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.bh-wiring.title`)}
-      badge={t(`${P}.bh-wiring.badge`)}
-      badgeColor="orange"
-      description={t(`${P}.bh-wiring.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
-      // Moving on sets the driver up too, so it isn't missed by not pressing the button
-      onNext={() => {
-        if (connected && !configured) {
-          addBhDrumDriver();
-        }
-        props.onNext?.();
-      }}
+      onNext={props.onNext}
+      onPrevious={props.onPrevious}
+    />
+  );
+}
+
+// Wiring the brain's own buttons, which the drum chip doesn't read
+export function BhDrumButtonsStep(props: GuideStepProps) {
+  const { t } = useTranslation();
+  const S = `${P}.bh-buttons`;
+  const guideContent = (
+    <Stack gap="md">
+      <LiveSteps>
+        <List.Item>{t(`${S}.stepCommon`)}</List.Item>
+        <List.Item>
+          {t(`${S}.stepButtons`)}
+          <LivePins
+            hint={t(`${S}.pinsHint`)}
+            pins={BH_BUTTONS.map(({ key, pad, target, color, pin }) => ({
+              label: `${t(`${S}.button.${key}`)} (${pad})`,
+              target,
+              color,
+              pin,
+            }))}
+          />
+        </List.Item>
+      </LiveSteps>
+
+      <MoreDetail>
+        <GuideList items={t(`${S}.detailHeaders`, { returnObjects: true })} />
+      </MoreDetail>
+    </Stack>
+  );
+
+  return (
+    <StepWorkbench
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
+      guideContent={guideContent}
+      live
+      isFirstStep={props.isFirstStep}
+      isLastStep={props.isLastStep}
+      onNext={props.onNext}
       onPrevious={props.onPrevious}
     />
   );

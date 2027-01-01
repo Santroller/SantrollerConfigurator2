@@ -1,11 +1,11 @@
 import { proto } from '@/components/SettingsContext/config';
-import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
+import { ConfigState } from '@/components/SettingsContext/SettingsContext';
 import {
   assignMidiDrumSlot,
   ensureDrumKitProfile,
   hasMidiPadMappings,
 } from '../bhdrums/bhDrumSetup';
-import { findDeviceStatus } from '../guideConfig';
+import { ensureDriver, findDeviceStatus, findDriver, GuideDriver } from '../guideConfig';
 import { gpPin, labelWithPin } from '../wiringText';
 
 // The cable from the drum pads carries the kit's SPI bus. The Pico is the SPI master on SPI0:
@@ -39,13 +39,16 @@ export interface WtPins {
   cs: number;
 }
 
+const picked = (pin: number | null | undefined, guide: number) =>
+  pin != null && pin >= 0 ? pin : guide;
+
 // The driver's pins once it's added, or the ones it's added with
 export function wtPins(device: proto.IWorldTourDrumDevice | null | undefined): WtPins {
   return {
-    sck: device?.spi?.sck ?? WT_SPI.sck,
-    mosi: device?.spi?.mosi ?? WT_SPI.mosi,
-    miso: device?.spi?.miso ?? WT_SPI.miso,
-    cs: device?.csPin ?? WT_CS_PIN,
+    sck: picked(device?.spi?.sck, WT_SPI.sck),
+    mosi: picked(device?.spi?.mosi, WT_SPI.mosi),
+    miso: picked(device?.spi?.miso, WT_SPI.miso),
+    cs: picked(device?.csPin, WT_CS_PIN),
   };
 }
 
@@ -53,8 +56,23 @@ export function findWtDrum(state: ConfigState) {
   return findDeviceStatus(state, 'worldTourDrum');
 }
 
+const WT_DRIVER: GuideDriver = {
+  kind: 'worldTourDrum',
+  pins: ({ worldTourDrum: drum }) => [
+    drum?.spi?.sck,
+    drum?.spi?.mosi,
+    drum?.spi?.miso,
+    drum?.csPin,
+  ],
+  wire: (device) => {
+    // Keeps the default 500 kHz clock
+    device.worldTourDrum!.spi = { ...device.worldTourDrum!.spi, ...WT_SPI };
+    device.worldTourDrum!.csPin = WT_CS_PIN;
+  },
+};
+
 export function isWtDrumConfigured(state: ConfigState) {
-  return findWtDrum(state) !== undefined && hasMidiPadMappings(state);
+  return findDriver(state, WT_DRIVER) !== undefined && hasMidiPadMappings(state);
 }
 
 /**
@@ -64,13 +82,5 @@ export function isWtDrumConfigured(state: ConfigState) {
  */
 export function addWtDrumDriver() {
   ensureDrumKitProfile();
-  let id = findWtDrum(useConfigStore.getState())?.id;
-  if (id === undefined) {
-    id = useConfigStore.getState().addDevice('worldTourDrum', undefined, (device) => {
-      // Keeps the default 500 kHz clock
-      device.worldTourDrum!.spi = { ...device.worldTourDrum!.spi, ...WT_SPI };
-      device.worldTourDrum!.csPin = WT_CS_PIN;
-    });
-  }
-  assignMidiDrumSlot(id);
+  assignMidiDrumSlot(ensureDriver(WT_DRIVER));
 }

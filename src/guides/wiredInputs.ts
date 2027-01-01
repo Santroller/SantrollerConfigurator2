@@ -32,6 +32,26 @@ export function wiredGpio(
   return wiredInput(state, input)?.gpio ?? undefined;
 }
 
+// Whether an input can't do anything yet, as a pin it needs hasn't been picked
+export function isUnpicked(
+  state: Pick<ConfigState, 'deviceStatus'>,
+  input: proto.IInput | null | undefined
+): boolean {
+  const wired = wiredInput(state, input);
+  if (!wired) {
+    return true;
+  }
+  if (wired.shortcut) {
+    return (wired.shortcut.inputs ?? []).some((child) => isUnpicked(state, child));
+  }
+  const inner = wired.held ?? wired.toggle;
+  if (inner) {
+    return isUnpicked(state, inner.input);
+  }
+  const pins = [wired.gpio?.pin, wired.peripheral?.pin, wired.matrix?.pin, wired.matrix?.outputPin];
+  return pins.some((pin) => pin != null && pin < 0);
+}
+
 // A pin as guides wire it: analog pins float, digital ones are pulled up so a switch to ground presses them
 export function guidePin(pin: number, analog: boolean): proto.IGPIOInput {
   return { pin, analog, pinMode: analog ? proto.PinMode.Floating : proto.PinMode.PullUp };

@@ -1,8 +1,7 @@
 import React from 'react';
-import { IconFocusCentered } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
-import { Badge, Button, Group, Paper, Progress, Select, Stack, Text, Tooltip } from '@mantine/core';
+import { Badge, Box, Button, Group, Paper, Select, Stack, Text, Tooltip } from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import {
@@ -14,6 +13,7 @@ import {
   setTargetPin,
 } from '../guitar/guitarMappingUtils';
 import { adcChannel } from '../wiringText';
+import { LiveReading } from './LiveReading';
 
 // GPIOs broken out on the Pico header: GP23-25 are internal and GP29 senses VSYS
 const HEADER_PINS = [...Array.from({ length: 23 }, (_, i) => i), 26, 27, 28];
@@ -29,6 +29,8 @@ export interface InputTestRowProps {
   color?: string;
   recommendedPin?: number;
   isAnalog?: boolean;
+  // Everything on one line where it fits, for a row inside a step's instructions
+  compact?: boolean;
 }
 
 export function InputTestRow({
@@ -37,6 +39,7 @@ export function InputTestRow({
   color = 'blue',
   recommendedPin,
   isAnalog = false,
+  compact = false,
 }: InputTestRowProps) {
   const { t } = useTranslation();
   const connected = useConfigStore((state) => state.connected);
@@ -100,34 +103,92 @@ export function InputTestRow({
 
   const isRecommendedMatched = recommendedPin !== undefined && currentPin === recommendedPin;
 
-  return (
-    <Paper
-      withBorder
-      p="xs"
-      radius="sm"
+  const style = {
+    backgroundColor: isPressed ? 'var(--mantine-color-default-hover)' : 'var(--mantine-color-body)',
+    borderColor: isPressed ? `var(--mantine-color-${color}-filled)` : undefined,
+    transition: 'border-color 0.1s ease, background-color 0.1s ease',
+  };
+  const dot = (
+    <span
       style={{
+        width: 10,
+        height: 10,
+        borderRadius: '50%',
         backgroundColor: isPressed
-          ? 'var(--mantine-color-default-hover)'
-          : 'var(--mantine-color-body)',
-        borderColor: isPressed ? `var(--mantine-color-${color}-filled)` : undefined,
-        transition: 'border-color 0.1s ease, background-color 0.1s ease',
+          ? `var(--mantine-color-${color}-filled, var(--mantine-color-blue-filled))`
+          : 'var(--mantine-color-default-border)',
+        flexShrink: 0,
+        transition: 'background-color 0.1s ease',
       }}
-    >
+    />
+  );
+  const picker = (
+    <Group gap={6} wrap="nowrap" ml="auto">
+      <Select
+        size="xs"
+        // Fits the placeholder and the longest label (GP28 (ADC2)) beside the chevron
+        w={130}
+        placeholder={t('guides.selectPin')}
+        data={pinOptions}
+        value={currentPin >= 0 ? String(currentPin) : null}
+        styles={{
+          input: { fontFamily: 'monospace', fontSize: 12 },
+        }}
+        onChange={(val) => {
+          if (val !== null) {
+            setTargetPin(target, Number(val), isAnalog);
+          }
+        }}
+      />
+
+      <Tooltip label={t('guides.probeTooltip')}>
+        <Button
+          size="xs"
+          variant={isProbingThis ? 'filled' : 'default'}
+          color={isProbingThis ? 'red' : undefined}
+          disabled={!connected}
+          loading={isProbingThis}
+          onClick={handleStartProbe}
+          px={8}
+        >
+          {isProbingThis ? t('guides.pressNow') : t('guides.probe')}
+        </Button>
+      </Tooltip>
+    </Group>
+  );
+
+  if (compact) {
+    return (
+      <Paper withBorder px="xs" py={6} radius="sm" style={style}>
+        <Group gap="xs">
+          {dot}
+          <div>
+            <Text fw={500} size="sm">
+              {label}
+            </Text>
+            {recommendedPin !== undefined && currentPin < 0 && (
+              <Text size="xs" c="dimmed">
+                {t('guides.live.suggested', { pin: recommendedPin })}
+              </Text>
+            )}
+          </div>
+          {picker}
+        </Group>
+        {isAnalog && currentPin >= 0 && (
+          <Box mt={6}>
+            <LiveReading label={t('guides.liveAnalogValue')} value={analogValue} color={color} />
+          </Box>
+        )}
+      </Paper>
+    );
+  }
+
+  return (
+    <Paper withBorder p="xs" radius="sm" style={style}>
       <Stack gap={6}>
         {/* The name gets a line of its own, so it's never squeezed by the pin picker */}
         <Group gap="xs" wrap="nowrap" align="center">
-          <span
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: '50%',
-              backgroundColor: isPressed
-                ? `var(--mantine-color-${color}-filled, var(--mantine-color-blue-filled))`
-                : 'var(--mantine-color-default-border)',
-              flexShrink: 0,
-              transition: 'background-color 0.1s ease',
-            }}
-          />
+          {dot}
           <Text fw={500} size="sm">
             {label}
           </Text>
@@ -153,53 +214,11 @@ export function InputTestRow({
                 : t('guides.unassigned')}
           </Text>
 
-          <Group gap={6} wrap="nowrap" ml="auto">
-            <Select
-              size="xs"
-              // Fits the placeholder and the longest label (GP28 (ADC2)) beside the chevron
-              w={130}
-              placeholder={t('guides.selectPin')}
-              data={pinOptions}
-              value={currentPin >= 0 ? String(currentPin) : null}
-              styles={{
-                input: { fontFamily: 'monospace', fontSize: 12 },
-              }}
-              onChange={(val) => {
-                if (val !== null) {
-                  setTargetPin(target, Number(val), isAnalog);
-                }
-              }}
-            />
-
-            <Tooltip label={t('guides.probeTooltip')}>
-              <Button
-                size="xs"
-                variant={isProbingThis ? 'filled' : 'default'}
-                color={isProbingThis ? 'red' : undefined}
-                disabled={!connected}
-                loading={isProbingThis}
-                onClick={handleStartProbe}
-                leftSection={<IconFocusCentered size={13} />}
-                px={8}
-              >
-                {isProbingThis ? t('guides.pressNow') : t('guides.probe')}
-              </Button>
-            </Tooltip>
-          </Group>
+          {picker}
         </Group>
 
         {isAnalog && (
-          <Stack gap={2} mt={2}>
-            <Group justify="space-between">
-              <Text size="xs" c="dimmed">
-                {t('guides.liveAnalogValue')}
-              </Text>
-              <Text size="xs" style={{ fontFamily: 'monospace' }}>
-                {analogValue} / 65535
-              </Text>
-            </Group>
-            <Progress value={(analogValue / 65535) * 100} color={color} size="xs" radius="sm" />
-          </Stack>
+          <LiveReading label={t('guides.liveAnalogValue')} value={analogValue} color={color} />
         )}
       </Stack>
     </Paper>

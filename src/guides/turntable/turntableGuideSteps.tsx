@@ -1,42 +1,34 @@
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconDisc,
-  IconInfoCircle,
-  IconPlugConnected,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconDisc } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Image,
-  Paper,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Alert, Badge, Box, List, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { LiveAxis, LiveButtons, LiveInput } from '../adapters/adapterLiveStatus';
-import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
-import { InputTestRow } from '../components/InputTestRow';
+import { GuidePhoto } from '../components/GuidePhoto';
+import {
+  DriverSettings,
+  LiveDriver,
+  LiveOnly,
+  LivePin,
+  LivePins,
+  useGuideLive,
+} from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
+import { WireTable } from '../components/WireTable';
 import { GuideStepProps } from '../types';
-import { gpPin, gpWithPin, labelWithPin } from '../wiringText';
+import { gpPin, labelWithPin } from '../wiringText';
 import {
   addPlatter,
-  applyBasePinout,
   BASE_PINOUT,
   baseTarget,
   findPlatter,
-  isBasePinoutApplied,
-  PLATTER_SCL,
-  PLATTER_SDA,
+  isPlatterConfigured,
+  isTurntableProfile,
+  makeTurntableProfile,
+  platterPins,
 } from './turntableSetup';
 
 const P = 'guides.dj-turntable.steps';
@@ -48,10 +40,12 @@ const BASE_COLORS: Record<string, string> = {
 };
 
 // Built once, as the pin pickers watch their target for changes
-const BASE_ROWS = BASE_PINOUT.map((base) => ({
-  base,
-  target: baseTarget(base),
-  color: BASE_COLORS[base.key] ?? 'teal',
+const BASE_ROWS = BASE_PINOUT.map(({ key, pin, analog, output }) => ({
+  key,
+  target: baseTarget({ key, output }),
+  color: BASE_COLORS[key] ?? 'teal',
+  pin,
+  analog,
 }));
 
 function platterInput(left: boolean, type: proto.DJHeroPlatterInputType) {
@@ -63,33 +57,11 @@ function platterInput(left: boolean, type: proto.DJHeroPlatterInputType) {
   };
 }
 
-function usePlatterButtons(left: boolean): LiveInput[] {
-  const { t } = useTranslation();
-  const T = proto.DJHeroPlatterInputType;
-  return [
-    {
-      label: t(`${P}.tt-wiring.btnGreen`),
-      color: 'green',
-      match: platterInput(left, T.DJHeroPlatterGreen),
-    },
-    {
-      label: t(`${P}.tt-wiring.btnRed`),
-      color: 'red',
-      match: platterInput(left, T.DJHeroPlatterRed),
-    },
-    {
-      label: t(`${P}.tt-wiring.btnBlue`),
-      color: 'blue',
-      match: platterInput(left, T.DJHeroPlatterBlue),
-    },
-  ];
-}
-
 function PlatterStatus({ left }: { left: boolean }) {
   const { t } = useTranslation();
   const connected = useConfigStore((state) => state.connected);
   const platter = useConfigStore((state) => findPlatter(state, left));
-  const side = left ? t(`${P}.tt-wiring.leftPlatter`) : t(`${P}.tt-wiring.rightPlatter`);
+  const side = t(`${P}.tt-platters.${left ? 'left' : 'right'}`);
   const C = 'guides.dj-turntable.check';
   const status = !connected
     ? t('guides.common.picoNotConnected')
@@ -101,7 +73,8 @@ function PlatterStatus({ left }: { left: boolean }) {
   return (
     <Badge
       size="lg"
-      color={connected && platter?.connected ? 'grape' : 'gray'}
+      tt="none"
+      color={!connected || !platter ? 'gray' : platter.connected ? 'teal' : 'orange'}
       variant="light"
       leftSection={<IconDisc size={16} />}
     >
@@ -110,99 +83,23 @@ function PlatterStatus({ left }: { left: boolean }) {
   );
 }
 
-// Step 1: Supplies & Intro
-// The platters' I2C pins: a platter's own once one is added, which can be changed on the wiring step,
-// or the ones they're added with
-function usePlatterPins() {
-  const i2c = useConfigStore(
-    (state) => (findPlatter(state, true) ?? findPlatter(state, false))?.device.djhTurntable?.i2c
-  );
-  return { sda: i2c?.sda ?? PLATTER_SDA, scl: i2c?.scl ?? PLATTER_SCL };
-}
-
+// Supplies
 export function TurntableIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const pins = usePlatterPins();
-
+  const S = `${P}.tt-intro`;
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.tt-intro.intro`)}</Text>
-
-      <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList iconColor="grape" items={t(`${P}.tt-intro.supplies`, { returnObjects: true })} />
-
-      <Title order={4}>{t(`${P}.tt-intro.subsystemsTitle`)}</Title>
-      <Text size="sm">{t(`${P}.tt-intro.subsystemsIntro`)}</Text>
-      <GuideList
-        boldAllIfNoColon={false}
-        items={t(`${P}.tt-intro.subsystems`, { returnObjects: true })}
-      />
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${P}.tt-intro.pinoutTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${P}.tt-intro.pinoutDesc`)}
-          </Text>
-
-          <Table striped highlightOnHover withTableBorder withColumnBorders>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t(`${P}.tt-intro.thFeature`)}</Table.Th>
-                <Table.Th>{t('guides.common.thPicoPin')}</Table.Th>
-                <Table.Th>{t('guides.common.thType')}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              <Table.Tr>
-                <Table.Td>{t(`${P}.tt-intro.featurePlatterSda`)}</Table.Td>
-                <Table.Td>{gpPin(pins.sda)}</Table.Td>
-                <Table.Td>{t(`${P}.tt-intro.typeI2cData`)}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>{t(`${P}.tt-intro.featurePlatterScl`)}</Table.Td>
-                <Table.Td>{gpPin(pins.scl)}</Table.Td>
-                <Table.Td>{t(`${P}.tt-intro.typeI2cClock`)}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>{t(`${P}.tt-intro.featurePlatterPower`)}</Table.Td>
-                <Table.Td>
-                  {labelWithPin('3V3(OUT)', 36)}, {labelWithPin('GND', 38)}
-                </Table.Td>
-                <Table.Td>{t(`${P}.tt-intro.typePower`)}</Table.Td>
-              </Table.Tr>
-              {BASE_PINOUT.map((base) => (
-                <Table.Tr key={base.key}>
-                  <Table.Td>{t(`${P}.tt-intro.base.${base.key}`)}</Table.Td>
-                  <Table.Td>{gpWithPin(base.pin, base.physicalPin)}</Table.Td>
-                  <Table.Td>
-                    {base.analog
-                      ? t(`${P}.tt-intro.typeAnalog`, { adc: base.pin - 26 })
-                      : t(`${P}.tt-intro.typeDigital`)}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Stack>
-      </Card>
+      <Text size="sm">{t(`${S}.intro`)}</Text>
+      <GuideList iconColor="grape" items={t(`${S}.supplies`, { returnObjects: true })} />
+      <Text size="sm">{t(`${S}.keepBoard`)}</Text>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.tt-intro.title`)}
-      badge={t(`${P}.tt-intro.badge`)}
-      badgeColor="grape"
-      description={t(`${P}.tt-intro.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -211,187 +108,173 @@ export function TurntableIntroStep(props: GuideStepProps) {
   );
 }
 
-function PlatterSetup({ left }: { left: boolean }) {
+function PlatterDriver({ left }: { left: boolean }) {
   const { t } = useTranslation();
-  const connected = useConfigStore((state) => state.connected);
-  const platter = useConfigStore((state) => findPlatter(state, left));
-  const i2c = platter?.device.djhTurntable?.i2c;
+  const S = `${P}.tt-platters.${left ? 'leftDriver' : 'rightDriver'}`;
   return (
-    <Group justify="space-between" wrap="nowrap">
-      <Text size="sm" fw={600}>
-        {left ? t(`${P}.tt-wiring.leftPlatter`) : t(`${P}.tt-wiring.rightPlatter`)}
-      </Text>
-      {platter ? (
-        <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-          {t(`${P}.tt-wiring.platterAdded`, { sda: i2c?.sda, scl: i2c?.scl })}
-        </Badge>
-      ) : (
-        <Button
-          size="xs"
-          color="grape"
-          leftSection={<IconPlugConnected size={14} />}
-          disabled={!connected}
-          onClick={() => addPlatter(left)}
-        >
-          {t(`${P}.tt-wiring.addPlatterBtn`)}
-        </Button>
-      )}
-    </Group>
+    <LiveDriver
+      label={t(`${S}.enable`)}
+      activeLabel={t(`${S}.active`)}
+      active={useConfigStore((state) => isPlatterConfigured(state, left))}
+      onEnable={() => addPlatter(left)}
+    />
   );
 }
 
-// Step 2: Wiring
-export function TurntableWiringStep(props: GuideStepProps) {
+// A platter that's on: whether it's found, its buttons and how it's turning
+function PlatterLive({ left }: { left: boolean }) {
   const { t } = useTranslation();
-  const pins = usePlatterPins();
-  const connected = useConfigStore((state) => state.connected);
-  const baseApplied = useConfigStore(isBasePinoutApplied);
-  const leftButtons = usePlatterButtons(true);
-  const rightButtons = usePlatterButtons(false);
+  const S = `${P}.tt-platters`;
+  const configured = useConfigStore((state) => isPlatterConfigured(state, left));
   const T = proto.DJHeroPlatterInputType;
-  const leftVelocity: LiveInput = {
-    label: t(`${P}.tt-wiring.leftPlatter`),
-    color: 'grape',
-    match: platterInput(true, T.DJHeroPlatterVelocity),
-  };
-  const rightVelocity: LiveInput = {
-    label: t(`${P}.tt-wiring.rightPlatter`),
-    color: 'grape',
-    match: platterInput(false, T.DJHeroPlatterVelocity),
-  };
+  if (!configured) {
+    return null;
+  }
+  const buttons: LiveInput[] = [
+    { label: t(`${S}.btnGreen`), color: 'green', match: platterInput(left, T.DJHeroPlatterGreen) },
+    { label: t(`${S}.btnRed`), color: 'red', match: platterInput(left, T.DJHeroPlatterRed) },
+    { label: t(`${S}.btnBlue`), color: 'blue', match: platterInput(left, T.DJHeroPlatterBlue) },
+  ];
+  return (
+    <Paper withBorder radius="md" p="sm">
+      <Stack gap="sm">
+        <PlatterStatus left={left} />
+        <LiveButtons inputs={buttons} />
+        <LiveAxis
+          input={{
+            label: t(`${S}.turning`),
+            color: 'grape',
+            match: platterInput(left, T.DJHeroPlatterVelocity),
+          }}
+          notMappedLabel={t(`${S}.notMapped`)}
+        />
+      </Stack>
+    </Paper>
+  );
+}
+
+// Wiring the platters and turning them on
+export function TurntablePlattersStep(props: GuideStepProps) {
+  const { t } = useTranslation();
+  const S = `${P}.tt-platters`;
+  const i2c = useConfigStore(
+    (state) => (findPlatter(state, true) ?? findPlatter(state, false))?.device.djhTurntable?.i2c
+  );
+  const pins = platterPins(i2c);
+  const live = useGuideLive();
+  const anyOn = useConfigStore(
+    (state) => isPlatterConfigured(state, true) || isPlatterConfigured(state, false)
+  );
 
   const guideContent = (
     <Stack gap="md">
-      <Alert
-        color="orange"
-        icon={<IconAlertTriangle size={16} />}
-        title={t(`${P}.tt-wiring.removeBoardTitle`)}
-      >
-        {t(`${P}.tt-wiring.removeBoardText`)}
-      </Alert>
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepRemove`)}
+          <Box my={6} maw={360}>
+            <GuidePhoto
+              src="/guides/dj-turntable-mainboard.jpg"
+              alt={t(`${S}.photoCaption`)}
+              caption={t(`${S}.photoCaption`)}
+            />
+          </Box>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepWires`)}
+          <Box my={6}>
+            <WireTable
+              heading={t(`${S}.thWire`)}
+              rows={[
+                { key: 'power', wire: '+V', pin: labelWithPin('3V3(OUT)', 36) },
+                { key: 'data', wire: 'DATA', pin: gpPin(pins.sda) },
+                { key: 'clk', wire: 'CLK', pin: gpPin(pins.scl) },
+                { key: 'ground', wire: '0V', pin: labelWithPin('GND', 38) },
+              ]}
+            />
+          </Box>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepDriver`)}
+          <PlatterDriver left />
+          <PlatterDriver left={false} />
+          {live && anyOn && <DriverSettings kind="djhTurntable" />}
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepCheck`)}
+          <LiveOnly>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" verticalSpacing="xs">
+              <PlatterLive left />
+              <PlatterLive left={false} />
+            </SimpleGrid>
+          </LiveOnly>
+        </List.Item>
+      </LiveSteps>
 
-      <Stack gap={4}>
-        <Image
-          src="/guides/dj-turntable-mainboard.jpg"
-          radius="md"
-          alt={t(`${P}.tt-wiring.mainBoardPhotoCaption`)}
-        />
-        <Text size="xs" c="dimmed" ta="center">
-          {t(`${P}.tt-wiring.mainBoardPhotoCaption`)}
-        </Text>
-      </Stack>
-
-      <Title order={4}>{t(`${P}.tt-wiring.wiringTitle`)}</Title>
-      <GuideList
-        type="ordered"
-        items={t(`${P}.tt-wiring.wiringSteps`, { returnObjects: true, ...pins })}
-      />
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={16} />}
-        title={t(`${P}.tt-wiring.orientationTitle`)}
-      >
-        {t(`${P}.tt-wiring.orientationText`)}
-      </Alert>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="sm">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${P}.tt-wiring.setupTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${P}.tt-wiring.setupDesc`, pins)}
-          </Text>
-          <PlatterSetup left />
-          <PlatterSetup left={false} />
-          {baseApplied ? (
-            <Badge color="teal" variant="filled" leftSection={<IconCheck size={14} />}>
-              {t(`${P}.tt-wiring.baseApplied`)}
-            </Badge>
-          ) : (
-            <Button
-              size="xs"
-              color="grape"
-              variant="light"
-              disabled={!connected}
-              onClick={applyBasePinout}
-            >
-              {t(`${P}.tt-wiring.applyBaseBtn`)}
-            </Button>
-          )}
-        </Stack>
-      </Card>
-      {/* The platters' pins, which can be changed here once they're added */}
-      <GuideDeviceEditor kind="djhTurntable" />
-
-      <Text fw={700} size="sm">
-        {t(`${P}.tt-wiring.testBenchTitle`)}
-      </Text>
-
-      <Paper withBorder p="sm" radius="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text size="xs" fw={600} c="dimmed">
-            {t(`${P}.tt-wiring.platterButtonsHeader`)}
-          </Text>
-          <Group gap="xs">
-            <Text size="xs" w={60}>
-              {t(`${P}.tt-wiring.leftPlatter`)}
-            </Text>
-            <LiveButtons inputs={leftButtons} />
-          </Group>
-          <Group gap="xs">
-            <Text size="xs" w={60}>
-              {t(`${P}.tt-wiring.rightPlatter`)}
-            </Text>
-            <LiveButtons inputs={rightButtons} />
-          </Group>
-        </Stack>
-      </Paper>
-
-      <Paper withBorder p="sm" radius="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text size="xs" fw={600} c="dimmed">
-            {t(`${P}.tt-wiring.scratchHeader`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${P}.tt-wiring.scratchDesc`)}
-          </Text>
-          <LiveAxis input={leftVelocity} notMappedLabel={t(`${P}.tt-wiring.notMapped`)} />
-          <LiveAxis input={rightVelocity} notMappedLabel={t(`${P}.tt-wiring.notMapped`)} />
-        </Stack>
-      </Paper>
-
-      <Text fw={700} size="sm">
-        {t(`${P}.tt-wiring.baseControlsHeader`)}
-      </Text>
-      <Text size="xs" c="dimmed">
-        {t(`${P}.tt-wiring.baseControlsDesc`)}
-      </Text>
-      {BASE_ROWS.map(({ base, target, color }) => (
-        <InputTestRow
-          key={base.key}
-          label={t(`${P}.tt-intro.base.${base.key}`)}
-          target={target}
-          color={color}
-          recommendedPin={base.pin}
-          isAnalog={base.analog}
-        />
-      ))}
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.detailSides`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.tt-wiring.title`)}
-      badge={t(`${P}.tt-wiring.badge`)}
-      badgeColor="grape"
-      description={t(`${P}.tt-wiring.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
+      isFirstStep={props.isFirstStep}
+      isLastStep={props.isLastStep}
+      onNext={props.onNext}
+      onPrevious={props.onPrevious}
+    />
+  );
+}
+
+// Wiring the base's own controls to the Pico's pins
+export function TurntableBaseStep(props: GuideStepProps) {
+  const { t } = useTranslation();
+  const S = `${P}.tt-base`;
+  const live = useGuideLive();
+  const turntable = useConfigStore(isTurntableProfile);
+  const pinsFor = (analog: boolean): LivePin[] =>
+    BASE_ROWS.filter((row) => row.analog === analog).map(({ key, ...row }) => ({
+      label: t(`${S}.controls.${key}`),
+      ...row,
+    }));
+
+  const guideContent = (
+    <Stack gap="md">
+      {/* The controls below go in the current profile, which might be for something else */}
+      {live && !turntable && (
+        <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
+          {t(`${S}.otherProfile`)}
+          <LiveDriver
+            label={t(`${S}.makeTurntable`)}
+            activeLabel=""
+            active={false}
+            onEnable={makeTurntableProfile}
+          />
+        </Alert>
+      )}
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepDials`)}
+          <LivePins hint={t('guides.live.moveHint')} pins={pinsFor(true)} />
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepButtons`)}
+          <LivePins pins={pinsFor(false)} />
+        </List.Item>
+      </LiveSteps>
+    </Stack>
+  );
+
+  return (
+    <StepWorkbench
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
+      guideContent={guideContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -411,9 +294,6 @@ export function TurntableCheck() {
       </Text>
       <PlatterStatus left />
       <PlatterStatus left={false} />
-      <Text size="sm" fw={600} mt="xs">
-        {t(`${C}.scratchTestTitle`)}
-      </Text>
       <Text size="xs">{t(`${C}.scratchTestText`)}</Text>
     </Stack>
   );

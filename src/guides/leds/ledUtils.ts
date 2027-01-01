@@ -1,5 +1,6 @@
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
+import { ensureDriver, findDriver, GuideDriver } from '../guideConfig';
 
 export type LedChipType = 'ws2812' | 'apa102';
 
@@ -48,41 +49,55 @@ export function setLedChipType(type: LedChipType): void {
   }
 }
 
-export function addLedDevice(type: LedChipType, count: number): string {
-  const store = useConfigStore.getState();
-  if (type === 'apa102') {
-    return store.addDevice('apa102', undefined, (device) => {
-      device.apa102 = {
-        ...device.apa102!,
-        spi: {
-          ...device.apa102!.spi!,
-          block: APA102_SPI_BLOCK,
-          sck: APA102_SCK_PIN,
-          mosi: APA102_MOSI_PIN,
-        },
-        // APA102 / SK9822 take colours in BGR order
-        type: proto.APA102Type.Apa102Bgr,
-        count,
-      };
-    });
-  }
-  return store.addDevice('ws2812', undefined, (device) => {
-    device.ws2812 = {
-      ...device.ws2812!,
-      pin: WS2812_DATA_PIN,
-      // WS2812B take colours in GRB order
-      type: proto.WS2812Type.Ws2812Grb,
-      count,
-    };
-  });
+const picked = (pin: number | null | undefined, guide: number) =>
+  pin != null && pin >= 0 ? pin : guide;
+
+// The LEDs' pins once they're set up, or the ones they're added with
+export function ledPins(device: proto.IDevice | undefined) {
+  return {
+    data: picked(device?.ws2812?.pin, WS2812_DATA_PIN),
+    sck: picked(device?.apa102?.spi?.sck, APA102_SCK_PIN),
+    mosi: picked(device?.apa102?.spi?.mosi, APA102_MOSI_PIN),
+  };
 }
 
-export function setLedCount(device: proto.IDevice, count: number): void {
-  const store = useConfigStore.getState();
-  const id = String(device.deviceid);
-  if (device.apa102) {
-    store.updateDevice({ ...device, apa102: { ...device.apa102, count } }, id);
-  } else if (device.ws2812) {
-    store.updateDevice({ ...device, ws2812: { ...device.ws2812, count } }, id);
-  }
+const LED_DRIVERS: Record<LedChipType, GuideDriver> = {
+  ws2812: {
+    kind: 'ws2812',
+    pins: ({ ws2812 }) => [ws2812?.pin],
+    wire: (device) => {
+      device.ws2812!.pin = WS2812_DATA_PIN;
+      // WS2812B take colours in GRB order
+      device.ws2812!.type = proto.WS2812Type.Ws2812Grb;
+    },
+  },
+  apa102: {
+    kind: 'apa102',
+    pins: ({ apa102 }) => [apa102?.spi?.sck, apa102?.spi?.mosi],
+    wire: (device) => {
+      device.apa102!.spi = {
+        ...device.apa102!.spi!,
+        block: APA102_SPI_BLOCK,
+        sck: APA102_SCK_PIN,
+        mosi: APA102_MOSI_PIN,
+      };
+      // APA102 / SK9822 take colours in BGR order
+      device.apa102!.type = proto.APA102Type.Apa102Bgr;
+    },
+  },
+};
+
+export function isLedConfigured(state: ConfigState) {
+  return Object.values(LED_DRIVERS).some((driver) => findDriver(state, driver) !== undefined);
+}
+
+export function addLedDevice(type: LedChipType, count: number): string {
+  const driver = LED_DRIVERS[type];
+  return ensureDriver({
+    ...driver,
+    wire: (device) => {
+      driver.wire(device);
+      device[type]!.count = count;
+    },
+  });
 }

@@ -2,13 +2,27 @@ import React, { useEffect, useRef, useState } from 'react';
 import { IconCheck, IconDeviceFloppy } from '@tabler/icons-react';
 import { TFunction } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Group, Paper, Progress, Select, Stack, Text } from '@mantine/core';
+import { useShallow } from 'zustand/react/shallow';
+import {
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Paper,
+  Progress,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+} from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { inputKeyName } from '@/devices/keyboard';
+import { useInGuideSection } from '../components/GuideSections';
 import { StepActions } from '../components/StepActions';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { GuideStepProps } from '../types';
+import { isUnpicked } from '../wiredInputs';
 import { useFinishText } from './text';
 
 // The output fields named after an enum, whose names are the translation keys under outputs
@@ -41,14 +55,30 @@ const OUTPUT_ENUMS: [keyof proto.IOutput, Record<number, string>][] = [
 
 type Kind = 'button' | 'axis' | 'hit';
 
+// The guitars that strum with the d-pad
+const DPAD_STRUMS = [
+  proto.SubType.GuitarHeroGuitar,
+  proto.SubType.RockBandGuitar,
+  proto.SubType.PowerGigGuitar,
+];
+const STRUM_LABELS: Record<number, string> = {
+  [proto.GamepadButtonType.Gamepad_DpadUp]: 'outputs.GuitarHeroLiveGuitar_StrumUp',
+  [proto.GamepadButtonType.Gamepad_DpadDown]: 'outputs.GuitarHeroLiveGuitar_StrumDown',
+};
+
 // What a mapping sends, named the way the profile page names it, and how to show it: a button that
 // lights while held, an axis with how far it's moved, or a drum pad, which only sends a short hit
 export function describeMapping(
   t: TFunction,
   mapping: proto.IMapping,
-  idx: number
+  idx: number,
+  subType?: proto.SubType | null
 ): { label: string; kind: Kind } {
   const out = mapping.mapping ?? {};
+  const strum = out.gamepadButton != null && STRUM_LABELS[out.gamepadButton];
+  if (strum && subType != null && DPAD_STRUMS.includes(subType)) {
+    return { label: t(strum), kind: 'button' };
+  }
   for (const [field, names] of OUTPUT_ENUMS) {
     const value = out[field] as number | null | undefined;
     if (value == null || !names[value]) {
@@ -122,7 +152,6 @@ function LiveBar({ idx, label }: { idx: number; label: string }) {
   );
 }
 
-// Saves from a build guide's last step. The setup guide has a step of its own for it.
 function SaveButton() {
   const { t } = useTranslation();
   const configModified = useConfigStore((state) => state.configModified);
@@ -145,13 +174,23 @@ function SaveButton() {
   );
 }
 
+// Saving at the end of a build guide
+export function SaveAction() {
+  return (
+    <StepActions prompt={false}>
+      <SaveButton />
+    </StepActions>
+  );
+}
+
 // Tries out a profile's inputs, live. The controller reports the profile picked in the configurator,
 // so picking one here picks it there too. A build guide can add a check of its own hardware, like
-// whether the Wii extension is detected, which goes alongside.
+// whether the Wii extension is detected, which goes above them.
 export function TestStep({
   check: Check,
+  ownProfile,
   ...props
-}: GuideStepProps & { check?: React.ComponentType }) {
+}: GuideStepProps & { check?: React.ComponentType; ownProfile?: boolean }) {
   const { t } = useTranslation();
   const profiles = useConfigStore((state) => state.config.profiles);
   const currentProfile = useConfigStore((state) => state.currentProfile);
@@ -172,9 +211,22 @@ export function TestStep({
     }
   }, [onStandby, choices.length]);
 
-  // Disabled ones never do anything, so they'd look broken here
+  // A guide about one profile picks it at the top of its page, and with only one there's nothing to pick
+  const section = useInGuideSection();
+  const showPicker = !(ownProfile && section) && choices.length > 1;
+
+  // Disabled ones and those with no pin picked never do anything, so they'd look broken here
+  const usable = useConfigStore(
+    useShallow((state) =>
+      (state.config.profiles?.[state.currentProfile]?.mappings ?? []).map(
+        (mapping) => !mapping.disabled && !isUnpicked(state, mapping.input)
+      )
+    )
+  );
   const described = (profile?.mappings ?? []).flatMap((mapping, idx) =>
-    mapping.disabled ? [] : [{ idx, ...describeMapping(t, mapping, idx) }]
+    usable[idx]
+      ? [{ idx, ...describeMapping(t, mapping, idx, profile?.opts?.deviceToEmulate) }]
+      : []
   );
   // Several mappings can do the same thing, like a pad's two MIDI notes, so they share a badge
   const badges = new Map<string, { kind: Kind; indices: number[] }>();
@@ -191,13 +243,13 @@ export function TestStep({
   const guideContent = (
     <Stack gap="md">
       <Text size="sm">{t(`${T}.intro`)}</Text>
-    </Stack>
-  );
-
-  // The live test and saving need the controller, so they sit with the device panel
-  const workbenchContent = (
-    <Stack gap="md">
-      {/* The panel asks for the controller itself */}
+      {/* Nothing below does anything if the hardware isn't found, so that comes first */}
+      {Check && (
+        <Paper withBorder radius="md" p="md">
+          <Check />
+        </Paper>
+      )}
+      {/* The step asks for the controller itself */}
       <StepActions prompt={false}>
         {choices.length === 0 ? (
           <Alert variant="light" color="orange">
@@ -205,18 +257,20 @@ export function TestStep({
           </Alert>
         ) : (
           <Stack gap="md">
-            <Group align="flex-end" gap="sm">
-              <Select
-                label={t(`${T}.profile`)}
-                data={choices}
-                value={onStandby ? null : String(currentProfile)}
-                onChange={(value) => value != null && setActiveProfile(value, 0)}
-                allowDeselect={false}
-              />
-              <Badge color={matching ? 'blue' : 'gray'} mb={8}>
-                {matching ? t('state.active') : t('state.inactive')}
-              </Badge>
-            </Group>
+            {showPicker && (
+              <Group align="flex-end" gap="sm">
+                <Select
+                  label={t(`${T}.profile`)}
+                  data={choices}
+                  value={onStandby ? null : String(currentProfile)}
+                  onChange={(value) => value != null && setActiveProfile(value, 0)}
+                  allowDeselect={false}
+                />
+                <Badge color={matching ? 'blue' : 'gray'} mb={8}>
+                  {matching ? t('state.active') : t('state.inactive')}
+                </Badge>
+              </Group>
+            )}
             {!matching && (
               <Text size="xs" c="dimmed">
                 <Trans i18nKey={`${T}.notMatching`} components={{ strong: <strong /> }} />
@@ -236,30 +290,23 @@ export function TestStep({
                       ))}
                     </Group>
                   )}
-                  {bars.map(({ idx, label }) => (
-                    <LiveBar key={idx} idx={idx} label={label} />
-                  ))}
+                  {bars.length > 0 && (
+                    <SimpleGrid cols={{ base: 1, sm: bars.length > 1 ? 2 : 1 }}>
+                      {bars.map(({ idx, label }) => (
+                        <LiveBar key={idx} idx={idx} label={label} />
+                      ))}
+                    </SimpleGrid>
+                  )}
                 </Stack>
               </Paper>
             )}
           </Stack>
         )}
       </StepActions>
-      {Check && <Check />}
-      {!props.nested && (
-        <StepActions prompt={false}>
-          <SaveButton />
-        </StepActions>
-      )}
+      {/* The setup guide saves in a step of its own */}
+      {!props.nested && <SaveAction />}
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      {...useFinishText('test')}
-      guideContent={guideContent}
-      workbenchContent={workbenchContent}
-    />
-  );
+  return <StepWorkbench {...props} {...useFinishText('test')} guideContent={guideContent} live />;
 }

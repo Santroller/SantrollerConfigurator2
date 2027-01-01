@@ -1,12 +1,13 @@
 import { TestStep } from '../finish/testStep';
 import { finishTextKey } from '../finish/text';
-import { GuideDefinition, GuideSource, GuideStep, GuideStepSource } from '../types';
+import { GuideSource, GuideStepSource } from '../types';
 import { YourProfilesStep } from './assignmentsSteps';
 import {
   SetupBuildStep,
   SetupConnectStep,
   SetupDevicesStep,
   SetupExportStep,
+  SetupExtrasStep,
   SetupFlashStep,
   SetupImportStep,
   SetupOverviewStep,
@@ -21,6 +22,7 @@ import { OTHER_BUILD, SetupBuild, SetupPath } from './setupPath';
 const STEPS: Record<string, GuideStepSource> = {
   overview: { id: 'overview', render: SetupOverviewStep },
   build: { id: 'build', render: SetupBuildStep },
+  extras: { id: 'extras', render: SetupExtrasStep },
   export: { id: 'export', render: SetupExportStep },
   flash: { id: 'flash', render: SetupFlashStep },
   wire: { id: 'wire', render: SetupWireStep },
@@ -39,7 +41,8 @@ const STEPS: Record<string, GuideStepSource> = {
 // guide, which the overview points to.
 // A controller coming from Santroller 1 is already wired, and its devices and profiles come from
 // the import rather than being set up by hand. A fresh one connects first, so a build guide can
-// test as it goes, and only wires up and adds devices by hand when it isn't one of the builds.
+// test as it goes. Those open as pages of their own from the build step and lead back to the extras
+// step. It only wires up and adds devices by hand when it isn't one of the builds.
 function pathSteps(path: SetupPath, build: SetupBuild | null): string[] {
   if (path === 'santroller1') {
     return [
@@ -60,10 +63,10 @@ function pathSteps(path: SetupPath, build: SetupBuild | null): string[] {
     'flash',
     'connect',
     'build',
-    // A build guide's steps go in after the build step, ending with trying its profiles out, which
-    // is done by hand otherwise
-    ...(guided ? [] : ['wire', 'devices', 'profile', 'test']),
-    // Then their rules are looked over
+    // A build guide covers these, ending with trying its profiles out
+    ...(guided ? [] : ['wire', 'devices', 'profile']),
+    'extras',
+    ...(guided ? [] : ['test']),
     'yourProfiles',
     'standby',
     'save',
@@ -86,63 +89,5 @@ export function getSetupGuide(
     steps: pathSteps(path, build)
       .filter((id) => !flashedHere || !FLASHED_HERE_SKIPS.includes(id))
       .map((id) => STEPS[id]),
-  };
-}
-
-// A guide to run inside the setup guide, already localised, and the short name its steps are shown
-// together under
-export interface NestedGuide {
-  guide: GuideDefinition;
-  label?: string;
-}
-
-// A guide's steps as they run inside the setup guide. Their ids are prefixed with the guide's, as
-// several guides use the same step ids.
-function nest({ guide, label }: NestedGuide) {
-  return guide.steps.map((step) => ({
-    ...step,
-    id: `${guide.id}__${step.id}`,
-    group: label ?? guide.title,
-  }));
-}
-
-// The steps every build guide ends with, which are shared between them
-const isFinishStep = (step: GuideStep) => step.textKey?.startsWith(finishTextKey('')) ?? false;
-
-// Runs a build guide's steps right after the build step, with the extras picked alongside it after
-// the build's own steps, so the controllers, games and test steps it ends with come once
-// everything is set up. Without a build guide the extras go before the test step instead.
-export function withBuildGuide(
-  guide: GuideDefinition,
-  build: NestedGuide | undefined,
-  extras: NestedGuide[] = []
-): GuideDefinition {
-  const at = guide.steps.findIndex((step) => step.id === 'build');
-  if (at === -1) {
-    return guide;
-  }
-  const extraSteps = extras.flatMap(nest);
-  if (!build) {
-    const test = guide.steps.findIndex((step) => step.id === 'test');
-    const before = test === -1 ? at + 1 : test;
-    return {
-      ...guide,
-      steps: [...guide.steps.slice(0, before), ...extraSteps, ...guide.steps.slice(before)],
-    };
-  }
-  const buildSteps = nest(build);
-  // A build's own step can come after a shared one, like the Wii adapter's tilt, which needs the
-  // profiles the controllers step makes, so it stays with the ending from there on
-  const firstFinish = buildSteps.findIndex(isFinishStep);
-  const split = firstFinish === -1 ? buildSteps.length : firstFinish;
-  return {
-    ...guide,
-    steps: [
-      ...guide.steps.slice(0, at + 1),
-      ...buildSteps.slice(0, split),
-      ...extraSteps,
-      ...buildSteps.slice(split),
-      ...guide.steps.slice(at + 1),
-    ],
   };
 }

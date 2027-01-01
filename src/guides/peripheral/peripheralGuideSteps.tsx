@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import {
   IconAlertTriangle,
-  IconCheck,
   IconCpu,
-  IconDeviceFloppy,
   IconDownload,
   IconPlugConnected,
   IconPlugConnectedX,
@@ -11,17 +9,17 @@ import {
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { useShallow } from 'zustand/react/shallow';
 import {
   Alert,
   Badge,
+  Box,
   Button,
-  Card,
   Group,
-  Paper,
+  List,
   Progress,
   Select,
   Stack,
-  Table,
   Text,
   Title,
 } from '@mantine/core';
@@ -32,16 +30,22 @@ import {
   peripheralBootValid,
 } from '@/components/Devices/peripheralUf2';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { LiveDriver, LiveOnly } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
+import { PinTable } from '../components/PinTable';
 import { StepWorkbench } from '../components/StepWorkbench';
+import { SaveAction } from '../finish/testStep';
 import { GuideStepProps } from '../types';
 import { gpPin, pinWithLabel } from '../wiringText';
 import {
   ensurePeripheralDevice,
   findPeripheral,
+  findWiredPeripheral,
   HEADER_PINS,
   HEADER_SDA_PINS,
+  pickMainI2c,
   usePeripheralBootPins,
 } from './peripheralSetup';
 
@@ -56,46 +60,29 @@ function usePeripheral() {
 // Step 1: what a secondary Pico is for, and what's needed
 export function PeripheralIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
+  const S = `${P}.periph-intro`;
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.periph-intro.intro`)}</Text>
+      <Text size="sm">{t(`${S}.intro`)}</Text>
 
-      <Title order={4}>{t(`${P}.periph-intro.usesTitle`)}</Title>
-      <GuideList iconColor="blue" items={t(`${P}.periph-intro.uses`, { returnObjects: true })} />
+      <Title order={4}>{t(`${S}.usesTitle`)}</Title>
+      <GuideList iconColor="blue" items={t(`${S}.uses`, { returnObjects: true })} />
 
       <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList
-        iconColor="teal"
-        items={t(`${P}.periph-intro.supplies`, { returnObjects: true })}
-      />
-    </Stack>
-  );
+      <GuideList iconColor="teal" items={t(`${S}.supplies`, { returnObjects: true })} />
 
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${P}.periph-intro.howTitle`)}
-          </Text>
-          <GuideList type="ordered" items={t(`${P}.periph-intro.how`, { returnObjects: true })} />
-        </Stack>
-      </Card>
-      <Alert color="blue" variant="light" icon={<IconCpu size={16} />}>
-        <Text size="sm">{t(`${P}.periph-intro.limitsBody`)}</Text>
-      </Alert>
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.limitsBody`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.periph-intro.title`)}
-      badge={t(`${P}.periph-intro.badge`)}
-      badgeColor="teal"
-      description={t(`${P}.periph-intro.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -107,6 +94,7 @@ export function PeripheralIntroStep(props: GuideStepProps) {
 // Step 2: flash the secondary Pico with the peripheral UF2
 export function PeripheralFlashStep(props: GuideStepProps) {
   const { t } = useTranslation();
+  const S = `${P}.periph-flash`;
   const { pins, setPins } = usePeripheralBootPins();
   const mainType = useConfigStore((state) => (state.connected ? state.type : undefined));
   // The secondary Pico is usually the same chip as the main one
@@ -128,94 +116,89 @@ export function PeripheralFlashStep(props: GuideStepProps) {
   };
 
   const guideContent = (
-    <Stack gap="md">
-      <Text size="sm">{t(`${P}.periph-flash.intro`)}</Text>
-      <GuideList
-        type="ordered"
-        items={t(`${P}.periph-flash.flashSteps`, { returnObjects: true })}
-      />
-      <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={16} />}>
-        <Text size="sm">{t(`${P}.periph-flash.onceBody`)}</Text>
-      </Alert>
+    // The secondary Pico is flashed on its own, so none of this needs the main one connected
+    <Stack gap="md" maw={900} data-guide-choice>
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepPins`)}
+          <Stack gap="sm" my={6} maw={420}>
+            <Select
+              label={t('peripherals.target_board')}
+              value={pico2 ? 'pico2' : 'pico1'}
+              onChange={(value) => setPins({ pico2: value === 'pico2' })}
+              allowDeselect={false}
+              data={[
+                { value: 'pico1', label: 'Raspberry Pi Pico 1 (RP2040)' },
+                { value: 'pico2', label: 'Raspberry Pi Pico 2 (RP2350)' },
+              ]}
+            />
+            <Select
+              label={t(`${S}.busLabel`)}
+              description={t(`${S}.busDesc`)}
+              value={String(pins.sda)}
+              onChange={(value) => {
+                const sda = Number(value);
+                // Keep the ID pin off the bus
+                const idPin = pins.idPin === sda || pins.idPin === sda + 1 ? -1 : pins.idPin;
+                setPins({ sda, scl: sda + 1, idPin });
+              }}
+              allowDeselect={false}
+              data={HEADER_SDA_PINS.map((sda) => ({
+                value: String(sda),
+                label: t(`${S}.busOption`, { sda, scl: sda + 1 }),
+              }))}
+            />
+            <Select
+              label={t('peripherals.id_pin')}
+              description={t(`${S}.idDesc`)}
+              value={String(pins.idPin)}
+              onChange={(value) => setPins({ idPin: Number(value) })}
+              allowDeselect={false}
+              data={[
+                { value: '-1', label: t(`${S}.idNone`) },
+                ...HEADER_PINS.filter((pin) => pin !== pins.sda && pin !== pins.scl).map((pin) => ({
+                  value: String(pin),
+                  label: `GP${pin}`,
+                })),
+              ]}
+            />
+          </Stack>
+        </List.Item>
+        <List.Item>{t(`${S}.stepBootsel`)}</List.Item>
+        <List.Item>
+          {t(`${S}.stepFlash`)}
+          <Stack gap="sm" my={6} align="flex-start">
+            <Button
+              size="sm"
+              leftSection={<IconDownload size={16} />}
+              onClick={handleDownload}
+              loading={downloading}
+              disabled={!valid}
+            >
+              {t('peripherals.download_uf2')}
+            </Button>
+            {error && (
+              <Text size="sm" c="red">
+                {t(`${S}.downloadError`)}
+              </Text>
+            )}
+            <PeripheralFlashButton pins={{ ...pins, pico2 }} disabled={!valid} />
+          </Stack>
+        </List.Item>
+        <List.Item>{t(`${S}.stepUnplug`)}</List.Item>
+      </LiveSteps>
+      <Text size="sm">{t(`${S}.trouble`)}</Text>
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.onceBody`)}</Text>
+      </MoreDetail>
     </Stack>
-  );
-
-  const workbenchContent = (
-    <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-      <Stack gap="sm">
-        <Text fw={700} size="sm">
-          {t(`${P}.periph-flash.uf2Title`)}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(`${P}.periph-flash.uf2Desc`)}
-        </Text>
-        <Select
-          label={t('peripherals.target_board')}
-          value={pico2 ? 'pico2' : 'pico1'}
-          onChange={(value) => setPins({ pico2: value === 'pico2' })}
-          allowDeselect={false}
-          data={[
-            { value: 'pico1', label: 'Raspberry Pi Pico 1 (RP2040)' },
-            { value: 'pico2', label: 'Raspberry Pi Pico 2 (RP2350)' },
-          ]}
-        />
-        <Select
-          label={t(`${P}.periph-flash.busLabel`)}
-          description={t(`${P}.periph-flash.busDesc`)}
-          value={String(pins.sda)}
-          onChange={(value) => {
-            const sda = Number(value);
-            // Keep the ID pin off the bus
-            const idPin = pins.idPin === sda || pins.idPin === sda + 1 ? -1 : pins.idPin;
-            setPins({ sda, scl: sda + 1, idPin });
-          }}
-          allowDeselect={false}
-          data={HEADER_SDA_PINS.map((sda) => ({
-            value: String(sda),
-            label: t(`${P}.periph-flash.busOption`, { sda, scl: sda + 1 }),
-          }))}
-        />
-        <Select
-          label={t('peripherals.id_pin')}
-          description={t(`${P}.periph-flash.idDesc`)}
-          value={String(pins.idPin)}
-          onChange={(value) => setPins({ idPin: Number(value) })}
-          allowDeselect={false}
-          data={[
-            { value: '-1', label: t(`${P}.periph-flash.idNone`) },
-            ...HEADER_PINS.filter((pin) => pin !== pins.sda && pin !== pins.scl).map((pin) => ({
-              value: String(pin),
-              label: `GP${pin}`,
-            })),
-          ]}
-        />
-        <Button
-          color="blue"
-          leftSection={<IconDownload size={16} />}
-          onClick={handleDownload}
-          loading={downloading}
-          disabled={!valid}
-        >
-          {t('peripherals.download_uf2')}
-        </Button>
-        {error && (
-          <Text size="xs" c="red">
-            {t(`${P}.periph-flash.downloadError`)}
-          </Text>
-        )}
-        <PeripheralFlashButton pins={{ ...pins, pico2 }} disabled={!valid} />
-      </Stack>
-    </Card>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.periph-flash.title`)}
-      badge={t(`${P}.periph-flash.badge`)}
-      badgeColor="blue"
-      description={t(`${P}.periph-flash.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -223,9 +206,6 @@ export function PeripheralFlashStep(props: GuideStepProps) {
     />
   );
 }
-
-// Where the power link is in periph-wiring.wiringSteps
-const POWER_STEP = 3;
 
 // Step 3: wire the two Picos together and add the peripheral on the main one
 // power: what links the two Picos' power. VSYS by default, as each Pico's VSYS diode keeps either
@@ -235,139 +215,86 @@ export function PeripheralWiringStep({
   ...props
 }: GuideStepProps & { power?: 'vsys' | 'vbus' }) {
   const { t } = useTranslation();
-  const connected = useConfigStore((state) => state.connected);
-  const peripheral = usePeripheral();
+  const S = `${P}.periph-wiring`;
+  const peripheral = useConfigStore(findWiredPeripheral);
   const boot = usePeripheralBootPins((state) => state.pins);
-  const mainI2c = peripheral?.device.peripheral?.i2c;
+  // The main Pico's pins once they're set, which can be changed here, or the ones it's added with
+  const preview = useConfigStore(useShallow(pickMainI2c));
+  const mainI2c = peripheral?.device.peripheral?.i2c ?? preview;
   const address = peripheral?.device.peripheral?.address;
-  const mainPin = (pin: number | null | undefined) =>
-    pin != null && pin >= 0 ? gpPin(pin) : t(`${P}.periph-wiring.mainUnset`);
   // Without an ID pin there's nothing to wire for it, and the secondary Pico is always on 0x75
   const hasIdPin = boot.idPin >= 0;
-  const pinText = {
-    mainSda: mainPin(mainI2c?.sda),
-    mainScl: mainPin(mainI2c?.scl),
-    secSda: gpPin(boot.sda),
-    secScl: gpPin(boot.scl),
-    secId: hasIdPin ? gpPin(boot.idPin) : '',
-  };
-
-  const wiringSteps = [
-    ...(t(`${P}.periph-wiring.wiringSteps`, { returnObjects: true, ...pinText }) as string[]),
-  ];
-  if (power === 'vbus') {
-    wiringSteps[POWER_STEP] = t(`${P}.periph-wiring.powerVbus`);
-  }
-  if (hasIdPin) {
-    wiringSteps.push(t(`${P}.periph-wiring.idStep`, pinText));
-  }
+  const secId = hasIdPin ? gpPin(boot.idPin) : '';
+  const powerPin = power === 'vbus' ? pinWithLabel(40, 'VBUS') : pinWithLabel(39, 'VSYS');
 
   const guideContent = (
     <Stack gap="md">
-      <Title order={4}>{t('guides.common.wiringTitle')}</Title>
-      <GuideList type="ordered" items={wiringSteps} />
-      {/* Two secondary Picos is a peripheral guide setup: its text wires VSYS, the hub guide VBUS */}
-      {power === 'vsys' && (
-        <Alert color="blue" variant="light" icon={<IconCpu size={16} />}>
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepWires`)}
+          <Stack gap="sm" my={6}>
+            <PinTable
+              headings={[t('guides.common.thSignal'), t(`${S}.thMain`), t(`${S}.thSecondary`)]}
+              rows={[
+                { key: 'sda', cells: ['SDA', gpPin(mainI2c.sda), gpPin(boot.sda)] },
+                { key: 'scl', cells: ['SCL', gpPin(mainI2c.scl), gpPin(boot.scl)] },
+                { key: 'gnd', cells: ['GND', pinWithLabel(38, 'GND'), pinWithLabel(38, 'GND')] },
+                { key: 'power', cells: [t(`${S}.power`), powerPin, powerPin] },
+                ...(hasIdPin
+                  ? [
+                      {
+                        key: 'id',
+                        cells: [
+                          t(`${S}.idPin`),
+                          '-',
+                          t(address === 0x76 ? `${S}.idToGnd` : `${S}.idOpen`, { secId }),
+                        ],
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+            {power === 'vbus' && (
+              <Alert color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
+                {t(`${S}.vbusWarning`)}
+              </Alert>
+            )}
+          </Stack>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepDriver`)}
+          <LiveDriver
+            kind="peripheral"
+            showFound={false}
+            label={t(`${S}.addBtn`)}
+            activeLabel={t(`${S}.addedBadge`, { address: addressHex(address) })}
+            active={!!peripheral}
+            onEnable={ensurePeripheralDevice}
+          />
+        </List.Item>
+      </LiveSteps>
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.detailPins`)}</Text>
+        <Text size="sm">{t(power === 'vbus' ? `${S}.detailVbus` : `${S}.detailVsys`)}</Text>
+        {/* Two secondary Picos is a peripheral guide setup: its text wires VSYS, the hub guide VBUS */}
+        {power === 'vsys' && (
           <Text size="sm">
-            {t(`${P}.periph-wiring.${hasIdPin ? 'secondBody' : 'secondBodyNoId'}`, pinText)}
+            {t(`${S}.${hasIdPin ? 'secondBody' : 'secondBodyNoId'}`, { secId })}
           </Text>
-        </Alert>
-      )}
-    </Stack>
-  );
-
-  const rows: [string, string, string][] = [
-    ['SDA', pinText.mainSda, pinText.secSda],
-    ['SCL', pinText.mainScl, pinText.secScl],
-    ['GND', pinWithLabel(38, 'GND'), pinWithLabel(38, 'GND')],
-    power === 'vbus'
-      ? ['VBUS', pinWithLabel(40, 'VBUS'), pinWithLabel(40, 'VBUS')]
-      : ['VSYS', pinWithLabel(39, 'VSYS'), pinWithLabel(39, 'VSYS')],
-  ];
-  if (hasIdPin) {
-    rows.push([
-      'ID',
-      '-',
-      t(address === 0x76 ? `${P}.periph-wiring.idToGnd` : `${P}.periph-wiring.idOpen`, pinText),
-    ]);
-  }
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${P}.periph-wiring.tableTitle`)}
-          </Text>
-          <Table striped withTableBorder withColumnBorders>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t(`${P}.periph-wiring.thSignal`)}</Table.Th>
-                <Table.Th>{t(`${P}.periph-wiring.thMain`)}</Table.Th>
-                <Table.Th>{t(`${P}.periph-wiring.thSecondary`)}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map(([signal, main, secondary]) => (
-                <Table.Tr key={signal}>
-                  <Table.Td>{signal}</Table.Td>
-                  <Table.Td>{main}</Table.Td>
-                  <Table.Td>{secondary}</Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Stack>
-      </Card>
-
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${P}.periph-wiring.deviceTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(`${P}.periph-wiring.deviceDesc`)}
-          </Text>
-          {peripheral ? (
-            <Badge color="teal" size="md" variant="filled" leftSection={<IconCheck size={14} />}>
-              {t(`${P}.periph-wiring.addedBadge`, { address: addressHex(address) })}
-            </Badge>
-          ) : (
-            <Button
-              size="sm"
-              color="teal"
-              leftSection={<IconCpu size={16} />}
-              onClick={ensurePeripheralDevice}
-              disabled={!connected}
-            >
-              {t(`${P}.periph-wiring.addBtn`)}
-            </Button>
-          )}
-        </Stack>
-      </Card>
-      {/* Its pins and address, which the wiring follows */}
-      <GuideDeviceEditor kind="peripheral" />
+        )}
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.periph-wiring.title`)}
-      badge={t(`${P}.periph-wiring.badge`)}
-      badgeColor="blue"
-      description={t(`${P}.periph-wiring.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
-      // Moving on adds it too, so it isn't missed by not pressing the button
-      onNext={() => {
-        if (connected && !peripheral) {
-          ensurePeripheralDevice();
-        }
-        props.onNext?.();
-      }}
+      onNext={props.onNext}
       onPrevious={props.onPrevious}
     />
   );
@@ -447,87 +374,53 @@ export function PeripheralStatus() {
 // Step 4: save, check the main Pico finds it, and where to set it up from here
 export function PeripheralTestStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const commitConfig = useConfigStore((state) => state.commitConfig);
-  const connected = useConfigStore((state) => state.connected);
+  const S = `${P}.periph-test`;
   const peripheral = usePeripheral();
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await commitConfig();
-      setSaved(true);
-      setTimeout(() => setSaved(false), 4000);
-    } catch {
-      //
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${P}.periph-test.saveText`)}</Text>
-      <Title order={4}>{t(`${P}.periph-test.nextTitle`)}</Title>
-      <GuideList type="ordered" items={t(`${P}.periph-test.nextSteps`, { returnObjects: true })} />
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepSave`)}
+          <Box my={6}>
+            <SaveAction />
+          </Box>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepCheck`)}
+          <LiveOnly>
+            <PeripheralStatus />
+          </LiveOnly>
+        </List.Item>
+      </LiveSteps>
+      <Text size="sm" c="dimmed">
+        {t(`${S}.statusHint`)}
+      </Text>
+
+      <Title order={4}>{t(`${S}.nextTitle`)}</Title>
+      <GuideList items={t(`${S}.nextSteps`, { returnObjects: true })} />
       {peripheral && (
         <Group>
           <Button component={Link} to={`/peripherals?id=${peripheral.id}`} variant="light">
-            {t(`${P}.periph-test.openPeripheralBtn`)}
+            {t(`${S}.openPeripheralBtn`)}
           </Button>
           <Button component={Link} to="/inputs" variant="light">
-            {t(`${P}.periph-test.openInputsBtn`)}
+            {t(`${S}.openInputsBtn`)}
           </Button>
         </Group>
       )}
 
-      <Title order={4}>{t(`${P}.periph-test.troubleTitle`)}</Title>
-      <GuideList
-        iconColor="orange"
-        items={t(`${P}.periph-test.trouble`, { returnObjects: true })}
-      />
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Paper withBorder p="md" radius="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text size="xs" fw={600} c="dimmed">
-            {t(`${P}.periph-test.statusTitle`)}
-          </Text>
-          <PeripheralStatus />
-          <Text size="xs" c="dimmed">
-            {t(`${P}.periph-test.statusHint`)}
-          </Text>
-        </Stack>
-      </Paper>
-      {/* Saving needs the controller, so it lives with the live status. The setup guide saves in
-          a step of its own */}
-      {!props.nested && (
-        <Button
-          size="md"
-          color="teal"
-          disabled={!connected}
-          loading={saving}
-          leftSection={<IconDeviceFloppy size={18} />}
-          onClick={handleSave}
-        >
-          {saved ? t('guides.common.btnSaved') : t(`${P}.periph-test.btnSave`)}
-        </Button>
-      )}
+      <Title order={4}>{t(`${S}.troubleTitle`)}</Title>
+      <GuideList iconColor="orange" items={t(`${S}.trouble`, { returnObjects: true })} />
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t(`${P}.periph-test.title`)}
-      badge={t(`${P}.periph-test.badge`)}
-      badgeColor="green"
-      description={t(`${P}.periph-test.description`)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}

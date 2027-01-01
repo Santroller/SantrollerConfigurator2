@@ -1,10 +1,11 @@
+import { createContext, createElement, useContext, type ComponentType } from 'react';
 import i18next from 'i18next';
-import { create } from 'zustand';
 import { addMatrixPins, withMatrixPins } from '@/components/Devices/matrixPins';
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { isAnalogPin } from '@/devices/pico/pins';
 import { findDeviceStatus } from '../guideConfig';
+import type { GuideProgress } from '../types';
 import {
   guidePin,
   labelPin,
@@ -13,6 +14,7 @@ import {
   singleInputFor,
   singleInputIds,
   wiredGpio,
+  wiredInput,
 } from '../wiredInputs';
 import { gpPin } from '../wiringText';
 
@@ -106,7 +108,7 @@ export const GUITAR_TARGETS = {
 
   // Rock Band 7-wire Matrix Row Commons
   UPPER_COMMON: {
-    name: 'Upper Frets Common',
+    name: 'Main Frets Common',
     type: 'gamepadButton' as const,
     id: proto.GamepadButtonType.Gamepad_RightThumbClick,
   },
@@ -295,7 +297,7 @@ export const RECOMMENDED_PICO_PINOUT_RB = [
   {
     target: GUITAR_TARGETS.UPPER_COMMON,
     pin: 14,
-    labelKey: 'upperFretsCommon',
+    labelKey: 'mainFretsCommon',
     color: 'violet',
     physicalPin: 19,
   },
@@ -457,6 +459,54 @@ export function getTargetPin(state: ConfigState, target: PinMappingTarget): numb
   return gpio?.pin ?? -1;
 }
 
+// Inputs read from a whole controller plugged into this one, rather than from parts wired to it
+const PLUGGED_IN_INPUTS = [
+  'usbButton',
+  'usbAxis',
+  'btButton',
+  'btAxis',
+  'wiiButton',
+  'wiiAxis',
+  'ps2Button',
+  'ps2Axis',
+  'midi',
+  'key',
+  'mouseButton',
+  'mouseAxis',
+] as const satisfies (keyof proto.IInput)[];
+
+const isPluggedInInput = (input: proto.IInput | null | undefined) =>
+  !!input && PLUGGED_IN_INPUTS.some((kind) => input[kind] != null);
+
+// Whether a profile is for a controller plugged into this one, going by where most of its inputs come
+// from, as either kind can have a few of the other
+export function isPluggedIn(profile: proto.IProfile): boolean {
+  const inputs = (profile.mappings ?? []).flatMap(({ input }) =>
+    input && (input.gpio?.pin ?? 0) >= 0 ? [input] : []
+  );
+  return inputs.filter(isPluggedInInput).length > inputs.length / 2;
+}
+
+// Whether a profile is one a direct-wired guide for family can set up
+export function isWiredGuitar(profile: proto.IProfile | undefined, family: GuitarFamily): boolean {
+  return guitarFamilyOf(profile) === family && !isPluggedIn(profile!);
+}
+
+// How many of these targets the current profile has wired up, leaving out any whose pin hasn't been
+// picked or that come from a plugged in controller
+export function targetProgress(state: ConfigState, targets: PinMappingTarget[]): GuideProgress {
+  const profile = state.config.profiles?.[state.currentProfile];
+  const wired = targets.flatMap((target) => {
+    const input = wiredInput(state, profile?.mappings?.[findMappingIndex(profile, target)]?.input);
+    return input && !isPluggedInInput(input) && (input.gpio?.pin ?? 0) >= 0 ? [input] : [];
+  });
+  return {
+    done: wired.length,
+    total: targets.length,
+    pins: wired.every((input) => input.gpio != null),
+  };
+}
+
 /**
  * The pin a target is wired to, for the guide's wiring text: the mapped pin, or the recommended one
  * before the target is mapped. Re-renders when the pin changes.
@@ -464,6 +514,31 @@ export function getTargetPin(state: ConfigState, target: PinMappingTarget): numb
 export function useTargetPin(target: PinMappingTarget, recommendedPin: number): number {
   const pin = useConfigStore((state) => getTargetPin(state, target));
   return pin >= 0 ? pin : recommendedPin;
+}
+
+// Whether two inputs read the same pin, or are on the same single input device
+function sameWire(a: proto.IInput, b: proto.IInput): boolean {
+  if (a.singleInput) {
+    return a.singleInput.deviceid === b.singleInput?.deviceid;
+  }
+  return a.gpio != null && a.gpio.pin >= 0 && a.gpio.pin === b.gpio?.pin;
+}
+
+// Button combos using an input that's been rewired use it where it is now
+function rewireCombos(
+  mappings: proto.IMapping[],
+  rewired: { from: proto.IInput | null | undefined; to: proto.IInput | null | undefined }[]
+): proto.IMapping[] {
+  return mappings.map((mapping) => {
+    const inputs = mapping.input?.shortcut?.inputs;
+    if (!inputs) {
+      return mapping;
+    }
+    const moved = inputs.map(
+      (input) => rewired.find(({ from, to }) => from && to && sameWire(from, input))?.to ?? input
+    );
+    return { ...mapping, input: { shortcut: { ...mapping.input!.shortcut, inputs: moved } } };
+  });
 }
 
 /**
@@ -477,14 +552,16 @@ export function setTargetPin(target: PinMappingTarget, pin: number, isAnalog = f
     return;
   }
 
-  const currentMappings = profile.mappings ? [...profile.mappings] : [];
+  let currentMappings = profile.mappings ? [...profile.mappings] : [];
   const idx = findMappingIndex(profile, target);
   const family = profileFamily(profile);
 
   const replaced = idx !== -1 ? singleInputIds(currentMappings[idx].input) : [];
   const fromPin = getTargetPin(store, target);
   if (idx !== -1) {
+    const from = currentMappings[idx].input;
     currentMappings[idx] = gpioMapping(target, family, pin, isAnalog, currentMappings[idx]);
+    currentMappings = rewireCombos(currentMappings, [{ from, to: currentMappings[idx].input }]);
   } else {
     currentMappings.push(gpioMapping(target, family, pin, isAnalog));
   }
@@ -545,6 +622,7 @@ export function applyRecommendedPinout(family: GuitarFamily = 'gh') {
   const pinout = family === 'rb' ? RECOMMENDED_PICO_PINOUT_RB : RECOMMENDED_PICO_PINOUT_GH;
   const currentMappings = currentProfile.mappings ? [...currentProfile.mappings] : [];
   const replaced: number[] = [];
+  const rewired: Parameters<typeof rewireCombos>[1] = [];
   const labels: { pin: number; target: PinMappingTarget; from: number }[] = [];
 
   for (const rec of pinout) {
@@ -578,6 +656,7 @@ export function applyRecommendedPinout(family: GuitarFamily = 'gh') {
         isAnalog,
         currentMappings[idx]
       );
+      rewired.push({ from: currentProfile.mappings![idx].input, to: currentMappings[idx].input });
     } else {
       currentMappings.push(gpioMapping(rec.target, family, rec.pin, isAnalog));
     }
@@ -593,7 +672,7 @@ export function applyRecommendedPinout(family: GuitarFamily = 'gh') {
         ...currentProfile.opts,
         deviceToEmulate: targetSubType,
       },
-      mappings: currentMappings,
+      mappings: rewireCombos(currentMappings, rewired),
     },
     profileIdx
   );
@@ -602,87 +681,95 @@ export function applyRecommendedPinout(family: GuitarFamily = 'gh') {
   labels.forEach(({ pin, target, from }) => labelPin(pin, targetName(target, labelled), from));
 }
 
-const FAMILY_STORAGE_KEY = 'santroller_guitar_family';
-
-function loadPickedFamily(): GuitarFamily | null {
-  try {
-    const saved = localStorage.getItem(FAMILY_STORAGE_KEY);
-    if (saved === 'gh' || saved === 'rb') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage issues
-  }
-  return null;
+// What Start and Select are wired to in the current profile, once they both are
+function homeComboInputs(state: ConfigState): proto.IInput[] | undefined {
+  const profile = state.config.profiles?.[state.currentProfile];
+  const inputs = [GUITAR_TARGETS.START, GUITAR_TARGETS.SELECT].flatMap((target) => {
+    const input = profile?.mappings?.[findMappingIndex(profile, target)]?.input;
+    return input && getTargetPin(state, target) >= 0 ? [input] : [];
+  });
+  return inputs.length === 2 && !sameWire(inputs[0], inputs[1]) ? inputs : undefined;
 }
 
-// The family last picked in the guide, kept in a store so the steps that depend on it, and which
-// steps the guide has, follow it without a device connected
-const usePickedFamily = create<{ family: GuitarFamily | null }>(() => ({
-  family: loadPickedFamily(),
-}));
+export const canUseHomeCombo = (state: ConfigState) => homeComboInputs(state) != null;
 
-// A connected profile already emulating a GH or RB guitar wins over a previous session's pick
-function resolveFamily(
-  deviceToEmulate: proto.SubType | undefined,
-  picked: GuitarFamily | null
-): GuitarFamily {
-  if (deviceToEmulate === proto.SubType.RockBandGuitar) {
-    return 'rb';
-  }
-  if (deviceToEmulate === proto.SubType.GuitarHeroGuitar) {
-    return 'gh';
-  }
-  return picked ?? 'gh';
-}
-
-/**
- * Gets the active guitar family ('gh' or 'rb') from the current profile or the guide's last pick.
- */
-export function getGuitarFamily(state?: ConfigState): GuitarFamily {
-  const profile = state?.config.profiles?.[state.currentProfile];
-  return resolveFamily(profile?.opts?.deviceToEmulate, usePickedFamily.getState().family);
-}
-
-/**
- * The active guitar family, re-rendering when it changes.
- */
-export function useGuitarFamily(): GuitarFamily {
-  const deviceToEmulate = useConfigStore(
-    (state) => state.config.profiles?.[state.currentProfile]?.opts?.deviceToEmulate
+// Whether pressing Start and Select together is Home
+export function isHomeComboConfigured(state: ConfigState): boolean {
+  const profile = state.config.profiles?.[state.currentProfile];
+  const mapping = profile?.mappings?.[findMappingIndex(profile, GUITAR_TARGETS.GUIDE)];
+  const combo = mapping?.disabled ? undefined : mapping?.input?.shortcut?.inputs;
+  const wanted = homeComboInputs(state);
+  return (
+    combo?.length === 2 &&
+    !!wanted?.every((input) => combo.some((comboInput) => sameWire(input, comboInput)))
   );
-  const picked = usePickedFamily((state) => state.family);
-  return resolveFamily(deviceToEmulate, picked);
 }
 
-/**
- * Persists the active guitar family ('gh' or 'rb') and aligns the active profile.
- */
-export function setGuitarFamily(family: GuitarFamily): void {
-  try {
-    localStorage.setItem(FAMILY_STORAGE_KEY, family);
-  } catch {
-    // Ignore storage issues
-  }
-  usePickedFamily.setState({ family });
+// Changes what Home is mapped to in the current profile, adding it if it isn't there
+function setHomeInput(input: proto.IInput) {
   const store = useConfigStore.getState();
-  const profileIdx = store.currentProfile;
-  const profile = store.config.profiles?.[profileIdx];
-  if (profile) {
-    const targetSubType =
-      family === 'rb' ? proto.SubType.RockBandGuitar : proto.SubType.GuitarHeroGuitar;
-    if (profile.opts.deviceToEmulate !== targetSubType) {
-      store.updateProfile(
-        {
-          ...profile,
-          opts: {
-            ...profile.opts,
-            deviceToEmulate: targetSubType,
-          },
-        },
-        profileIdx
-      );
-    }
+  const profile = store.config.profiles?.[store.currentProfile];
+  if (!profile) {
+    return;
+  }
+  const mappings = [...(profile.mappings ?? [])];
+  const idx = findMappingIndex(profile, GUITAR_TARGETS.GUIDE);
+  const replaced = singleInputIds(mappings[idx]?.input);
+  if (idx === -1) {
+    mappings.push({ mapping: { gamepadButton: GUITAR_TARGETS.GUIDE.id }, input });
+  } else {
+    mappings[idx] = { ...mappings[idx], input, disabled: undefined };
+  }
+  store.updateProfile({ ...profile, mappings }, store.currentProfile);
+  releaseSingleInputs(replaced);
+}
+
+// Makes pressing Start and Select together Home, in place of anything else Home was on
+export function setHomeCombo() {
+  const inputs = homeComboInputs(useConfigStore.getState());
+  if (inputs) {
+    setHomeInput({ shortcut: { inputs } });
+  }
+}
+
+// Puts Home back to having no pin, as a new profile has it
+export function removeHomeCombo() {
+  setHomeInput({ gpio: guidePin(-1, false) });
+}
+
+// The guitar a guide is for, as there's one guide for each
+const GuitarFamilyContext = createContext<GuitarFamily>('gh');
+
+export function useGuitarFamily(): GuitarFamily {
+  return useContext(GuitarFamilyContext);
+}
+
+// A component the guitar guides share, as it's shown in the one for family
+export function forGuitar<P extends object>(
+  family: GuitarFamily,
+  component: ComponentType<P>
+): ComponentType<P> {
+  return function ForGuitar(props: P) {
+    return createElement(GuitarFamilyContext, { value: family }, createElement(component, props));
+  };
+}
+
+const FAMILY_SUB_TYPES: Record<GuitarFamily, proto.SubType> = {
+  gh: proto.SubType.GuitarHeroGuitar,
+  rb: proto.SubType.RockBandGuitar,
+};
+
+export const guitarSubType = (family: GuitarFamily) => FAMILY_SUB_TYPES[family];
+
+// Which guitar a profile is, if it is one
+export function guitarFamilyOf(profile: proto.IProfile | undefined): GuitarFamily | undefined {
+  switch (profile?.opts?.deviceToEmulate) {
+    case proto.SubType.GuitarHeroGuitar:
+      return 'gh';
+    case proto.SubType.RockBandGuitar:
+      return 'rb';
+    default:
+      return undefined;
   }
 }
 
@@ -735,17 +822,20 @@ function removeNeckMappings(ids: number[], remove: (input: proto.IInput) => bool
   return true;
 }
 
+const hasPins = <T extends { sda: number; scl: number }>(i2c: T | null | undefined): i2c is T =>
+  i2c != null && i2c.sda >= 0 && i2c.scl >= 0;
+
 // A Wii adapter's extension socket counts too, as an accelerometer added for tilt has to join its bus
 const GUITAR_I2C_KINDS = ['gh5Neck', 'mpr121', 'accelerometer', 'wii'] as const;
 
 /**
  * The I2C bus the guitar's add-ons share: the pins of one that's already added, which can be changed
- * in the guide, or I2C1's header pins otherwise
+ * in the guide, or I2C1's header pins otherwise. One whose pins haven't been picked doesn't say which.
  */
 export function guitarI2cBus(state: ConfigState): { sda: number; scl: number; block: number } {
   for (const kind of GUITAR_I2C_KINDS) {
     const i2c = findDeviceStatus(state, kind)?.device[kind]?.i2c;
-    if (i2c) {
+    if (hasPins(i2c)) {
       return { sda: i2c.sda, scl: i2c.scl, block: i2c.block };
     }
   }
@@ -760,7 +850,7 @@ export function useGuitarI2cPins() {
     (state) => findDeviceStatus(state, 'accelerometer')?.device.accelerometer?.i2c
   );
   const wii = useConfigStore((state) => findDeviceStatus(state, 'wii')?.device.wii?.i2c);
-  const i2c = gh5 ?? mpr121 ?? accel ?? wii;
+  const i2c = [gh5, mpr121, accel, wii].find(hasPins);
   const sda = i2c?.sda ?? PICO_I2C1.sda;
   const scl = i2c?.scl ?? PICO_I2C1.scl;
   return { sda, scl, sdaPin: gpPin(sda), sclPin: gpPin(scl) };
@@ -973,7 +1063,7 @@ export function removeRbMatrixFrets(): boolean {
 /**
  * Automatically configures a 5x2 Matrix device on the Pico:
  * - 5 Inputs (Columns): GP2 (Green), GP3 (Red), GP4 (Yellow), GP5 (Blue), GP6 (Orange)
- * - 2 Outputs (Rows): GP14 (Upper Frets Common), GP15 (Solo Frets Common)
+ * - 2 Outputs (Rows): GP14 (Main Frets Common), GP15 (Solo Frets Common)
  * Maps all 10 frets (5 main + 5 solo) without needing trace cutting.
  */
 export function configureRbMatrixFrets(): void {
@@ -1009,7 +1099,7 @@ export function configureRbMatrixFrets(): void {
   const replaced: number[] = [];
 
   const matrixMappings = [
-    // Upper Frets (Row = GP14)
+    // Main Frets (Row = GP14)
     { target: GUITAR_TARGETS.FRET_GREEN, inPin: 2, outPin: 14 },
     { target: GUITAR_TARGETS.FRET_RED, inPin: 3, outPin: 14 },
     { target: GUITAR_TARGETS.FRET_YELLOW, inPin: 4, outPin: 14 },

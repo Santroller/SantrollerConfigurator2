@@ -3,7 +3,7 @@ import { ColorSwatch, Group, Text } from '@mantine/core';
 import { WireColour } from '../wiringText';
 
 // The dot's colour for each wire colour
-const SWATCH: Record<WireColour, string> = {
+export const SWATCH: Record<WireColour, string> = {
   black: '#000',
   blue: 'var(--mantine-color-blue-6)',
   brown: '#8b5a2b',

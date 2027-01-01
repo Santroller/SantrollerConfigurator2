@@ -6,10 +6,14 @@ import { HostDevicesStep } from './hostDevicesStep';
 import { TestStep } from './testStep';
 import { finishTextKey } from './text';
 
-// The steps that end a build guide, the same on its own or inside the setup guide: a profile for
+// The steps that end a build guide: a profile for
 // each kind of controller plugged into it, Fortnite Festival for its guitars and drums, then trying
 // out the profiles. The guide can pass a check of its own hardware for the test step to show.
-export function finishSteps(build: string, check?: React.ComponentType): GuideStepSource[] {
+// ownProfile is for a guide that already knows which profile it's about.
+export function finishSteps(
+  build: string,
+  { check, ownProfile }: { check?: React.ComponentType; ownProfile?: boolean } = {}
+): GuideStepSource[] {
   const { plugIn, instrument } = BUILDS[build] ?? {};
   return [
     ...(plugIn
@@ -40,7 +44,7 @@ export function finishSteps(build: string, check?: React.ComponentType): GuideSt
       textKey: finishTextKey('test'),
       // Without a controller there is nothing to test
       visible: ({ connected }) => connected,
-      render: (props) => React.createElement(TestStep, { ...props, check }),
+      render: (props) => React.createElement(TestStep, { ...props, check, ownProfile }),
     },
   ];
 }

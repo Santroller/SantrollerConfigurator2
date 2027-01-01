@@ -8,7 +8,7 @@ import { BH_DRUM_GUIDE } from './bhdrums/bhDrumGuide';
 import { BT_RECEIVER_GUIDE } from './btreceiver/btReceiverGuide';
 import { CONSOLE_OUTPUT_GUIDE } from './consoleout/consoleOutputGuide';
 import { DRUM_KIT_GUIDE } from './drums/drumGuide';
-import { DIRECT_PICO_GUITAR_GUIDE } from './guitar/guitarGuide';
+import { GH_GUITAR_GUIDE, RB_GUITAR_GUIDE } from './guitar/guitarGuide';
 import { INLINE_LED_GUIDE } from './inlineleds/inlineLedGuide';
 import { INPUT_BEHAVIOR_GUIDE } from './inputs/inputBehaviorGuide';
 import { RGB_LED_GUIDE } from './leds/ledGuide';
@@ -24,7 +24,8 @@ import { XBOX360_RF_GUIDE } from './xbox360rf/xbox360RfGuide';
 import { XBOX_AUTH_GUIDE } from './xboxauth/xboxAuthGuide';
 
 export const GUIDE_REGISTRY: Record<string, GuideSource> = {
-  [DIRECT_PICO_GUITAR_GUIDE.id]: DIRECT_PICO_GUITAR_GUIDE,
+  [GH_GUITAR_GUIDE.id]: GH_GUITAR_GUIDE,
+  [RB_GUITAR_GUIDE.id]: RB_GUITAR_GUIDE,
   [WII_ADAPTER_GUITAR_GUIDE.id]: WII_ADAPTER_GUITAR_GUIDE,
   [PS2_ADAPTER_GUIDE.id]: PS2_ADAPTER_GUIDE,
   [DRUM_KIT_GUIDE.id]: DRUM_KIT_GUIDE,

@@ -3,21 +3,10 @@ import { getDevicePins } from '@/components/Devices/deviceRegistry';
 import type { PeripheralBootPins } from '@/components/Devices/peripheralUf2';
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { findDeviceStatus } from '../guideConfig';
+import { ensureDriver, findDeviceStatus, findDriver, GuideDriver } from '../guideConfig';
 
 // The ports the firmware's hub has
 export const HUB_PORTS = 4;
-
-// The modes the firmware runs the hub in (PioUsbHub::carries_mode). In any other, the profiles share
-// the native port as they do without the hub.
-export const HUB_MODES: readonly proto.ConsoleMode[] = [
-  proto.ConsoleMode.ModePs3,
-  proto.ConsoleMode.ModePs2OnPs3,
-  proto.ConsoleMode.ModePs4,
-  proto.ConsoleMode.ModeSwitch,
-  proto.ConsoleMode.ModeWiiRb,
-  proto.ConsoleMode.ModeOgXbox,
-];
 
 // 'native': the GPIOs are wired onto the Pico's own USB port, which finds out what console it's on.
 // 'cable': a USB cable of its own, which can't, so the profiles have to force a console mode.
@@ -30,9 +19,21 @@ export function findHub(state: ConfigState) {
   return findDeviceStatus(state, 'usbHubOutput');
 }
 
+const HUB_DRIVER: GuideDriver = {
+  kind: 'usbHubOutput',
+  pins: ({ usbHubOutput }) => [usbHubOutput?.firstPin],
+  wire: (device) => {
+    device.usbHubOutput!.firstPin = pickFirstPin(useConfigStore.getState());
+    device.usbHubOutput!.dmFirst = false;
+  },
+};
+
+// The hub once it has its pins, which it can't start without
+export const findWiredHub = (state: ConfigState) => findDriver(state, HUB_DRIVER);
+
 // The hub's pins, or the ones the guide would add it with
 export function useHubPins() {
-  const device = useConfigStore((state) => findHub(state)?.device.usbHubOutput);
+  const device = useConfigStore((state) => findWiredHub(state)?.device.usbHubOutput);
   const preview = useConfigStore(pickFirstPin);
   return hubPins(device ?? { firstPin: preview, dmFirst: false });
 }
@@ -86,21 +87,14 @@ export function pickFirstPin(state: ConfigState) {
   return DP_CANDIDATES.find((pin) => !taken.has(pin) && !taken.has(pin + 1)) ?? 14;
 }
 
-/** Adds the hub to the main Pico unless there already is one */
+/** Adds the hub to the main Pico, or gives one without its pins some */
 export function ensureHubDevice(wiring: HubWiring): string {
-  const store = useConfigStore.getState();
-  const existing = findHub(store);
-  if (existing) {
-    return existing.id;
-  }
-  const firstPin = pickFirstPin(store);
-  return store.addDevice('usbHubOutput', undefined, (device) => {
-    device.usbHubOutput = {
-      ...device.usbHubOutput!,
-      firstPin,
-      dmFirst: false,
-      sharesNativePins: wiring === 'native',
-    };
+  return ensureDriver({
+    ...HUB_DRIVER,
+    wire: (device) => {
+      HUB_DRIVER.wire(device);
+      device.usbHubOutput!.sharesNativePins = wiring === 'native';
+    },
   });
 }
 
@@ -149,41 +143,17 @@ export function ensurePeripheralUsbHost(peripheralId: string, boot: PeripheralBo
   const existing = Object.values(store.deviceStatus).find(
     (status) => status.type === 'usbHost' && status.parentId === peripheralId
   );
+  const firstPin = pickSecondaryUsbHostPin(store, peripheralId, boot);
   if (existing) {
+    if ((existing.device.usbHost?.firstPin ?? -1) < 0) {
+      const device = structuredClone(existing.device);
+      Object.assign(device.usbHost!, { firstPin, dmFirst: false });
+      store.updateDevice(device, existing.id);
+    }
     return existing.id;
   }
-  const firstPin = pickSecondaryUsbHostPin(store, peripheralId, boot);
   return store.addDevice('usbHost', peripheralId, (device) => {
     device.usbHost!.firstPin = firstPin;
     device.usbHost!.dmFirst = false;
   });
-}
-
-export interface HubProfile {
-  index: number;
-  name: string;
-  subtype: proto.SubType;
-  // The console mode it forces, if it does
-  forced?: proto.ConsoleMode;
-}
-
-// Profiles with a console rule, which are the ones that go on the hub's ports. Microphones stay on the
-// native port.
-export function hubProfiles(profiles: proto.IProfile[] | null | undefined): HubProfile[] {
-  return (profiles ?? []).flatMap((profile, index) => {
-    const consoleRules = (profile.assignments ?? []).flatMap((list) =>
-      (list.assignments ?? []).flatMap((item) => (item.consoleType ? [item.consoleType] : []))
-    );
-    const subtype = profile.opts?.deviceToEmulate ?? proto.SubType.Gamepad;
-    if (!consoleRules.length || subtype === proto.SubType.Microphone) {
-      return [];
-    }
-    const forced = consoleRules.find((rule) => rule.forcedType)?.forcedType ?? undefined;
-    return [{ index, name: profile.opts?.name || `#${index + 1}`, subtype, forced }];
-  });
-}
-
-// Whether a forced mode keeps the hub from running
-export function forcesNonHubMode(profile: HubProfile): boolean {
-  return profile.forced != null && !HUB_MODES.includes(profile.forced);
 }

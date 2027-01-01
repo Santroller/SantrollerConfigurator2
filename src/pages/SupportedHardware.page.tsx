@@ -34,6 +34,7 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core';
+import { CONSOLE_AUTH_LINK } from '@/guides/usb/usbHostUtils';
 
 export type HardwareCategory =
   | 'all'
@@ -70,7 +71,7 @@ const HARDWARE_CATALOG: HardwareItem[] = [
     id: 'pico_rp2040',
     category: 'mcu',
     badgeColor: 'teal',
-    guideLink: '/guides/direct-pico-guitar',
+    guideLink: '/guides',
   },
   { id: 'pico2_rp2350', category: 'mcu', badgeColor: 'blue' },
   { id: 'pico_w_wireless', category: 'mcu', badgeColor: 'violet' },
@@ -118,7 +119,7 @@ const HARDWARE_CATALOG: HardwareItem[] = [
     id: 'auth_security_dongles',
     category: 'usb_host',
     badgeColor: 'dark',
-    guideLink: '/compatibility',
+    guideLink: CONSOLE_AUTH_LINK,
   },
   {
     id: 'auth_xone_harvested',
@@ -130,7 +131,7 @@ const HARDWARE_CATALOG: HardwareItem[] = [
     id: 'switches_mechanical',
     category: 'sensors',
     badgeColor: 'teal',
-    guideLink: '/guides/direct-pico-guitar',
+    guideLink: '/guides',
   },
   { id: 'analog_whammy_joystick', category: 'sensors', badgeColor: 'blue' },
   { id: 'sensors_tilt_imu', category: 'sensors', badgeColor: 'violet' },
@@ -148,13 +149,13 @@ const HARDWARE_CATALOG: HardwareItem[] = [
     id: 'periph_secondary_pico',
     category: 'peripherals',
     badgeColor: 'teal',
-    guideLink: '/guides/direct-pico-guitar',
+    guideLink: '/guides/peripheral-pico',
   },
   {
     id: 'exp_mpr121',
     category: 'expansion',
     badgeColor: 'pink',
-    guideLink: '/guides/direct-pico-guitar',
+    guideLink: '/guides/direct-gh-guitar?step=frets',
   },
   { id: 'exp_multiplexer', category: 'expansion', badgeColor: 'indigo' },
   { id: 'exp_matrix_switch_network', category: 'expansion', badgeColor: 'blue' },

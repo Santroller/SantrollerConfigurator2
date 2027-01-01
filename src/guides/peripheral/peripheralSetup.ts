@@ -3,7 +3,7 @@ import { getDevicePins } from '@/components/Devices/deviceRegistry';
 import { DEFAULT_PERIPHERAL_BOOT, PeripheralBootPins } from '@/components/Devices/peripheralUf2';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { I2CGroups, SdaPins } from '@/devices/pico/pins';
-import { findDeviceStatus } from '../guideConfig';
+import { ensureDriver, findDeviceStatus, findDriver, GuideDriver } from '../guideConfig';
 import { PICO_PHYSICAL_PINS } from '../wiringText';
 
 const BOOT_STORAGE_KEY = 'santroller.guides.peripheral.boot';
@@ -58,7 +58,7 @@ export function findPeripheral(state: ConfigState) {
 }
 
 /** The I2C pins the guide adds the peripheral with, kept off pins other devices already use */
-function pickMainI2c(state: ConfigState) {
+export function pickMainI2c(state: ConfigState) {
   const taken = new Set(
     Object.values(state.deviceStatus)
       .filter((status) => !status.parentId)
@@ -68,15 +68,17 @@ function pickMainI2c(state: ConfigState) {
   return { sda, scl: sda + 1, block: parseInt(I2CGroups[sda], 10) };
 }
 
-/** Adds the peripheral device to the main Pico unless there already is one */
-export function ensurePeripheralDevice(): string {
-  const store = useConfigStore.getState();
-  const existing = findPeripheral(store);
-  if (existing) {
-    return existing.id;
-  }
-  const i2c = pickMainI2c(store);
-  return store.addDevice('peripheral', undefined, (device) => {
+const PERIPHERAL_DRIVER: GuideDriver = {
+  kind: 'peripheral',
+  pins: ({ peripheral }) => [peripheral?.i2c?.sda, peripheral?.i2c?.scl],
+  wire: (device) => {
+    const i2c = pickMainI2c(useConfigStore.getState());
     device.peripheral!.i2c = { ...device.peripheral!.i2c!, ...i2c };
-  });
-}
+  },
+};
+
+// The peripheral once it has its pins, which the main Pico can't reach it without
+export const findWiredPeripheral = (state: ConfigState) => findDriver(state, PERIPHERAL_DRIVER);
+
+/** Adds the peripheral device to the main Pico, or gives one without its pins some */
+export const ensurePeripheralDevice = () => ensureDriver(PERIPHERAL_DRIVER);

@@ -1,3 +1,4 @@
+import { DeviceKind } from '@/components/Devices/deviceRegistry';
 import { getSlotDeviceKind } from '@/components/Inputs/inputRegistry';
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
@@ -63,4 +64,37 @@ export function assignDeviceToProfile(deviceId: string, slot: proto.IProfileAssi
   if (status) {
     useConfigStore.getState().loadDefaults(status);
   }
+}
+
+// A driver a guide turns on, and the pins it's wired to there
+export interface GuideDriver {
+  kind: keyof proto.IDevice;
+  // The pins it can't work without
+  pins: (device: proto.IDevice) => (number | null | undefined)[];
+  // Puts it on the guide's pins
+  wire: (device: proto.IDevice) => void;
+}
+
+const hasPins = (driver: GuideDriver, device: proto.IDevice) =>
+  driver.pins(device).every((pin) => pin != null && pin >= 0);
+
+// The driver once it's on and has its pins. One added on the Devices page has none until they're picked.
+export function findDriver(state: ConfigState, driver: GuideDriver) {
+  const status = findDeviceStatus(state, driver.kind);
+  return status && hasPins(driver, status.device) ? status : undefined;
+}
+
+// Turns a driver on with the guide's pins, or puts one that's missing any on them. Returns its id.
+export function ensureDriver(driver: GuideDriver): string {
+  const store = useConfigStore.getState();
+  const existing = findDeviceStatus(store, driver.kind);
+  if (!existing) {
+    return store.addDevice(driver.kind as DeviceKind, undefined, driver.wire);
+  }
+  if (!hasPins(driver, existing.device)) {
+    const device = structuredClone(existing.device);
+    driver.wire(device);
+    store.updateDevice(device, existing.id);
+  }
+  return existing.id;
 }

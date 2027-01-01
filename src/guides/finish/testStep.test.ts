@@ -5,6 +5,7 @@ import '@/i18n/config';
 
 import { proto } from '@/components/SettingsContext/config';
 import { CODE_TO_HID } from '@/devices/keyboard';
+import { isUnpicked } from '../wiredInputs';
 import { describeMapping } from './testStep';
 
 vi.hoisted(() => {
@@ -50,7 +51,43 @@ describe('naming inputs in the tester', () => {
     expect(named({ mapping: { keycode: CODE_TO_HID.KeyD } }).label).toBe('D');
   });
 
+  it('calls the d-pad strum on guitars that strum with it', () => {
+    const up = { input: {}, mapping: { gamepadButton: proto.GamepadButtonType.Gamepad_DpadUp } };
+    const { GuitarHeroGuitar, RockBandGuitar, Gamepad } = proto.SubType;
+    expect(describeMapping(t, up, 0, GuitarHeroGuitar).label).toBe('Strum Up');
+    expect(describeMapping(t, up, 0, RockBandGuitar).label).toBe('Strum Up');
+    expect(describeMapping(t, up, 0, Gamepad).label).toBe('D-pad Up');
+  });
+
   it('falls back to the input number', () => {
     expect(named({ mapping: {} })).toEqual({ label: 'Input #5', kind: 'button' });
+  });
+});
+
+describe('inputs left out of the tester', () => {
+  const gpio = (pin: number): proto.IInput => ({
+    gpio: { pin, analog: false, pinMode: proto.PinMode.PullUp },
+  });
+  const state = {
+    deviceStatus: {
+      1: { device: { singleInput: { input: gpio(4) } } },
+      2: { device: { singleInput: { input: gpio(-1) } } },
+    },
+  } as unknown as Parameters<typeof isUnpicked>[0];
+  const on = (deviceid: number): proto.IInput => ({ singleInput: { deviceid } });
+
+  it('leaves out those with no pin picked, looking through devices and combos', () => {
+    expect(isUnpicked(state, gpio(-1))).toBe(true);
+    expect(isUnpicked(state, on(2))).toBe(true);
+    expect(isUnpicked(state, { shortcut: { inputs: [on(1), on(2)] } })).toBe(true);
+    expect(isUnpicked(state, { matrix: { deviceid: 3, pin: 2, outputPin: -1 } })).toBe(true);
+  });
+
+  it('keeps those wired up, or read from something plugged in', () => {
+    expect(isUnpicked(state, gpio(0))).toBe(false);
+    expect(isUnpicked(state, on(1))).toBe(false);
+    expect(isUnpicked(state, { shortcut: { inputs: [on(1), gpio(5)] } })).toBe(false);
+    const button = proto.WiiButtonType.WiiButtonClassicA;
+    expect(isUnpicked(state, { wiiButton: { deviceid: 1, button } })).toBe(false);
   });
 });

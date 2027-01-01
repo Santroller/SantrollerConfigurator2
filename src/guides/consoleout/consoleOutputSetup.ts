@@ -2,8 +2,8 @@ import { getDevicePins } from '@/components/Devices/deviceRegistry';
 import { getSlotDeviceKind } from '@/components/Inputs/inputRegistry';
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { findDeviceStatus } from '../guideConfig';
-import { ensureUsbHost, usbHostPins } from '../usb/usbHostUtils';
+import { ensureDriver, findDeviceStatus, findDriver, GuideDriver } from '../guideConfig';
+import { ensureUsbHost, USB_HOST_DRIVER, usbHostPins } from '../usb/usbHostUtils';
 import { gpWithPin } from '../wiringText';
 
 export type ConsoleTarget = 'wii' | 'ps2';
@@ -60,7 +60,29 @@ export const picoPinLabel = (gp: number | null | undefined) =>
       ? gpWithPin(gp, PICO_PHYSICAL_PIN[gp])
       : `GP${gp}`;
 
-const DEVICE_KIND = { wii: 'wiiEmulation', ps2: 'psxEmulation' } as const;
+const DRIVERS: Record<ConsoleTarget, GuideDriver> = {
+  wii: {
+    kind: 'wiiEmulation',
+    pins: ({ wiiEmulation }) => [wiiEmulation?.i2c?.sda, wiiEmulation?.i2c?.scl],
+    wire: (device) => {
+      // detectPin stays unset: the plug's device detect line is tied to its 3.3V instead
+      device.wiiEmulation!.i2c = { ...device.wiiEmulation!.i2c, ...WII_OUTPUT_I2C };
+    },
+  },
+  ps2: {
+    kind: 'psxEmulation',
+    pins: ({ psxEmulation: psx }) => [
+      psx?.dataPin,
+      psx?.commandPin,
+      psx?.clockPin,
+      psx?.acknowledgePin,
+      psx?.attentionPin,
+    ],
+    wire: (device) => {
+      Object.assign(device.psxEmulation!, PS2_OUTPUT_PINS);
+    },
+  },
+};
 
 // Profile subtypes the firmware builds a report for on each console. Anything else shows up on a
 // Wii as a Classic Controller, and sends no inputs on a PS2.
@@ -95,7 +117,7 @@ export function consoleSubtype(
 }
 
 export function findConsoleOutput(state: ConfigState, target: ConsoleTarget) {
-  return findDeviceStatus(state, DEVICE_KIND[target]);
+  return findDriver(state, DRIVERS[target]);
 }
 
 /** The pins the console output uses: the live device's, or the ones setup would add */
@@ -157,7 +179,7 @@ export function isConsoleOutputConfigured(
     findConsoleOutput(state, target) !== undefined &&
     findConsoleOutputList(state, target) !== -1 &&
     (!withUsbHost ||
-      (findDeviceStatus(state, 'usbHost') !== undefined && consoleListHasUsbSlot(state, target)))
+      (findDriver(state, USB_HOST_DRIVER) !== undefined && consoleListHasUsbSlot(state, target)))
   );
 }
 
@@ -201,7 +223,7 @@ export function pickUsbHostDp(state: ConfigState, target: ConsoleTarget): number
 
 /** The USB host pins: the live device's, or the pair setup would pick */
 export function consoleUsbHostPins(state: ConfigState, target: ConsoleTarget) {
-  const usbHost = findDeviceStatus(state, 'usbHost')?.device.usbHost;
+  const usbHost = findDriver(state, USB_HOST_DRIVER)?.device.usbHost;
   if (usbHost) {
     return usbHostPins(usbHost);
   }
@@ -210,22 +232,7 @@ export function consoleUsbHostPins(state: ConfigState, target: ConsoleTarget) {
 }
 
 /** Adds the Wii extension / PS2 controller emulation device on the recommended pins if missing */
-export function ensureConsoleOutputDevice(target: ConsoleTarget): string {
-  const store = useConfigStore.getState();
-  const existing = findConsoleOutput(store, target);
-  if (existing) {
-    return existing.id;
-  }
-  if (target === 'wii') {
-    return store.addDevice('wiiEmulation', undefined, (device) => {
-      // detectPin stays unset: the plug's device detect line is tied to its 3.3V instead
-      device.wiiEmulation!.i2c = { ...device.wiiEmulation!.i2c, ...WII_OUTPUT_I2C };
-    });
-  }
-  return store.addDevice('psxEmulation', undefined, (device) => {
-    Object.assign(device.psxEmulation!, PS2_OUTPUT_PINS);
-  });
-}
+export const ensureConsoleOutputDevice = (target: ConsoleTarget) => ensureDriver(DRIVERS[target]);
 
 /**
  * Adds a USB host port clear of the console output pins (when there isn't one), then lets
@@ -233,14 +240,16 @@ export function ensureConsoleOutputDevice(target: ConsoleTarget): string {
  */
 export function ensureConsoleUsbHost(target: ConsoleTarget) {
   const store = useConfigStore.getState();
-  if (!findDeviceStatus(store, 'usbHost')) {
+  if (!findDriver(store, USB_HOST_DRIVER)) {
     const dp = pickUsbHostDp(store, target);
     if (dp === null) {
       return;
     }
-    store.addDevice('usbHost', undefined, (device) => {
-      device.usbHost!.firstPin = dp;
-      device.usbHost!.dmFirst = false;
+    ensureDriver({
+      ...USB_HOST_DRIVER,
+      wire: (device) => {
+        Object.assign(device.usbHost!, { firstPin: dp, dmFirst: false });
+      },
     });
   }
   ensureUsbHost();
@@ -304,7 +313,7 @@ const POWER_KEY = 'santroller.guides.console-output.power';
 // The Pico runs either from the console's 3.3V or from its own USB port
 export type ConsolePower = 'console' | 'usb';
 
-export function getConsoleTarget(state?: ConfigState): ConsoleTarget {
+function getConsoleTarget(state: ConfigState): ConsoleTarget {
   try {
     const saved = localStorage.getItem(TARGET_KEY);
     if (saved === 'wii' || saved === 'ps2') {
@@ -313,19 +322,10 @@ export function getConsoleTarget(state?: ConfigState): ConsoleTarget {
   } catch {
     // Ignore storage issues
   }
-  const current = state ?? useConfigStore.getState();
-  return findConsoleOutput(current, 'ps2') && !findConsoleOutput(current, 'wii') ? 'ps2' : 'wii';
+  return findConsoleOutput(state, 'ps2') && !findConsoleOutput(state, 'wii') ? 'ps2' : 'wii';
 }
 
-export function setConsoleTarget(target: ConsoleTarget) {
-  try {
-    localStorage.setItem(TARGET_KEY, target);
-  } catch {
-    // Ignore storage issues
-  }
-}
-
-export function getConsoleUsbHost(state?: ConfigState): boolean {
+function getConsoleUsbHost(state: ConfigState): boolean {
   try {
     const saved = localStorage.getItem(USB_HOST_KEY);
     if (saved === 'yes' || saved === 'no') {
@@ -334,18 +334,10 @@ export function getConsoleUsbHost(state?: ConfigState): boolean {
   } catch {
     // Ignore storage issues
   }
-  return findDeviceStatus(state ?? useConfigStore.getState(), 'usbHost') !== undefined;
+  return findDeviceStatus(state, 'usbHost') !== undefined;
 }
 
-export function setConsoleUsbHost(enabled: boolean) {
-  try {
-    localStorage.setItem(USB_HOST_KEY, enabled ? 'yes' : 'no');
-  } catch {
-    // Ignore storage issues
-  }
-}
-
-export function getConsolePower(): ConsolePower {
+function getConsolePower(): ConsolePower {
   try {
     return localStorage.getItem(POWER_KEY) === 'usb' ? 'usb' : 'console';
   } catch {
@@ -353,10 +345,19 @@ export function getConsolePower(): ConsolePower {
   }
 }
 
-export function setConsolePower(power: ConsolePower) {
-  try {
-    localStorage.setItem(POWER_KEY, power);
-  } catch {
-    // Ignore storage issues
-  }
+// What's picked in the guide, kept with the other guides' choices
+export const CONSOLE_CHOICES = {
+  target: 'console-output.target',
+  usbHost: 'console-output.usbHost',
+  power: 'console-output.power',
+};
+
+// Unless it's been picked, each one is what it was saved as before, or what the controller is set up for
+export function consoleChoice(state: ConfigState, choices: Readonly<Record<string, string>>) {
+  const usbHost = choices[CONSOLE_CHOICES.usbHost];
+  return {
+    target: (choices[CONSOLE_CHOICES.target] as ConsoleTarget) ?? getConsoleTarget(state),
+    usbHost: usbHost ? usbHost === 'yes' : getConsoleUsbHost(state),
+    power: (choices[CONSOLE_CHOICES.power] as ConsolePower) ?? getConsolePower(),
+  };
 }

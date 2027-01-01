@@ -1,23 +1,15 @@
 import React from 'react';
-import { IconCheck, IconInfoCircle, IconPlugConnected } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  List,
-  Progress,
-  Stack,
-  Tabs,
-  Text,
-} from '@mantine/core';
+import { Box, List, Stack, Text } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { InputTestRow } from '@/guides/components/InputTestRow';
+import { GuideChoice } from '@/guides/components/GuideChoice';
+import { LiveDriver, LivePins, useGuideLive } from '@/guides/components/LiveInputs';
+import { LiveReading } from '@/guides/components/LiveReading';
+import { LiveSteps } from '@/guides/components/LiveSteps';
+import { MoreDetail } from '@/guides/components/MoreDetail';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
+import { WireTable } from '@/guides/components/WireTable';
 import { GuideStepProps } from '@/guides/types';
-import { GuideDeviceEditor } from '../../components/GuideDeviceEditor';
 import { gpPin } from '../../wiringText';
 import {
   configureAccelerometerTilt,
@@ -28,10 +20,12 @@ import {
   useTargetPin,
 } from '../guitarMappingUtils';
 
+const S = 'guides.direct-pico-guitar.steps.tilt';
+const F = 'guides.direct-pico-guitar.steps.frets';
 const TILT_PIN = 11;
 
 export interface TiltStepProps extends GuideStepProps {
-  // Shown under the intro, for a build that needs a word on where the sensor goes
+  // Shown first, for a build that needs a word on where the sensor goes
   note?: React.ReactNode;
   // What else is on the accelerometer's SDA / SCL pins, in place of the GH5 neck / MPR121 note
   i2cShared?: string;
@@ -40,155 +34,110 @@ export interface TiltStepProps extends GuideStepProps {
 export function TiltStep({ note, i2cShared, ...props }: TiltStepProps) {
   const { t } = useTranslation();
   const tiltPin = useTargetPin(GUITAR_TARGETS.TILT, TILT_PIN);
-  const pins = { pin: gpPin(tiltPin), gp: `GP${tiltPin}` };
   const i2cPins = useGuitarI2cPins();
-  const connected = useConfigStore((state) => state.connected);
+  const live = useGuideLive();
   const isAccelActive = useConfigStore(isAccelerometerTiltConfigured);
   const tiltValue = useConfigStore((s) =>
     isAccelActive ? getTargetAnalogValue(s, GUITAR_TARGETS.TILT) : 0
   );
-  const [tab, setTab] = React.useState<string | null>(() =>
-    isAccelerometerTiltConfigured(useConfigStore.getState()) ? 'i2c' : 'digital'
-  );
+  // Opens on the kind it already has, which isn't known until there's a controller
+  const [picked, setKind] = React.useState<'digital' | 'i2c'>();
+  const kind = picked ?? (isAccelActive ? 'i2c' : 'digital');
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t('guides.direct-pico-guitar.steps.tilt.intro')}</Text>
       {note}
+      <GuideChoice
+        label={t(`${S}.kindLabel`)}
+        options={[
+          { label: t(`${S}.kindDigital`), value: 'digital' },
+          { label: t(`${S}.kindI2c`), value: 'i2c' },
+        ]}
+        value={kind}
+        onChange={setKind}
+        hint={t(`${S}.kindHint.${kind}`)}
+      />
 
-      <Tabs value={tab} onChange={setTab}>
-        <Tabs.List data-guide-choice>
-          <Tabs.Tab value="digital">
-            {t('guides.direct-pico-guitar.steps.tilt.tabDigital')}
-          </Tabs.Tab>
-          <Tabs.Tab value="i2c">{t('guides.direct-pico-guitar.steps.tilt.tabI2c')}</Tabs.Tab>
-        </Tabs.List>
+      {kind === 'digital' ? (
+        <LiveSteps>
+          <List.Item>{t(`${S}.stepGround`)}</List.Item>
+          <List.Item>{t(`${S}.stepSignal`, { pin: gpPin(tiltPin) })}</List.Item>
+          <List.Item>{t(`${S}.stepMount`)}</List.Item>
+          <List.Item>
+            {t(`${S}.stepTest`)}
+            <LivePins
+              badges={false}
+              hint={t(`${S}.pinHint`)}
+              pins={[
+                {
+                  label: t(`${S}.tiltLabel`),
+                  target: GUITAR_TARGETS.TILT,
+                  color: 'teal',
+                  pin: TILT_PIN,
+                },
+              ]}
+            />
+          </List.Item>
+        </LiveSteps>
+      ) : (
+        <LiveSteps>
+          <List.Item>
+            {t(`${S}.stepI2c`)}
+            <Stack gap={4} mt={6}>
+              <WireTable
+                heading={t(`${S}.thAccelPin`)}
+                rows={[
+                  { key: 'vcc', wire: t(`${F}.neckVcc`), pin: t(`${F}.pin3v3`) },
+                  { key: 'gnd', wire: t(`${F}.neckGnd`), pin: t(`${F}.pinGnd`) },
+                  { key: 'sda', wire: t(`${F}.neckSda`), pin: i2cPins.sdaPin },
+                  { key: 'scl', wire: t(`${F}.neckScl`), pin: i2cPins.sclPin },
+                ]}
+              />
+              <Text size="xs" c="dimmed">
+                {i2cShared ?? t(`${S}.i2cShared`)}
+              </Text>
+            </Stack>
+          </List.Item>
+          <List.Item>
+            {t(`${S}.stepAccelDriver`)}
+            <LiveDriver
+              kind="accelerometer"
+              label={t(`${S}.accelDriverBtn`)}
+              activeLabel={t(`${S}.accelDriverActive`, i2cPins)}
+              active={isAccelActive}
+              onEnable={configureAccelerometerTilt}
+            />
+          </List.Item>
+          <List.Item>
+            {t(`${S}.stepAccelTest`)}
+            {live && isAccelActive && (
+              <Box my={6}>
+                <LiveReading label={t('guides.liveAnalogValue')} value={tiltValue} color="teal" />
+              </Box>
+            )}
+          </List.Item>
+        </LiveSteps>
+      )}
 
-        <Tabs.Panel value="digital" pt="xs">
-          <Stack gap="xs">
-            <Text size="sm">{t('guides.direct-pico-guitar.steps.tilt.digitalIntro')}</Text>
-            <Alert
-              color="blue"
-              icon={<IconInfoCircle size={16} />}
-              title={t('guides.direct-pico-guitar.steps.tilt.seriesTipTitle')}
-            >
-              <Text size="xs">{t('guides.direct-pico-guitar.steps.tilt.seriesTipDesc')}</Text>
-            </Alert>
-            <List type="ordered" spacing="xs" size="sm">
-              <List.Item>{t('guides.direct-pico-guitar.steps.tilt.digitalPinGnd')}</List.Item>
-              <List.Item>{t('guides.direct-pico-guitar.steps.tilt.digitalPinGp', pins)}</List.Item>
-              <List.Item>{t('guides.direct-pico-guitar.steps.tilt.digitalMount')}</List.Item>
-            </List>
-          </Stack>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="i2c" pt="xs">
-          <Stack gap="xs">
-            <Text size="sm">{t('guides.direct-pico-guitar.steps.tilt.i2cIntro')}</Text>
-            <List type="ordered" spacing="xs" size="sm">
-              <List.Item>{t('guides.direct-pico-guitar.steps.tilt.i2cVcc')}</List.Item>
-              <List.Item>{t('guides.direct-pico-guitar.steps.tilt.i2cGnd')}</List.Item>
-              <List.Item>{t('guides.direct-pico-guitar.steps.tilt.i2cSda', i2cPins)}</List.Item>
-              <List.Item>{t('guides.direct-pico-guitar.steps.tilt.i2cScl', i2cPins)}</List.Item>
-            </List>
-            <Text size="xs" c="dimmed">
-              {i2cShared ?? t('guides.direct-pico-guitar.steps.tilt.i2cShared')}
-            </Text>
-          </Stack>
-        </Tabs.Panel>
-      </Tabs>
+      <MoreDetail>
+        {kind === 'digital' ? (
+          <>
+            <Text size="sm">{t(`${S}.detailSeries`)}</Text>
+            <Text size="sm">{t(`${S}.detailInverted`)}</Text>
+          </>
+        ) : (
+          <Text size="sm">{t(`${S}.detailAxis`)}</Text>
+        )}
+      </MoreDetail>
     </Stack>
   );
 
-  const digitalBench = (
-    <>
-      <Text size="xs" c="dimmed">
-        {t('guides.direct-pico-guitar.steps.tilt.benchHint')}
-      </Text>
-
-      <InputTestRow
-        label={t('guides.direct-pico-guitar.steps.tilt.tiltLabel')}
-        target={GUITAR_TARGETS.TILT}
-        color="teal"
-        recommendedPin={TILT_PIN}
-      />
-
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={14} />}
-        title={t('guides.direct-pico-guitar.steps.tilt.invertTitle')}
-        mt="xs"
-      >
-        <Text size="xs">{t('guides.direct-pico-guitar.steps.tilt.invertDesc')}</Text>
-      </Alert>
-    </>
-  );
-
-  const accelBench = (
-    <>
-      <Card withBorder radius="md" p="sm">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t('guides.direct-pico-guitar.steps.tilt.accelDriverTitle')}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t('guides.direct-pico-guitar.steps.tilt.accelDriverDesc', i2cPins)}
-          </Text>
-          {isAccelActive ? (
-            <Badge color="teal" size="md" variant="filled" leftSection={<IconCheck size={14} />}>
-              {t('guides.direct-pico-guitar.steps.tilt.accelDriverActive', i2cPins)}
-            </Badge>
-          ) : (
-            <Button
-              size="sm"
-              color="teal"
-              leftSection={<IconPlugConnected size={16} />}
-              onClick={configureAccelerometerTilt}
-              disabled={!connected}
-            >
-              {t('guides.direct-pico-guitar.steps.tilt.accelDriverBtn')}
-            </Button>
-          )}
-        </Stack>
-      </Card>
-      {/* Its pins, which can be changed here once it's added, and the wiring follows them */}
-      <GuideDeviceEditor kind="accelerometer" />
-
-      {isAccelActive && (
-        <Stack gap={2}>
-          <Group justify="space-between">
-            <Text size="xs" c="dimmed">
-              {t('guides.direct-pico-guitar.steps.tilt.accelBenchHint')}
-            </Text>
-            <Text size="xs" style={{ fontFamily: 'monospace' }}>
-              {tiltValue} / 65535
-            </Text>
-          </Group>
-          <Progress value={(tiltValue / 65535) * 100} color="teal" size="xs" radius="sm" />
-        </Stack>
-      )}
-
-      <Alert
-        color="blue"
-        icon={<IconInfoCircle size={14} />}
-        title={t('guides.direct-pico-guitar.steps.tilt.accelAxisTitle')}
-        mt="xs"
-      >
-        <Text size="xs">{t('guides.direct-pico-guitar.steps.tilt.accelAxisDesc')}</Text>
-      </Alert>
-    </>
-  );
-
-  const workbenchContent = <Stack gap="sm">{tab === 'i2c' ? accelBench : digitalBench}</Stack>;
-
   return (
     <StepWorkbench
-      title={t('guides.direct-pico-guitar.steps.tilt.title')}
-      badge={t('guides.direct-pico-guitar.steps.tilt.badge')}
-      badgeColor="teal"
-      description={t('guides.direct-pico-guitar.steps.tilt.description', pins)}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}

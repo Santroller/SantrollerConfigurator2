@@ -141,9 +141,13 @@ export function GuideCatalogPage() {
                   {t(`guides.categories.${guide.category}`, guide.category)}
                 </Badge>
 
-                <Text size="xs" c="dimmed">
-                  {t('guides.stepCount', { count: guide.steps.length })}
-                </Text>
+                {guide.steps.length > 1 && (
+                  <Text size="xs" c="dimmed">
+                    {t(guide.page ? 'guides.sections.count' : 'guides.stepCount', {
+                      count: guide.steps.length,
+                    })}
+                  </Text>
+                )}
               </Group>
 
               <div>

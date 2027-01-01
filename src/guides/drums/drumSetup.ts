@@ -6,9 +6,7 @@ import { wiredInput } from '../wiredInputs';
 
 // Every piezo goes through one multiplexer, so a single ADC pin reads them all (with velocity)
 export const MUX_COM_PIN = 26;
-export const MUX_COM_PHYSICAL_PIN = 31;
 export const MUX_SELECT_PINS = [2, 3, 4, 5];
-export const MUX_SELECT_PHYSICAL_PINS = [4, 5, 6, 7];
 
 export type DrumFamily = 'gh' | 'rb';
 export type MuxChip = '74hc4051' | 'cd4051' | '74hc4067' | 'cd4067';
@@ -97,9 +95,45 @@ export function sameOutput(a: proto.IOutput | null | undefined, b: proto.IOutput
   return a?.[key as keyof proto.IOutput] === value;
 }
 
+// The multiplexer the drum kit's pads are on, whatever pins it's been moved to, or one that's on the
+// guide's pin
 export function findMux(state: ConfigState) {
-  return Object.values(state.deviceStatus).find(
-    (d) => d.device.multiplexer?.inputPin === MUX_COM_PIN
+  const statuses = Object.values(state.deviceStatus);
+  const pad = statuses
+    .flatMap((d) => d.device.drumKit?.pads ?? [])
+    .find((p) => p.input?.multiplexer != null);
+  const used = pad && state.deviceStatus[pad.input!.multiplexer!.deviceid];
+  return used?.device.multiplexer
+    ? used
+    : statuses.find((d) => d.device.multiplexer?.inputPin === MUX_COM_PIN);
+}
+
+const picked = (pin: number | null | undefined, guide: number) =>
+  pin != null && pin >= 0 ? pin : guide;
+
+// The multiplexer's pins once it's on, or the ones it's added with
+export function muxPins(mux: proto.IMultiplexerDevice | null | undefined) {
+  const [s0, s1, s2, s3] = [mux?.s0Pin, mux?.s1Pin, mux?.s2Pin, mux?.s3Pin].map((pin, i) =>
+    picked(pin, MUX_SELECT_PINS[i])
+  );
+  return { com: picked(mux?.inputPin, MUX_COM_PIN), s0, s1, s2, s3 };
+}
+
+// The chip a multiplexer is set up as
+export function muxChip(mux: proto.IMultiplexerDevice | null | undefined) {
+  return MUX_CHIPS.find((c) => c.sixteen === !!mux?.sixteenChannel && c.slow === !!mux?.slow)
+    ?.value;
+}
+
+// Whether the multiplexer has its pins, and every pad of the profile's kit is on its channel
+export function isDrumMuxConfigured(state: ConfigState) {
+  const mux = findMux(state)?.device.multiplexer;
+  const pins = mux && [mux.inputPin, mux.s0Pin, mux.s1Pin, mux.s2Pin];
+  const family = drumFamily(state);
+  return (
+    !!pins?.every((pin) => pin >= 0) &&
+    (!mux!.sixteenChannel || mux!.s3Pin >= 0) &&
+    countMappedPads(state, family) === DRUM_PADS.filter((pad) => padOutput(pad, family)).length
   );
 }
 
@@ -147,12 +181,20 @@ export function configureDrumMux(family: DrumFamily, chip: MuxChip) {
   if (existing) {
     id = existing.id;
     // Pins changed on the wiring step stay where they are, only the chip's settings change
-    const current = existing.device.multiplexer!;
-    const s3Pin = sixteen ? (current.s3Pin >= 0 ? current.s3Pin : MUX_SELECT_PINS[3]) : -1;
+    const pins = muxPins(existing.device.multiplexer);
     useConfigStore.getState().updateDevice(
       {
         ...existing.device,
-        multiplexer: { ...current, sixteenChannel: sixteen, slow, s3Pin },
+        multiplexer: {
+          ...existing.device.multiplexer!,
+          inputPin: pins.com,
+          s0Pin: pins.s0,
+          s1Pin: pins.s1,
+          s2Pin: pins.s2,
+          s3Pin: sixteen ? pins.s3 : -1,
+          sixteenChannel: sixteen,
+          slow,
+        },
       },
       id
     );

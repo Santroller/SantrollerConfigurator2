@@ -1,270 +1,145 @@
-import React, { useState } from 'react';
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconCpu,
-  IconInfoCircle,
-  IconPlugConnected,
-  IconRefresh,
-  IconUsb,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconRefresh, IconUsb } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Image,
-  Paper,
-  SegmentedControl,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core';
-import { proto } from '@/components/SettingsContext/config';
+import { create } from 'zustand';
+import { Alert, Badge, Box, Button, List, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
+import { GuideChoice } from '../components/GuideChoice';
 import { GuideList } from '../components/GuideList';
+import { GuidePhoto } from '../components/GuidePhoto';
+import { DriverSettings, LiveDriver, LiveOnly, useGuideLive } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { MoreDetail } from '../components/MoreDetail';
+import { PinTable } from '../components/PinTable';
 import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { findDeviceStatus } from '../guideConfig';
+import { findDeviceStatus, findDriver } from '../guideConfig';
 import { GuideStepProps } from '../types';
-import { ensureUsbHostDevice, usbHostPins } from '../usb/usbHostUtils';
+import { USB_HOST_DRIVER, usbHostPins } from '../usb/usbHostUtils';
 import {
   gpPin,
-  picoGpPinExample,
-  picoPinWithLabel,
-  picoUsbHostPin,
   pinNum,
+  pinWithLabel,
+  WireColour,
   wireColour,
   wireColours,
   WIRING,
 } from '../wiringText';
 import {
   addXbox360Rf,
+  findWiredXbox360Rf,
   findXbox360RfDevice,
   getXbox360RfModel,
+  rfAdded,
   setXbox360RfModel,
   Xbox360RfModel,
 } from './xbox360RfUtils';
 
-// Step 1: Model Selection & Supplies Overview
+const P = 'guides.xbox360-rf.steps';
+
 // The RF module's pins and the USB host port's: the drivers' own once they're added, which can be
 // changed on the wiring step, or the ones they're added with
 function useRfPins() {
-  const rf = useConfigStore(findXbox360RfDevice)?.xbox360Rf;
+  const rf = useConfigStore(findWiredXbox360Rf)?.device.xbox360Rf;
   const usb = usbHostPins(
-    useConfigStore((state) => findDeviceStatus(state, 'usbHost'))?.device.usbHost
+    useConfigStore((state) => findDriver(state, USB_HOST_DRIVER))?.device.usbHost
   );
-  const pin = (value: number | null | undefined, fallback: number) =>
-    value != null && value >= 0 ? value : fallback;
+  const sync = rf?.syncPin ?? 6;
   return {
-    ...usb,
-    data: pin(rf?.dataPin, 4),
-    clock: pin(rf?.clockPin, 5),
-    sync: pin(rf?.syncPin, 6),
-    dpPin: gpPin(usb.dp),
-    dmPin: gpPin(usb.dm),
+    data: gpPin(rf?.dataPin ?? 4),
+    clock: gpPin(rf?.clockPin ?? 5),
+    sync: gpPin(sync >= 0 ? sync : 6),
+    dp: gpPin(usb.dp),
+    dm: gpPin(usb.dm),
   };
 }
 
-// The drivers' pins, which can be changed once they're added
-function RfDeviceEditors() {
+const useRfAdded = () => useConfigStore(rfAdded);
+
+// What's been picked before there's a module to set it on
+const usePickedModel = create<{ model?: Xbox360RfModel }>(() => ({}));
+
+// The module's own model once it's added, shared between every part of the guide
+function useRfModel(): [Xbox360RfModel, (model: Xbox360RfModel) => void] {
+  const picked = usePickedModel((state) => state.model);
+  const model = useConfigStore((state) =>
+    picked && !findXbox360RfDevice(state) ? picked : getXbox360RfModel(state)
+  );
+  return [
+    model,
+    (next) => {
+      usePickedModel.setState({ model: next });
+      setXbox360RfModel(next);
+    },
+  ];
+}
+
+function ModelPicker() {
+  const { t } = useTranslation();
+  const S = `${P}.rf-intro`;
+  const [model, setModel] = useRfModel();
   return (
-    <>
-      <GuideDeviceEditor kind="xbox360Rf" />
-      <GuideDeviceEditor kind="usbHost" />
-    </>
+    <GuideChoice
+      label={t(`${S}.modelSelectLabel`)}
+      value={model}
+      onChange={setModel}
+      options={[
+        { label: t(`${S}.modelFat`), value: 'fat' },
+        { label: t(`${S}.modelSlim`), value: 'slim' },
+      ]}
+      hint={t(model === 'fat' ? `${S}.modelFatHint` : `${S}.modelSlimHint`)}
+    />
   );
 }
 
+// The model picked for the whole guide, above its sections
+export function ModelHeader() {
+  return (
+    <Box mb="md">
+      <ModelPicker />
+    </Box>
+  );
+}
+
+function ModulePhoto({ model }: { model: Xbox360RfModel }) {
+  const { t } = useTranslation();
+  const fat = model === 'fat';
+  return (
+    <GuidePhoto
+      src={fat ? '/guides/xbox360rf/fat-pinout.jpg' : '/guides/xbox360rf/slim-scheme.jpg'}
+      alt={t(`guides.common.imageAlt.${fat ? 'rfFatPinout' : 'rfSlimScheme'}`)}
+      caption={t(`${P}.rf-intro.${fat ? 'fatPreviewCaption' : 'slimPreviewCaption'}`)}
+    />
+  );
+}
+
+// Model Selection & Supplies Overview
 export function Xbox360RfIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const pins = useRfPins();
-  const [model, setModelState] = useState<Xbox360RfModel>(() => getXbox360RfModel());
-
-  const handleModelChange = (val: Xbox360RfModel) => {
-    setModelState(val);
-    setXbox360RfModel(val);
-  };
-
-  const isFat = model === 'fat';
+  const S = `${P}.rf-intro`;
+  const [model] = useRfModel();
 
   const guideContent = (
     <Stack gap="md">
-      <Stack gap={4}>
-        <Text size="xs" fw={700} c="dimmed">
-          {t('guides.xbox360-rf.steps.rf-intro.modelSelectLabel')}
-        </Text>
-        <SegmentedControl
-          data-guide-choice
-          size="sm"
-          value={model}
-          onChange={(v) => handleModelChange(v as Xbox360RfModel)}
-          data={[
-            {
-              label: t('guides.xbox360-rf.steps.rf-intro.modelFat'),
-              value: 'fat',
-            },
-            {
-              label: t('guides.xbox360-rf.steps.rf-intro.modelSlim'),
-              value: 'slim',
-            },
-          ]}
-        />
-      </Stack>
-
-      <Text size="sm">{t('guides.xbox360-rf.steps.rf-intro.intro')}</Text>
-
-      {isFat ? (
-        <Stack gap={4}>
-          <Image
-            src="/guides/xbox360rf/fat-pinout.jpg"
-            radius="md"
-            alt={t('guides.common.imageAlt.rfFatPinout')}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.xbox360-rf.steps.rf-intro.fatPreviewCaption')}
-          </Text>
-        </Stack>
-      ) : (
-        <Stack gap={4}>
-          <Image
-            src="/guides/xbox360rf/slim-scheme.jpg"
-            radius="md"
-            alt={t('guides.common.imageAlt.rfSlimScheme')}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.xbox360-rf.steps.rf-intro.slimPreviewCaption')}
-          </Text>
-        </Stack>
-      )}
-
-      <Alert
-        color="red"
-        icon={<IconAlertTriangle size={16} />}
-        title={t('guides.xbox360-rf.steps.rf-intro.voltageWarningTitle')}
-      >
-        {t('guides.xbox360-rf.steps.rf-intro.voltageWarningText')}
-      </Alert>
+      <Text size="sm">{t(`${S}.intro`)}</Text>
+      <Box maw={560}>
+        <ModulePhoto model={model} />
+      </Box>
 
       <Title order={4}>{t('guides.common.suppliesTitle')}</Title>
-      <GuideList
-        iconColor="green"
-        items={t('guides.xbox360-rf.steps.rf-intro.supplies', { returnObjects: true })}
-      />
+      <GuideList iconColor="green" items={t(`${S}.supplies`, { returnObjects: true })} />
 
-      <Title order={4}>{t('guides.xbox360-rf.steps.rf-intro.twoInterfacesTitle')}</Title>
-      <Text size="sm">{t('guides.xbox360-rf.steps.rf-intro.twoInterfacesText')}</Text>
-      <GuideList
-        iconColor="blue"
-        items={t('guides.xbox360-rf.steps.rf-intro.twoInterfacesList', {
-          returnObjects: true,
-          ...pins,
-        })}
-      />
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Group justify="space-between" align="center">
-            <Text fw={700} size="sm">
-              {t('guides.xbox360-rf.steps.rf-intro.architectureOverviewTitle')}
-            </Text>
-            <Badge color={isFat ? 'green' : 'teal'} size="sm" variant="light">
-              {isFat
-                ? t('guides.xbox360-rf.steps.rf-intro.badgeFat')
-                : t('guides.xbox360-rf.steps.rf-intro.badgeSlim')}
-            </Badge>
-          </Group>
-          <Text size="xs" c="dimmed">
-            {t('guides.xbox360-rf.steps.rf-intro.architectureOverviewDesc')}
-          </Text>
-
-          <Table striped highlightOnHover withTableBorder withColumnBorders>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t('guides.common.thSignal')}</Table.Th>
-                <Table.Th>{t('guides.xbox360-rf.steps.rf-intro.thTarget')}</Table.Th>
-                <Table.Th>{t('guides.xbox360-rf.steps.rf-intro.thPurpose')}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              <Table.Tr>
-                <Table.Td>
-                  <SignalLabel colour="red">3.3V VCC</SignalLabel>
-                </Table.Td>
-                <Table.Td>{picoPinWithLabel(36, '3V3 OUT')}</Table.Td>
-                <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descPower')}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <SignalLabel colour="black">GND</SignalLabel>
-                </Table.Td>
-                <Table.Td>{picoPinWithLabel(38, 'GND')}</Table.Td>
-                <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descGnd')}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <SignalLabel colour="grey">USB D-</SignalLabel>
-                </Table.Td>
-                <Table.Td>Pico GP{pins.dm}</Table.Td>
-                {/* One description for both data lines */}
-                <Table.Td rowSpan={2}>{t('guides.xbox360-rf.steps.rf-intro.descUsb')}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <SignalLabel colour="green">USB D+</SignalLabel>
-                </Table.Td>
-                <Table.Td>Pico GP{pins.dp}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <SignalLabel colour="yellow">{t(`${WIRING}.serialData`)}</SignalLabel>
-                </Table.Td>
-                <Table.Td>{picoGpPinExample(`GP${pins.data}`)}</Table.Td>
-                <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descSerialData')}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <SignalLabel colour="blue">{t(`${WIRING}.serialClock`)}</SignalLabel>
-                </Table.Td>
-                <Table.Td>{picoGpPinExample(`GP${pins.clock}`)}</Table.Td>
-                <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descSerialClock')}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td>
-                  <SignalLabel colour="grey">
-                    {t('guides.xbox360-rf.pinout.syncButtonOpt')}
-                  </SignalLabel>
-                </Table.Td>
-                <Table.Td>{picoGpPinExample(`GP${pins.sync}`)}</Table.Td>
-                <Table.Td>{t('guides.xbox360-rf.steps.rf-intro.descSync')}</Table.Td>
-              </Table.Tr>
-            </Table.Tbody>
-          </Table>
-        </Stack>
-      </Card>
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.detailUsb`)}</Text>
+        <Text size="sm">{t(`${S}.detailSerial`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t('guides.xbox360-rf.steps.rf-intro.title')}
-      badge={
-        isFat
-          ? t('guides.xbox360-rf.steps.rf-intro.badgeFat')
-          : t('guides.xbox360-rf.steps.rf-intro.badgeSlim')
-      }
-      badgeColor={isFat ? 'green' : 'teal'}
-      description={t('guides.xbox360-rf.steps.rf-intro.description')}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
       onNext={props.onNext}
@@ -273,552 +148,211 @@ export function Xbox360RfIntroStep(props: GuideStepProps) {
   );
 }
 
-// Step 2: Wiring Step (Dynamically renders chosen Fat or Slim pinout & diagram)
+// Where each of the module's pins goes
+function ModulePins({ model }: { model: Xbox360RfModel }) {
+  const { t } = useTranslation();
+  const S = `${P}.rf-wiring`;
+  const pins = useRfPins();
+  const power = pinWithLabel(36, '3V3 OUT');
+  const gnd = pinWithLabel(38, 'GND');
+  const optionalSync = t(`${S}.optionalPin`, { pin: pins.sync });
+  const serialData = t(`${WIRING}.serialData`);
+  const serialClock = t(`${WIRING}.serialClock`);
+  const syncButton = t(`${S}.syncButton`);
+
+  if (model === 'fat') {
+    const row = (pin: string, pad: string, colour: WireColour, signal: string, to: string) => ({
+      key: pin,
+      cells: [pin, pad, <SignalLabel colour={colour}>{signal}</SignalLabel>, to],
+    });
+    const top = (n: number) => t(`${WIRING}.topPin`, { n });
+    const bottom = (n: number) => t(`${WIRING}.bottomPin`, { n });
+    return (
+      <PinTable
+        headings={[
+          t(`${S}.thHeaderPin`),
+          t(`${S}.thTestPoint`),
+          t('guides.common.thSignal'),
+          t('guides.common.thPicoPin'),
+        ]}
+        rows={[
+          row(top(1), 'TP18', 'red', '3.3V', power),
+          row(top(2), 'TP13', 'grey', 'USB D-', pins.dm),
+          row(top(3), 'TP14', 'green', 'USB D+', pins.dp),
+          row(`${top(4)} / ${bottom(4)}`, 'TP9 / TP10', 'black', 'GND', gnd),
+          row(bottom(1), '-', 'grey', syncButton, optionalSync),
+          row(bottom(2), 'TP16', 'yellow', serialData, pins.data),
+          row(bottom(3), 'TP15', 'blue', serialClock, pins.clock),
+        ]}
+      />
+    );
+  }
+
+  const row = (pin: string, colours: WireColour[], signal: string, to: string) => ({
+    key: pin,
+    cells: [
+      pin,
+      <SignalLabel colour={colours}>
+        {colours.length > 1 ? wireColours(...colours) : wireColour(colours[0])}
+      </SignalLabel>,
+      signal,
+      to,
+    ],
+  });
+  return (
+    <PinTable
+      headings={[
+        t(`${S}.thSlimPin`),
+        t(`${S}.thColor`),
+        t('guides.common.thSignal'),
+        t('guides.common.thPicoPin'),
+      ]}
+      rows={[
+        row(pinNum(2), ['pink'], serialData, pins.data),
+        row(pinNum(3), ['cyan', 'blue'], serialClock, pins.clock),
+        row(pinNum(5), ['grey', 'white'], 'USB D-', pins.dm),
+        row(pinNum(6), ['green'], 'USB D+', pins.dp),
+        row(pinNum(12), ['orange'], '3.3V', power),
+        row(pinNum(13), ['yellow'], syncButton, pins.sync),
+        row(t(`${S}.mountingPad`), ['black'], 'GND', gnd),
+      ]}
+    />
+  );
+}
+
+// Turns on the module and the USB port its receiver uses
+function RfDriver({ model }: { model: Xbox360RfModel }) {
+  const { t } = useTranslation();
+  const S = `${P}.rf-wiring`;
+  const added = useRfAdded();
+  return (
+    <>
+      <LiveDriver
+        label={t(`${S}.enableBtn`)}
+        activeLabel={t(`${S}.activeBadge`)}
+        active={added}
+        onEnable={() => addXbox360Rf(model)}
+      />
+      <LiveOnly>
+        {added && (
+          <Stack gap="xs">
+            <DriverSettings kind="xbox360Rf" />
+            <DriverSettings kind="usbHost" />
+          </Stack>
+        )}
+      </LiveOnly>
+    </>
+  );
+}
+
+// Wiring, for whichever module was picked
 export function Xbox360RfWiringStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const pins = useRfPins();
-  const [model, setModelState] = useState<Xbox360RfModel>(() => getXbox360RfModel());
-
-  const handleModelChange = (val: Xbox360RfModel) => {
-    setModelState(val);
-    setXbox360RfModel(val);
-  };
-
-  const isFat = model === 'fat';
-  const connected = useConfigStore((state) => state.connected);
-  const rfDevice = useConfigStore(findXbox360RfDevice);
-  const usbHost = useConfigStore((state) => findDeviceStatus(state, 'usbHost'));
-  const added = !!rfDevice && !!usbHost;
+  const S = `${P}.rf-wiring`;
+  const [model] = useRfModel();
+  const fat = model === 'fat';
 
   const guideContent = (
     <Stack gap="md">
-      <Stack gap={4}>
-        <Text size="xs" fw={700} c="dimmed">
-          {t('guides.xbox360-rf.steps.rf-intro.modelSelectLabel')}
-        </Text>
-        <SegmentedControl
-          data-guide-choice
-          size="xs"
-          value={model}
-          onChange={(v) => handleModelChange(v as Xbox360RfModel)}
-          data={[
-            {
-              label: t('guides.xbox360-rf.steps.rf-intro.modelFat'),
-              value: 'fat',
-            },
-            {
-              label: t('guides.xbox360-rf.steps.rf-intro.modelSlim'),
-              value: 'slim',
-            },
-          ]}
-        />
-      </Stack>
-
-      {isFat ? (
-        <>
-          <Text size="sm">{t('guides.xbox360-rf.steps.rf-fat.intro')}</Text>
-
-          <Image
-            src="/guides/xbox360rf/fat-pinout.jpg"
-            radius="md"
-            alt={t('guides.common.imageAlt.rfFatPinout')}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.xbox360-rf.steps.rf-fat.connectorCaption')}
-          </Text>
-
-          <Title order={4}>{t('guides.xbox360-rf.steps.rf-fat.testPointsTitle')}</Title>
-          <Text size="sm">{t('guides.xbox360-rf.steps.rf-fat.testPointsDesc')}</Text>
-
-          <Image
-            src="/guides/xbox360rf/fat-test-points.jpg"
-            radius="md"
-            alt={t('guides.common.imageAlt.rfFatTestPoints')}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.xbox360-rf.steps.rf-fat.testPointsCaption')}
-          </Text>
-
-          <Title order={4}>{t('guides.xbox360-rf.steps.rf-fat.wiringStepsTitle')}</Title>
-          <GuideList
-            type="ordered"
-            iconColor="green"
-            items={t('guides.xbox360-rf.steps.rf-fat.wiringSteps', {
-              returnObjects: true,
-              ...pins,
-            })}
-          />
-        </>
-      ) : (
-        <>
-          <Text size="sm">{t('guides.xbox360-rf.steps.rf-slim.intro')}</Text>
-
-          <Image
-            src="/guides/xbox360rf/slim-scheme.jpg"
-            radius="md"
-            alt={t('guides.common.imageAlt.rfSlimScheme')}
-          />
-          <Text size="xs" c="dimmed" ta="center">
-            {t('guides.xbox360-rf.steps.rf-slim.schemeCaption')}
-          </Text>
-
-          <Title order={4}>{t('guides.xbox360-rf.steps.rf-slim.wiringStepsTitle')}</Title>
-          <GuideList
-            type="ordered"
-            iconColor="teal"
-            items={t('guides.xbox360-rf.steps.rf-slim.wiringSteps', {
-              returnObjects: true,
-              ...pins,
-            })}
-          />
-
-          <Alert
-            color="blue"
-            icon={<IconInfoCircle size={16} />}
-            title={t('guides.xbox360-rf.steps.rf-slim.syncPinNoteTitle')}
-          >
-            {t('guides.xbox360-rf.steps.rf-slim.syncPinNoteText')}
-          </Alert>
-        </>
-      )}
-
-      <Alert
-        color="teal"
-        icon={<IconUsb size={16} />}
-        title={t('guides.xbox360-rf.steps.rf-wiring.usbNoteTitle')}
-      >
-        {t('guides.xbox360-rf.steps.rf-wiring.usbNoteText', pins)}
+      <Alert color="red" icon={<IconAlertTriangle size={16} />} title={t(`${S}.voltageTitle`)}>
+        {t(`${S}.voltageText`)}
       </Alert>
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Group justify="space-between" align="center">
-            <Text fw={700} size="sm">
-              {isFat
-                ? t('guides.xbox360-rf.steps.rf-fat.pinoutTableTitle')
-                : t('guides.xbox360-rf.steps.rf-slim.pinoutTableTitle')}
-            </Text>
-            <Badge color={isFat ? 'green' : 'teal'} size="sm" variant="light">
-              {isFat
-                ? t('guides.xbox360-rf.pinout.modelFatShort')
-                : t('guides.xbox360-rf.pinout.modelSlimShort')}
-            </Badge>
-          </Group>
-          <Text size="xs" c="dimmed">
-            {isFat
-              ? t('guides.xbox360-rf.steps.rf-fat.pinoutTableDesc')
-              : t('guides.xbox360-rf.steps.rf-slim.pinoutTableDesc')}
-          </Text>
-
-          {isFat ? (
-            <Table striped highlightOnHover withTableBorder withColumnBorders>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>{t('guides.xbox360-rf.steps.rf-fat.thHeaderPin')}</Table.Th>
-                  <Table.Th>{t('guides.xbox360-rf.steps.rf-fat.thTestPoint')}</Table.Th>
-                  <Table.Th>{t('guides.xbox360-rf.steps.rf-fat.thFunction')}</Table.Th>
-                  <Table.Th>{t('guides.xbox360-rf.steps.rf-fat.thConnectTo')}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                <Table.Tr>
-                  <Table.Td>{t(`${WIRING}.topPin`, { n: 1 })}</Table.Td>
-                  <Table.Td>TP18</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="red">+3.3V VCC</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{picoPinWithLabel(36, '3V3')}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{t(`${WIRING}.topPin`, { n: 2 })}</Table.Td>
-                  <Table.Td>TP13</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="grey">USB D-</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{picoUsbHostPin(`GP${pins.dm}`, 'D-')}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{t(`${WIRING}.topPin`, { n: 3 })}</Table.Td>
-                  <Table.Td>TP14</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="green">USB D+</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{picoUsbHostPin(`GP${pins.dp}`, 'D+')}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{t(`${WIRING}.topPin`, { n: 4 })}</Table.Td>
-                  <Table.Td>TP9 / TP10</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="black">GND</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{picoPinWithLabel(38, 'GND')}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{t(`${WIRING}.bottomPin`, { n: 1 })}</Table.Td>
-                  <Table.Td>{t('guides.xbox360-rf.pinout.buttonContact')}</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="grey">
-                      {t('guides.xbox360-rf.pinout.syncPower')}
-                    </SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{t(`${WIRING}.picoGpPinOptional`)}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{t(`${WIRING}.bottomPin`, { n: 2 })}</Table.Td>
-                  <Table.Td>TP16</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="yellow">{t(`${WIRING}.serialData`)}</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>Pico GP{pins.data}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{t(`${WIRING}.bottomPin`, { n: 3 })}</Table.Td>
-                  <Table.Td>TP15</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="blue">{t(`${WIRING}.serialClock`)}</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>Pico GP{pins.clock}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{t(`${WIRING}.bottomPin`, { n: 4 })}</Table.Td>
-                  <Table.Td>TP9 / TP10</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="black">GND</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>Pico GND</Table.Td>
-                </Table.Tr>
-              </Table.Tbody>
-            </Table>
-          ) : (
-            <Table striped highlightOnHover withTableBorder withColumnBorders>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>{t('guides.xbox360-rf.steps.rf-slim.thSlimPin')}</Table.Th>
-                  <Table.Th>{t('guides.xbox360-rf.steps.rf-slim.thColor')}</Table.Th>
-                  <Table.Th>{t('guides.xbox360-rf.steps.rf-slim.thFunction')}</Table.Th>
-                  <Table.Th>{t('guides.xbox360-rf.steps.rf-slim.thConnectTo')}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                <Table.Tr>
-                  <Table.Td>{pinNum(2)}</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="pink">{wireColour('pink')}</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{t(`${WIRING}.serialData`)}</Table.Td>
-                  <Table.Td>Pico GP{pins.data}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{pinNum(3)}</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour={['cyan', 'blue']}>
-                      {wireColours('cyan', 'blue')}
-                    </SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{t(`${WIRING}.serialClock`)}</Table.Td>
-                  <Table.Td>Pico GP{pins.clock}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{pinNum(5)}</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour={['grey', 'white']}>
-                      {wireColours('grey', 'white')}
-                    </SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{t(`${WIRING}.usbDataMinus`)}</Table.Td>
-                  <Table.Td>{picoUsbHostPin(`GP${pins.dm}`, 'D-')}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{pinNum(6)}</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="green">{wireColour('green')}</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{t(`${WIRING}.usbDataPlus`)}</Table.Td>
-                  <Table.Td>{picoUsbHostPin(`GP${pins.dp}`, 'D+')}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{pinNum(12)}</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="orange">{wireColour('orange')}</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{t(`${WIRING}.power3v3`)}</Table.Td>
-                  <Table.Td>{picoPinWithLabel(36, '3V3 OUT')}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{pinNum(13)}</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="yellow">{wireColour('yellow')}</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{t('guides.xbox360-rf.pinout.syncPowerButton')}</Table.Td>
-                  <Table.Td>{picoGpPinExample(`GP${pins.sync}`)}</Table.Td>
-                </Table.Tr>
-                <Table.Tr>
-                  <Table.Td>{t('guides.xbox360-rf.pinout.mountingPad')}</Table.Td>
-                  <Table.Td>
-                    <SignalLabel colour="black">{wireColour('black')}</SignalLabel>
-                  </Table.Td>
-                  <Table.Td>{t(`${WIRING}.groundGnd`)}</Table.Td>
-                  <Table.Td>{picoPinWithLabel(38, 'GND')}</Table.Td>
-                </Table.Tr>
-              </Table.Tbody>
-            </Table>
-          )}
-        </Stack>
-      </Card>
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t('guides.xbox360-rf.steps.rf-wiring.driverTitle')}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t('guides.xbox360-rf.steps.rf-wiring.driverDesc', pins)}
-          </Text>
-          {added ? (
-            <Badge color="teal" size="md" variant="filled" leftSection={<IconCheck size={14} />}>
-              {t('guides.xbox360-rf.steps.rf-wiring.driverAdded')}
-            </Badge>
-          ) : (
-            <Button
-              size="sm"
-              color={isFat ? 'green' : 'teal'}
-              leftSection={<IconCpu size={16} />}
-              onClick={() => addXbox360Rf(model)}
-              disabled={!connected}
-            >
-              {isFat
-                ? t('guides.xbox360-rf.steps.rf-sync.addFatBtn')
-                : t('guides.xbox360-rf.steps.rf-sync.addSlimBtn')}
-            </Button>
-          )}
-        </Stack>
-      </Card>
-      {/* Their pins, which can be changed here once they're added, and the wiring follows them */}
-      <RfDeviceEditors />
+      <LiveSteps>
+        <List.Item>
+          {t(fat ? `${S}.stepFat` : `${S}.stepSlim`)}
+          <Stack gap="sm" my={6}>
+            <ModulePins model={model} />
+            {fat ? (
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <ModulePhoto model={model} />
+                <GuidePhoto
+                  src="/guides/xbox360rf/fat-test-points.jpg"
+                  alt={t('guides.common.imageAlt.rfFatTestPoints')}
+                  caption={t(`${S}.testPointsCaption`)}
+                />
+              </SimpleGrid>
+            ) : (
+              <Box maw={560}>
+                <ModulePhoto model={model} />
+              </Box>
+            )}
+          </Stack>
+        </List.Item>
+        <List.Item>
+          {t(`${S}.stepDriver`)}
+          <RfDriver model={model} />
+        </List.Item>
+      </LiveSteps>
+      <MoreDetail>
+        <Text size="sm">{t(`${S}.detailUsb`)}</Text>
+        <Text size="sm">{t(fat ? `${S}.detailSyncFat` : `${S}.detailSyncSlim`)}</Text>
+      </MoreDetail>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={
-        isFat
-          ? t('guides.xbox360-rf.steps.rf-fat.title')
-          : t('guides.xbox360-rf.steps.rf-slim.title')
-      }
-      badge={
-        isFat
-          ? t('guides.xbox360-rf.steps.rf-fat.badge')
-          : t('guides.xbox360-rf.steps.rf-slim.badge')
-      }
-      badgeColor={isFat ? 'green' : 'teal'}
-      description={
-        isFat
-          ? t('guides.xbox360-rf.steps.rf-fat.description')
-          : t('guides.xbox360-rf.steps.rf-slim.description')
-      }
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
-      // Moving on adds the module and its USB port too, so they aren't missed by not pressing the button
-      onNext={() => {
-        if (connected && !added) {
-          addXbox360Rf(model);
-        }
-        props.onNext?.();
-      }}
+      onNext={props.onNext}
       onPrevious={props.onPrevious}
     />
   );
 }
 
-// Step 3: Live Configuration, Sync & Save
-// Step 3: Adding the module and syncing controllers to it. Their profiles are made in the next step.
+// Syncing controllers to the module. Their profiles are made in the next step.
 export function Xbox360RfSyncStep(props: GuideStepProps) {
   const { t } = useTranslation();
-  const connected = useConfigStore((state) => state.connected);
-  const existingRfEntry = useConfigStore(findXbox360RfDevice);
-  const pins = useRfPins();
-  const usbHost = useConfigStore((state) => findDeviceStatus(state, 'usbHost'))?.device.usbHost;
-  const usbReady = usbHost != null;
-  const usbPins = usbHostPins(usbHost);
+  const S = `${P}.rf-sync`;
+  const live = useGuideLive();
+  const added = useRfAdded();
   const scanBluetooth = useConfigStore((state) => state.scanBluetooth);
   const scanningBluetooth = useConfigStore((state) => state.scanningBluetooth);
-
-  const [model, setModelState] = useState<Xbox360RfModel>(() => getXbox360RfModel());
-
-  const handleModelChange = (val: Xbox360RfModel) => {
-    setModelState(val);
-    setXbox360RfModel(val);
-  };
-
-  const isFat = model === 'fat';
-
-  const hasRfDevice = existingRfEntry !== undefined;
-  const rfData = existingRfEntry?.xbox360Rf;
-
-  const handleAddDevice = () => addXbox360Rf(model);
+  const [model] = useRfModel();
 
   const guideContent = (
     <Stack gap="md">
-      <Stack gap={4}>
-        <Text size="xs" fw={700} c="dimmed">
-          {t('guides.xbox360-rf.steps.rf-intro.modelSelectLabel')}
-        </Text>
-        <SegmentedControl
-          data-guide-choice
-          size="xs"
-          value={model}
-          onChange={(v) => handleModelChange(v as Xbox360RfModel)}
-          data={[
-            {
-              label: t('guides.xbox360-rf.steps.rf-intro.modelFat'),
-              value: 'fat',
-            },
-            {
-              label: t('guides.xbox360-rf.steps.rf-intro.modelSlim'),
-              value: 'slim',
-            },
-          ]}
-        />
-      </Stack>
-
-      <Text size="sm">{t('guides.xbox360-rf.steps.rf-sync.intro')}</Text>
-
-      <Title order={4}>{t('guides.xbox360-rf.steps.rf-sync.syncInstructionsTitle')}</Title>
-      <GuideList
-        type="ordered"
-        iconColor="green"
-        items={t('guides.xbox360-rf.steps.rf-sync.syncSteps', { returnObjects: true, ...pins })}
-      />
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Paper withBorder p="md" radius="md" bg="var(--mantine-color-body)">
-        <Stack gap="sm">
-          <Group justify="space-between" align="center">
-            <Text size="xs" fw={600} c="dimmed">
-              {t('guides.xbox360-rf.steps.rf-sync.deviceControlTitle')}
-            </Text>
-            <Badge color={isFat ? 'green' : 'teal'} size="xs" variant="light">
-              {isFat
-                ? t('guides.xbox360-rf.pinout.modelFatShort')
-                : t('guides.xbox360-rf.pinout.modelSlimShort')}
-            </Badge>
-          </Group>
-
-          {hasRfDevice ? (
-            <Stack gap="xs">
-              <Group justify="space-between" align="center">
-                <Badge
-                  size="md"
-                  color="green"
-                  variant="filled"
-                  leftSection={<IconCheck size={14} />}
-                >
-                  {rfData?.type === proto.Xbox360RfModuleType.Xbox360RfSlim
-                    ? t('guides.xbox360-rf.steps.rf-sync.moduleConfiguredSlim')
-                    : t('guides.xbox360-rf.steps.rf-sync.moduleConfiguredFat')}
-                </Badge>
-                <Text size="xs" c="dimmed">
-                  {t('guides.xbox360-rf.pinout.dataClockPins', {
-                    data: rfData?.dataPin ?? -1,
-                    clock: rfData?.clockPin ?? -1,
-                  })}
-                </Text>
-              </Group>
-
-              {usbReady ? (
-                <Badge size="md" color="teal" variant="light" leftSection={<IconUsb size={14} />}>
-                  {t('guides.xbox360-rf.steps.rf-sync.usbHostReady', usbPins)}
-                </Badge>
-              ) : (
-                <Stack gap={4}>
-                  <Text size="xs" c="dimmed">
-                    {t('guides.xbox360-rf.steps.rf-sync.usbHostMissing', pins)}
-                  </Text>
-                  <Button
-                    size="xs"
-                    color="teal"
-                    variant="light"
-                    leftSection={<IconUsb size={14} />}
-                    onClick={ensureUsbHostDevice}
-                    disabled={!connected}
-                  >
-                    {t('guides.xbox360-rf.steps.rf-sync.addUsbHostBtn')}
-                  </Button>
-                </Stack>
-              )}
-
-              <Button
-                size="sm"
-                color="indigo"
-                leftSection={<IconRefresh size={16} />}
-                loading={scanningBluetooth}
-                disabled={!connected || scanningBluetooth}
-                onClick={scanBluetooth}
-              >
-                {t('xbox360Rf.sync')}
-              </Button>
-            </Stack>
-          ) : (
-            <Stack gap="xs">
-              <Text size="xs" c="dimmed">
-                {t('guides.xbox360-rf.steps.rf-sync.addDevicePrompt')}
-              </Text>
-              <Button
-                size="xs"
-                color={isFat ? 'green' : 'teal'}
-                leftSection={<IconCpu size={14} />}
-                onClick={handleAddDevice}
-                disabled={!connected}
-              >
-                {isFat
-                  ? t('guides.xbox360-rf.steps.rf-sync.addFatBtn')
-                  : t('guides.xbox360-rf.steps.rf-sync.addSlimBtn')}
-              </Button>
-            </Stack>
-          )}
-
-          <Group gap="xs" mt="xs">
-            <Badge
-              size="md"
-              color={connected ? 'teal' : 'gray'}
-              variant="light"
-              leftSection={<IconPlugConnected size={14} />}
+      <LiveSteps>
+        {/* Only when the wiring section was skipped */}
+        {live && !added && (
+          <List.Item>
+            {t(`${P}.rf-wiring.stepDriver`)}
+            <RfDriver model={model} />
+          </List.Item>
+        )}
+        <List.Item>
+          {t(`${S}.stepSync`)}
+          <Box my={6}>
+            <Button
+              size="sm"
+              leftSection={<IconRefresh size={16} />}
+              loading={scanningBluetooth}
+              disabled={!live || !added || scanningBluetooth}
+              onClick={scanBluetooth}
             >
-              {connected
-                ? t('guides.xbox360-rf.steps.rf-sync.picoConnected')
-                : t('guides.xbox360-rf.steps.rf-sync.picoDisconnected')}
-            </Badge>
-          </Group>
-        </Stack>
-      </Paper>
+              {t('xbox360Rf.sync')}
+            </Button>
+          </Box>
+        </List.Item>
+        <List.Item>{t(`${S}.stepController`)}</List.Item>
+        <List.Item>{t(`${S}.stepDone`)}</List.Item>
+      </LiveSteps>
     </Stack>
   );
 
   return (
     <StepWorkbench
-      title={t('guides.xbox360-rf.steps.rf-sync.title')}
-      badge={t('guides.xbox360-rf.steps.rf-sync.badge')}
-      badgeColor="green"
-      description={t('guides.xbox360-rf.steps.rf-sync.description')}
+      title={t(`${S}.title`)}
+      description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
       isFirstStep={props.isFirstStep}
       isLastStep={props.isLastStep}
-      // Moving on adds the module and its USB port too, so they aren't missed by not pressing the button
-      onNext={() => {
-        if (connected && (!hasRfDevice || !usbReady)) {
-          handleAddDevice();
-        }
-        props.onNext?.();
-      }}
+      onNext={props.onNext}
       onPrevious={props.onPrevious}
     />
   );

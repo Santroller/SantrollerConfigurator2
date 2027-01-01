@@ -1,16 +1,20 @@
-import { IconAlertTriangle, IconBluetooth, IconCheck, IconInfoCircle } from '@tabler/icons-react';
+import { IconBluetooth } from '@tabler/icons-react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, Group, Stack, Table, Text, Title } from '@mantine/core';
+import { Badge, Box, Group, List, Stack, Text, Title } from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuideDeviceEditor } from '../components/GuideDeviceEditor';
 import { GuideList } from '../components/GuideList';
+import { LiveDriver, LiveOnly } from '../components/LiveInputs';
+import { LiveSteps } from '../components/LiveSteps';
+import { PinTable } from '../components/PinTable';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { findDeviceStatus } from '../guideConfig';
+import { findDriver } from '../guideConfig';
 import { GuideStepProps } from '../types';
-import { ensureUsbHostDevice, usbHostPins } from '../usb/usbHostUtils';
-import { BoardPicker } from '../wireless/wirelessGuideSteps';
-import { useWirelessBoard } from '../wireless/wirelessSetup';
+import { ensureUsbHostDevice, USB_HOST_DRIVER, usbHostPins } from '../usb/usbHostUtils';
+import { UsbPortWires } from '../usb/UsbPortWires';
+import { AdapterSupport, BoardPicker } from '../wireless/wirelessGuideSteps';
+import { bluetoothOn, useWirelessBoard } from '../wireless/wirelessSetup';
 import { gpPin } from '../wiringText';
 import {
   connectedBluetoothControllers,
@@ -50,13 +54,11 @@ export function BtReceiverIntroStep(props: GuideStepProps) {
 export function BtReceiverHardwareStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const H = `${P}.bt-hardware`;
-  const board = useWirelessBoard((state) => state.board);
-  const connected = useConfigStore((state) => state.connected);
-  const bluetooth = useConfigStore(findBluetooth);
-  const usbHost = useConfigStore((state) => findDeviceStatus(state, 'usbHost'));
+  const [board] = useWirelessBoard();
+  const usbHost = useConfigStore((state) => findDriver(state, USB_HOST_DRIVER));
   const pins = usbHostPins(usbHost?.device.usbHost);
   const dongle = board === 'plain';
-  const ready = !!bluetooth && (!dongle || !!usbHost);
+  const ready = useConfigStore((state) => bluetoothOn(state, board));
 
   const add = () => {
     if (dongle) {
@@ -67,63 +69,43 @@ export function BtReceiverHardwareStep(props: GuideStepProps) {
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">{t(`${H}.intro`)}</Text>
-      <BoardPicker
-        plainNote={
-          <Alert color="blue" variant="light" icon={<IconInfoCircle size={16} />}>
-            {t(`${H}.plainNote`)}
-          </Alert>
-        }
-      />
-      {board === 'wireless' && <Text size="sm">{t(`${H}.wirelessText`)}</Text>}
-      {dongle && (
-        <>
-          <Title order={4}>{t(`${H}.dongleTitle`)}</Title>
-          <GuideList
-            type="ordered"
-            items={t('guides.usb-host.steps.usb-wiring.wiringSteps', {
-              returnObjects: true,
-              dp: gpPin(pins.dp),
-              dm: gpPin(pins.dm),
-            })}
-          />
-          <Alert color="orange" variant="light" icon={<IconAlertTriangle size={16} />}>
-            <Trans i18nKey={`${H}.dongleSupport`} components={strong} />
-          </Alert>
-        </>
+      <BoardPicker />
+      {board === 'wireless' && (
+        <LiveSteps>
+          <List.Item>
+            {t(`${H}.stepRadio`)}
+            <LiveDriver
+              label={t(`${H}.enableBtn`)}
+              activeLabel={t(`${H}.activeBadge`)}
+              active={ready}
+              onEnable={add}
+            />
+          </List.Item>
+        </LiveSteps>
       )}
-    </Stack>
-  );
-
-  const workbenchContent = (
-    <Stack gap="md">
-      <Card withBorder radius="md" p="md" bg="var(--mantine-color-body)">
-        <Stack gap="xs">
-          <Text fw={700} size="sm">
-            {t(`${H}.driverTitle`)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {t(dongle ? `${H}.driverDescDongle` : `${H}.driverDesc`)}
-          </Text>
-          {ready ? (
-            <Badge color="teal" size="md" variant="filled" leftSection={<IconCheck size={14} />}>
-              {t(`${H}.driverAdded`)}
-            </Badge>
-          ) : (
-            <Button
-              size="sm"
-              color="teal"
-              leftSection={<IconBluetooth size={16} />}
-              onClick={add}
-              disabled={!connected || board == null}
-            >
-              {t(dongle ? `${H}.addDriversBtn` : `${H}.addDriverBtn`)}
-            </Button>
-          )}
-        </Stack>
-      </Card>
-      {/* The USB port's pins, which can be changed here once it's added */}
-      {dongle && <GuideDeviceEditor kind="usbHost" />}
+      {dongle && (
+        <LiveSteps>
+          <List.Item>
+            {t(`${H}.stepWires`)}
+            <UsbPortWires dp={gpPin(pins.dp)} dm={gpPin(pins.dm)} />
+          </List.Item>
+          <List.Item>
+            {t(`${H}.stepDrivers`)}
+            <LiveDriver
+              kind="usbHost"
+              showFound={false}
+              label={t(`${H}.enableDongleBtn`)}
+              activeLabel={t(`${H}.activeDongleBadge`, pins)}
+              active={ready}
+              onEnable={add}
+            />
+          </List.Item>
+          <List.Item>
+            {t(`${H}.stepDongle`)}
+            <AdapterSupport />
+          </List.Item>
+        </LiveSteps>
+      )}
     </Stack>
   );
 
@@ -133,14 +115,7 @@ export function BtReceiverHardwareStep(props: GuideStepProps) {
       title={t(`${H}.title`)}
       description={t(`${H}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
-      // Moving on adds the drivers too, so they aren't missed by not pressing the button
-      onNext={() => {
-        if (connected && board != null && !ready) {
-          add();
-        }
-        props.onNext?.();
-      }}
+      live
     />
   );
 }
@@ -153,46 +128,42 @@ export function BtReceiverPairStep(props: GuideStepProps) {
 
   const guideContent = (
     <Stack gap="md">
-      <Text size="sm">
-        <Trans i18nKey={`${S}.intro`} components={strong} />
-      </Text>
-      <Table withTableBorder verticalSpacing="xs">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{t(`${S}.controllerHeader`)}</Table.Th>
-            <Table.Th>{t(`${S}.howHeader`)}</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {PAIRING_FAMILIES.map((family) => (
-            <Table.Tr key={family}>
-              <Table.Td>
-                <Text size="sm" fw={600}>
-                  {t(`${S}.families.${family}.name`)}
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm">
-                  <Trans i18nKey={`${S}.families.${family}.how`} components={strong} />
-                </Text>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
+      <LiveSteps>
+        <List.Item>
+          {t(`${S}.stepMode`)}
+          <Box my={6}>
+            <PinTable
+              headings={[t(`${S}.controllerHeader`), t(`${S}.howHeader`)]}
+              rows={PAIRING_FAMILIES.map((family) => ({
+                key: family,
+                cells: [
+                  t(`${S}.families.${family}.name`),
+                  <Trans i18nKey={`${S}.families.${family}.how`} components={strong} />,
+                ],
+              }))}
+            />
+          </Box>
+        </List.Item>
+        <List.Item>
+          <Trans i18nKey={`${S}.stepScan`} components={strong} />
+          {/* The Bluetooth card from the Devices page, with its pairing button pin, scan and paired
+              list */}
+          <LiveOnly>
+            {bluetooth ? (
+              <GuideDeviceEditor kind="bt" />
+            ) : (
+              <Text size="sm" c="dimmed">
+                {t(`${S}.noDriver`)}
+              </Text>
+            )}
+          </LiveOnly>
+        </List.Item>
+        <List.Item>{t(`${S}.stepPaired`)}</List.Item>
+      </LiveSteps>
       <Text size="sm" c="dimmed">
         {t(`${S}.reconnect`)}
       </Text>
     </Stack>
-  );
-
-  // The Bluetooth card from the Devices page, with its pairing button pin, scan and paired list
-  const workbenchContent = bluetooth ? (
-    <GuideDeviceEditor kind="bt" />
-  ) : (
-    <Text size="sm" c="dimmed">
-      {t(`${S}.noDriver`)}
-    </Text>
   );
 
   return (
@@ -201,7 +172,7 @@ export function BtReceiverPairStep(props: GuideStepProps) {
       title={t(`${S}.title`)}
       description={t(`${S}.description`)}
       guideContent={guideContent}
-      workbenchContent={workbenchContent}
+      live
     />
   );
 }

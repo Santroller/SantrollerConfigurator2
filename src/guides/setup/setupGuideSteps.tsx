@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import {
   IconAdjustments,
   IconAlertTriangle,
+  IconArrowRight,
   IconBolt,
   IconBook,
   IconBulb,
@@ -25,7 +27,6 @@ import {
   IconTag,
   IconUpload,
 } from '@tabler/icons-react';
-import i18next from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -37,7 +38,6 @@ import {
   Button,
   Card,
   Center,
-  Checkbox,
   Divider,
   Group,
   Image,
@@ -52,32 +52,33 @@ import {
   Text,
   ThemeIcon,
   Title,
+  UnstyledButton,
 } from '@mantine/core';
 import { getProfileSlotLabel, getRuleSummaryParts } from '@/components/Inputs/inputRegistry';
 import { LegacyImportButton } from '@/components/Legacy/LegacyImportButton';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
 import { MigrateChooser } from '@/components/Migrate/MigratePrompt';
 import { proto } from '@/components/SettingsContext/config';
-import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
-import { truncateProfileName } from '@/components/SettingsContext/profileName';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { RadioFirmwareAlert } from '@/components/Uf2Update/RadioFirmwareAlert';
 import { Uf2UpdateAlert } from '@/components/Uf2Update/Uf2UpdateAlert';
 import { GuideList } from '../components/GuideList';
 import { ConnectPrompt, StepActions } from '../components/StepActions';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { getGuitarFamily } from '../guitar/guitarMappingUtils';
 import { GUIDE_REGISTRY } from '../registry';
 import { GuideStepProps } from '../types';
+import { buildProfileIndex, needsProfile, prepareBuildProfile } from './buildProfile';
 import {
-  BUILDS,
+  extraLink,
   extrasFor,
+  fromSetup,
+  hasUsbPort,
   MAIN_BUILDS,
   OTHER_BUILD,
-  SetupBuild,
   SetupPath,
   useSetupPath,
 } from './setupPath';
+import classes from './GuideCard.module.css';
 
 const strong = { strong: <strong /> };
 
@@ -1212,220 +1213,140 @@ export function SetupConnectStep(props: GuideStepProps) {
   return <StepWorkbench {...props} {...useStepText('connect')} guideContent={guideContent} />;
 }
 
-// What a build's profile emulates to begin with, so a guitar or drum build isn't left as a gamepad
-// when its guide never gets to set the type
-function buildSubType(build: SetupBuild): proto.SubType | undefined {
-  if (build === 'dj-turntable') {
-    return proto.SubType.DjHeroTurntable;
-  }
-  switch (BUILDS[build]?.instrument) {
-    case 'guitar':
-      return getGuitarFamily() === 'rb'
-        ? proto.SubType.RockBandGuitar
-        : proto.SubType.GuitarHeroGuitar;
-    case 'drums':
-      return proto.SubType.GuitarHeroDrums;
-    default:
-      return undefined;
-  }
-}
-
-// Adds a profile for a build, named after it. A build that only uses the board's own pins claims
-// them, as Add profile does for a direct-wired controller.
-function addBuildProfile(build: SetupBuild) {
-  const store = useConfigStore.getState();
-  store.addProfile();
-  const { config, currentProfile } = useConfigStore.getState();
-  const profile = config.profiles?.[currentProfile];
-  if (!profile) {
-    return;
-  }
-  const rule = profile.assignments?.[0]?.assignments ?? [];
-  const subType = buildSubType(build);
-  store.updateProfile(
-    {
-      ...profile,
-      opts: {
-        ...profile.opts,
-        ...(subType != null && { deviceToEmulate: subType }),
-        name: truncateProfileName(i18next.t(`guides.setup.build.names.${build}`)),
-        // the build guide sets it up
-        setUp: true,
-      },
-      assignments: BUILDS[build]?.wired
-        ? [{ assignments: [...rule, { localInputs: {} }] }]
-        : profile.assignments,
-    },
-    currentProfile
+// A guide to open as a page of its own, or a choice made here
+function GuideCard({
+  title,
+  body,
+  badge,
+  to,
+  onClick,
+}: {
+  title: string;
+  body: string;
+  badge?: string;
+  to: string;
+  onClick: () => void;
+}) {
+  return (
+    <UnstyledButton
+      component={Link}
+      to={to}
+      onClick={onClick}
+      className={classes.card}
+      data-opened={badge != null || undefined}
+    >
+      <Group justify="space-between" align="flex-start" gap="xs" wrap="nowrap">
+        <Text size="sm" fw={600}>
+          {title}
+        </Text>
+        {badge ? (
+          <Badge
+            color="teal"
+            variant="light"
+            leftSection={<IconCheck size={12} />}
+            style={{ flexShrink: 0 }}
+          >
+            {badge}
+          </Badge>
+        ) : (
+          <IconArrowRight size={16} className={classes.arrow} />
+        )}
+      </Group>
+      <Text size="xs" c="dimmed">
+        {body}
+      </Text>
+    </UnstyledButton>
   );
-}
-
-// Makes sure there's a profile for a build guide to set up, and that it's the one being edited
-function useBuildProfile(build: SetupBuild | null) {
-  const profiles = useConfigStore((state) => state.config.profiles);
-  const currentProfile = useConfigStore((state) => state.currentProfile);
-  const current = profiles?.[currentProfile];
-  const target = current && !isPinnedProfile(current) ? current : undefined;
-
-  const ensure = () => {
-    const state = useConfigStore.getState();
-    if (!state.connected || !build) {
-      return;
-    }
-    const list = state.config.profiles ?? [];
-    if (list[state.currentProfile] && !isPinnedProfile(list[state.currentProfile])) {
-      return;
-    }
-    const first = list.findIndex((profile) => !isPinnedProfile(profile));
-    if (first === -1) {
-      addBuildProfile(build);
-    } else {
-      state.setActiveProfile(first.toString(), 0);
-    }
-  };
-
-  return { target, ensure, addNew: () => build && addBuildProfile(build) };
 }
 
 export function SetupBuildStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const build = useSetupPath((state) => state.build);
   const setBuild = useSetupPath((state) => state.setBuild);
-  const extras = useSetupPath((state) => state.extras);
-  const setExtras = useSetupPath((state) => state.setExtras);
-  const { target, ensure, addNew } = useBuildProfile(build);
-  const guided = build != null && build !== OTHER_BUILD;
-  // The USB host and adapter builds only add the driver, and a later step makes a profile for each
-  // kind of controller plugged in, so they need no profile of their own. MIDI DIN still does, as
-  // its guide sets the drum kit up itself.
-  const plugIn = guided ? BUILDS[build]?.plugIn : undefined;
-  const needsProfile = guided && (!plugIn || plugIn === 'midi');
+  const [newProfile, setNewProfile] = useState(false);
+  // Whether any guide would carry on with a profile that's already there
+  const reusable = useConfigStore(
+    (state) =>
+      state.connected &&
+      MAIN_BUILDS.some(
+        (id) =>
+          needsProfile(id) &&
+          buildProfileIndex(id, state.config.profiles ?? [], state.currentProfile) !== -1
+      )
+  );
   const B = 'guides.setup.build';
-
-  const options = [
-    ...MAIN_BUILDS.filter((id) => GUIDE_REGISTRY[id]).map((id) => ({
-      value: id,
-      title: t(`guides.${id}.title`),
-      body: t(`guides.${id}.subtitle`),
-    })),
-    { value: OTHER_BUILD, title: t(`${B}.other.title`), body: t(`${B}.other.body`) },
-  ];
 
   const guideContent = (
     <Stack gap="md">
       <Text size="sm">{t(`${B}.intro`)}</Text>
-      <Radio.Group value={build ?? ''} onChange={setBuild}>
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-          {options.map(({ value, title, body }) => (
-            <Radio.Card
-              key={value}
-              value={value}
-              radius="md"
-              p="md"
-              style={{ display: 'flex', alignItems: 'flex-start' }}
-            >
-              <Group align="flex-start" gap="sm" wrap="nowrap">
-                <Radio.Indicator mt={2} />
-                <div>
-                  <Text size="sm" fw={600}>
-                    {title}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {body}
-                  </Text>
-                </div>
-              </Group>
-            </Radio.Card>
-          ))}
-        </SimpleGrid>
-      </Radio.Group>
-      {/* Parts that go on top of the build, whose guides then run as part of this one */}
-      {build && (
-        <div>
-          <Title order={4} mb={4}>
-            {t(`${B}.extrasTitle`)}
-          </Title>
-          <Text size="sm" c="dimmed" mb="sm">
-            {t(`${B}.extrasIntro`)}
-          </Text>
-          <Checkbox.Group value={extras} onChange={setExtras}>
-            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-              {extrasFor(build).map((extra) => (
-                <Checkbox.Card
-                  key={extra}
-                  value={extra}
-                  radius="md"
-                  p="md"
-                  style={{ display: 'flex', alignItems: 'flex-start' }}
-                >
-                  <Group align="flex-start" gap="sm" wrap="nowrap">
-                    <Checkbox.Indicator mt={2} />
-                    <div>
-                      <Text size="sm" fw={600}>
-                        {t(`${B}.extras.${extra}.title`)}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {/* A USB host build already has the port the controller plugs into */}
-                        {t(
-                          extra === 'xbox-auth' && BUILDS[build]?.plugIn === 'usb'
-                            ? `${B}.extras.${extra}.bodyUsbHost`
-                            : `${B}.extras.${extra}.body`
-                        )}
-                      </Text>
-                    </div>
-                  </Group>
-                </Checkbox.Card>
-              ))}
-            </SimpleGrid>
-          </Checkbox.Group>
-        </div>
+      {reusable && (
+        <Switch
+          label={t(`${B}.newProfile.label`)}
+          description={t(`${B}.newProfile.description`)}
+          checked={newProfile}
+          onChange={(event) => setNewProfile(event.currentTarget.checked)}
+        />
       )}
-      {needsProfile && (
-        <StepActions>
-          <Paper withBorder radius="md" p="sm">
-            <Group justify="space-between" gap="sm">
-              <Text size="sm">
-                {target ? (
-                  <Trans
-                    i18nKey={`${B}.profile`}
-                    values={{ name: target.opts?.name }}
-                    components={strong}
-                  />
-                ) : (
-                  t(`${B}.newProfile`)
-                )}
-              </Text>
-              {target && (
-                <Button
-                  size="xs"
-                  variant="light"
-                  leftSection={<IconPlus size={14} />}
-                  onClick={addNew}
-                >
-                  {t(`${B}.useNew`)}
-                </Button>
-              )}
-            </Group>
-          </Paper>
-        </StepActions>
-      )}
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
+        {MAIN_BUILDS.filter((id) => GUIDE_REGISTRY[id]).map((id) => (
+          <GuideCard
+            key={id}
+            title={t(`guides.${id}.title`)}
+            body={t(`guides.${id}.subtitle`)}
+            badge={id === build ? t(`${B}.picked`) : undefined}
+            to={fromSetup(`/guides/${id}`, 'build')}
+            onClick={() => {
+              setBuild(id);
+              prepareBuildProfile(id, newProfile);
+            }}
+          />
+        ))}
+        <GuideCard
+          title={t(`${B}.other.title`)}
+          body={t(`${B}.other.body`)}
+          badge={build === OTHER_BUILD ? t(`${B}.picked`) : undefined}
+          to="/setup?step=wire"
+          onClick={() => setBuild(OTHER_BUILD)}
+        />
+      </SimpleGrid>
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      {...useStepText('build')}
-      // The build guide's steps edit the current profile, so there has to be one by then
-      onNext={() => {
-        if (needsProfile) {
-          ensure();
-        }
-        props.onNext?.();
-      }}
-      guideContent={guideContent}
-    />
+  return <StepWorkbench {...props} {...useStepText('build')} guideContent={guideContent} />;
+}
+
+// Parts that go on top of a build, each with a guide of its own
+export function SetupExtrasStep(props: GuideStepProps) {
+  const { t } = useTranslation();
+  const build = useSetupPath((state) => state.build);
+  const opened = useSetupPath((state) => state.opened);
+  const addOpened = useSetupPath((state) => state.addOpened);
+  const E = 'guides.setup.extras';
+
+  const guideContent = (
+    <Stack gap="md">
+      <Text size="sm">{t(`${E}.intro`)}</Text>
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
+        {extrasFor(build).map((extra) => (
+          <GuideCard
+            key={extra}
+            title={t(`${E}.${extra}.title`)}
+            // A USB host build already has the port the controller plugs into
+            body={t(
+              extra === 'console-auth' && hasUsbPort(build)
+                ? `${E}.${extra}.bodyUsbHost`
+                : `${E}.${extra}.body`
+            )}
+            badge={opened.includes(extra) ? t(`${E}.opened`) : undefined}
+            to={fromSetup(extraLink(extra, build), 'extras')}
+            onClick={() => addOpened(extra)}
+          />
+        ))}
+      </SimpleGrid>
+    </Stack>
   );
+
+  return <StepWorkbench {...props} {...useStepText('extras')} guideContent={guideContent} />;
 }
 
 export function SetupDevicesStep(props: GuideStepProps) {

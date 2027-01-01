@@ -1,7 +1,13 @@
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { ensureDeviceToEmulate } from '../adapters/adapterLiveStatus';
-import { assignDeviceToProfile, findDeviceStatus } from '../guideConfig';
+import {
+  assignDeviceToProfile,
+  ensureDriver,
+  findDeviceStatus,
+  findDriver,
+  GuideDriver,
+} from '../guideConfig';
 import { PinMappingTarget } from '../guitar/guitarMappingUtils';
 
 // The drum brain's +V / CLK / DATA / 0V connector is wired like a DJ Hero platter, so it sits on
@@ -188,8 +194,16 @@ export function hasMidiPadMappings(state: ConfigState) {
   return BH_PADS[bhDrumFamily(state)].some((pad) => padMappingIndices(state, pad).length > 0);
 }
 
+export const BH_DRIVER: GuideDriver = {
+  kind: 'bhDrum',
+  pins: ({ bhDrum }) => [bhDrum?.i2c?.sda, bhDrum?.i2c?.scl],
+  wire: (device) => {
+    device.bhDrum!.i2c = { ...device.bhDrum!.i2c, ...BH_I2C };
+  },
+};
+
 export function isBhDrumConfigured(state: ConfigState) {
-  return findBhDrum(state) !== undefined && hasMidiPadMappings(state);
+  return findDriver(state, BH_DRIVER) !== undefined && hasMidiPadMappings(state);
 }
 
 function hasMidiSlot(state: ConfigState) {
@@ -267,11 +281,9 @@ export function assignMidiDrumSlot(id: string) {
  */
 export function addBhDrumDriver() {
   ensureDrumKitProfile();
-  let id = findBhDrum(useConfigStore.getState())?.id;
-  if (id === undefined) {
-    id = useConfigStore.getState().addDevice('bhDrum', undefined, (device) => {
-      device.bhDrum!.i2c = { ...device.bhDrum!.i2c, ...BH_I2C };
-    });
+  const added = !findDriver(useConfigStore.getState(), BH_DRIVER);
+  const id = ensureDriver(BH_DRIVER);
+  if (added) {
     matchI2c1Clocks();
   }
   assignMidiDrumSlot(id);
