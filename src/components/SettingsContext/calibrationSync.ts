@@ -1,15 +1,28 @@
 import { getInputLocalDeviceId, getInputSlotKind } from '@/components/Inputs/slotRemap';
 import { proto } from './config.js';
+import { calibratesAsTrigger } from './triggerDeadzone';
 
 // Devices with syncCalibration keep every mapping that reads the same input of theirs calibrated the same
 // way, across every profile. An input's range (min / max, center and deadzone), its filter and its debounce
-// belong to the input, so every mapping on it shares them. A button's trigger point is only shared with other
-// buttons, as a whammy used as a button wants its own point, not the whammy's min. Drum hits are the
+// belong to the input, so every mapping on it shares them. The center and deadzone are only shared between
+// axes that rest in the same place, as a button or trigger has no center to give a stick. Raw motion axes
+// keep apart from everything else, as a tilt's range is a small part of what its accelerometer reads. A
+// button's trigger point is only shared with other buttons, as a whammy used as a button wants its own
+// point, not the whammy's min, and only with those triggering in the same direction, as a stick's two ends
+// can be different buttons. Drum hits are the
 // exception: a pad registers a hit past one point however it's played, the min of a lane (Guitar Hero's kick)
 // or the trigger of a button (Rock Band's kick), both on the raw reading, so those share it. LEDs lit by the
 // input share its range (min and max), which is the only calibration they have.
 
 const SHARED_FIELDS = ['min', 'max', 'center', 'deadzone', 'filter', 'debounceMode'] as const;
+const MOTION_AXES = new Set([
+  proto.GamepadAxisType.Gamepad_AccelX,
+  proto.GamepadAxisType.Gamepad_AccelY,
+  proto.GamepadAxisType.Gamepad_AccelZ,
+  proto.GamepadAxisType.Gamepad_GyroX,
+  proto.GamepadAxisType.Gamepad_GyroY,
+  proto.GamepadAxisType.Gamepad_GyroZ,
+]);
 const TRIGGER_FIELDS = ['digitalTrigger', 'digitalTriggerValue', 'digitalMaxTriggerValue'] as const;
 
 // Whether an output takes an analog value, rather than being held or not. MIDI notes are buttons (which
@@ -77,6 +90,26 @@ function triggerOf(mapping: proto.IMapping) {
 
 const isButton = (mapping: proto.IMapping) => !isAxisOutput(mapping.mapping);
 
+const isMotion = (mapping: proto.IMapping) =>
+  mapping.mapping?.gamepadAxis != null && MOTION_AXES.has(mapping.mapping.gamepadAxis);
+
+// Which way a button's input has to go to press it. Undefined for the triggers that are an area of their
+// own (a range, or an exact value), which aren't shared.
+function triggerDirection(mapping: proto.IMapping) {
+  const { JoyHigh, JoyLow } = proto.AnalogToDigitalTriggerType;
+  const trigger = mapping.input?.digitalTrigger ?? JoyHigh;
+  return trigger === JoyHigh || trigger === JoyLow ? trigger : undefined;
+}
+
+function sharesTrigger(a: proto.IMapping, b: proto.IMapping) {
+  const direction = triggerDirection(a);
+  return isButton(a) && isButton(b) && direction != null && direction === triggerDirection(b);
+}
+
+// Whether two axes rest in the same place: in the middle, or at one end
+const sharesCenter = (a: proto.IMapping, b: proto.IMapping) =>
+  !isButton(a) && !isButton(b) && calibratesAsTrigger(a) === calibratesAsTrigger(b);
+
 // A drum hit: a pad of a drum kit, or anything else held at its peak
 const isHit = (mapping: proto.IMapping) => !!mapping.peakBased || !!mapping.input?.drumKit;
 
@@ -111,16 +144,30 @@ export function syncsCalibration(
   return id != null && devices.some((device) => device.deviceid === id && device.syncCalibration);
 }
 
-// target calibrated as source is: everything shared, the trigger point when both are buttons, and the hit
-// point when both are drum hits. The same object when nothing changes.
+// target calibrated as source is: everything they share, the trigger point when both are buttons triggering
+// the same way, and the hit point when both are drum hits. The same object when nothing changes.
 export function calibrateLike(target: proto.IMapping, source: proto.IMapping): proto.IMapping {
+  if (isMotion(target) !== isMotion(source)) {
+    return target;
+  }
   const next: proto.IMapping = {
     ...target,
     ...sharedOf(source),
     debounce: null,
   };
+  // Buttons don't always have a range
+  if (source.min == null || source.max == null) {
+    next.min = target.min;
+    next.max = target.max;
+  }
+  if (!sharesCenter(target, source)) {
+    next.center = target.center;
+    next.deadzone = target.deadzone;
+  }
   if (isButton(target) && isButton(source)) {
-    next.input = { ...target.input, ...triggerOf(source) };
+    if (sharesTrigger(target, source)) {
+      next.input = { ...target.input, ...triggerOf(source) };
+    }
   } else if (isHit(target) && isHit(source)) {
     const point = hitPoint(source);
     if (point != null && isButton(target)) {
@@ -230,17 +277,23 @@ function push(profiles: proto.IProfile[], item: Item) {
   return next;
 }
 
-// item calibrated like something else on its input: a mapping where there is one (a button, for a button,
-// where there is one), otherwise an LED's range
+// item calibrated like something else on its input: a mapping where there is one (the one most like it, as
+// that has the most to share), otherwise an LED's range
 function pull(profiles: proto.IProfile[], item: Item) {
   const target = item.led
     ? profiles[item.profile].leds![item.index]
     : profiles[item.profile].mappings![item.index];
   const input = item.led ? ledInputOf(target as proto.ILed) : (target as proto.IMapping).input;
-  const { mappings, leds } = others(profiles, inputIdentity(input), item);
+  const found = others(profiles, inputIdentity(input), item);
+  const { leds } = found;
+  const own = item.led ? undefined : (target as proto.IMapping);
+  const mappings = own
+    ? found.mappings.filter(({ mapping }) => isMotion(mapping) === isMotion(own))
+    : found.mappings;
   const mappingSource =
-    (!item.led &&
-      mappings.find(({ mapping }) => isButton(mapping) === isButton(target as proto.IMapping))) ||
+    (own &&
+      (mappings.find(({ mapping }) => sharesTrigger(mapping, own) || sharesCenter(mapping, own)) ??
+        mappings.find(({ mapping }) => isButton(mapping) === isButton(own)))) ||
     mappings[0];
   const range = mappingSource
     ? rangeOf(mappingSource.mapping)
@@ -321,17 +374,24 @@ export function unifyCalibrations(
   }
   const seen = new Set<string>();
   let next = profiles;
-  const unify = (input: proto.IInput | null | undefined, item: Item) => {
+  const unify = (input: proto.IInput | null | undefined, item: Item, mapping?: proto.IMapping) => {
     const identity = inputIdentity(input);
-    if (!input || seen.has(identity) || !syncsCalibration([device], input)) {
+    // The first of each kind, as they each have something only shared with their own
+    const kind = mapping && [
+      isMotion(mapping),
+      isButton(mapping) ? (triggerDirection(mapping) ?? 'area') : calibratesAsTrigger(mapping),
+    ];
+    const key = kind ? `${identity} ${isButton(mapping)} ${kind.join()}` : identity;
+    if (!input || seen.has(key) || !syncsCalibration([device], input)) {
       return;
     }
+    seen.add(key);
     seen.add(identity);
     next = push(next, item);
   };
   profiles.forEach((profile, i) =>
     profile.mappings?.forEach((mapping, j) =>
-      unify(mapping.input, { profile: i, index: j, led: false })
+      unify(mapping.input, { profile: i, index: j, led: false }, mapping)
     )
   );
   profiles.forEach((profile, i) =>

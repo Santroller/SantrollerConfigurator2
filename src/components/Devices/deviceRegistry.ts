@@ -52,7 +52,9 @@ type DeviceDefinitions = {
     // What a configured one is called, for kinds that cover more than one part. Otherwise it's the
     // kind's own name.
     name?: (device: NonNullable<proto.IDevice[Kind]>) => string;
-    // Whether a new one starts out syncing calibration
+    // Whether a new one starts out syncing calibration. For parts of the controller that read a position,
+    // as they're the same part in every profile. What's plugged in isn't: a slot can have a guitar in one
+    // profile and a gamepad in another.
     syncCalibration?: boolean;
   };
 };
@@ -64,6 +66,7 @@ const uart = (baudrate = 0) => ({ tx: -1, rx: -1, block: 0, baudrate });
 const deviceRegistry: DeviceDefinitions = {
   accelerometer: {
     category: 'inputs',
+    syncCalibration: true,
     create: () => ({ i2c: i2c(400000) }),
     pins: ({ i2c }) => [i2c.sda, i2c.scl],
   },
@@ -126,6 +129,7 @@ const deviceRegistry: DeviceDefinitions = {
   },
   infiniumFader: {
     category: 'instruments',
+    syncCalibration: true,
     create: () => ({ uart: uart(31250) }),
     pins: ({ uart }) => [uart.tx, uart.rx],
   },
@@ -161,6 +165,7 @@ const deviceRegistry: DeviceDefinitions = {
   },
   multiplexer: {
     category: 'inputs',
+    syncCalibration: true,
     create: () => ({
       s0Pin: -1,
       s1Pin: -1,
@@ -274,6 +279,7 @@ const deviceRegistry: DeviceDefinitions = {
   },
   ads1115: {
     category: 'inputs',
+    syncCalibration: true,
     create: () => ({ i2c: i2c(400000), interrupt: -1 }),
     pins: ({ i2c }) => [i2c.sda, i2c.scl],
   },

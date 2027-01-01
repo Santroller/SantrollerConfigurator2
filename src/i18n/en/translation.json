@@ -1251,7 +1251,7 @@
   },
   "device_sync_calibration": {
     "label": "Sync calibration",
-    "description": "Keep every mapping that reads the same input of this device calibrated the same way, so calibrating it in one profile calibrates it in all of them. Buttons only share their trigger point with other buttons."
+    "description": "Keep every mapping that reads the same input of this device calibrated the same way, so calibrating it in one profile calibrates it in all of them. Buttons only share their trigger point with other buttons that trigger in the same direction."
   },
   "drumKit": {
     "description": "Set up your drum pads once, then every drum layout can play them: pick a pad of this kit as a mapping's input, or map a whole drum profile to the kit at once from the inputs page.",

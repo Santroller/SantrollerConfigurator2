@@ -72,6 +72,47 @@ describe('calibrateLike', () => {
     ).toMatchObject({ min: 9000, max: 60000 });
   });
 
+  it('keeps the trigger points of buttons at either end of a stick apart', () => {
+    const { JoyLow, Range, Exact } = proto.AnalogToDigitalTriggerType;
+    const pressed = (digitalTrigger: proto.AnalogToDigitalTriggerType, value: number) => {
+      const button = whammyButton(value);
+      return { ...button, input: { ...button.input, digitalTrigger } };
+    };
+    const left = pressed(JoyLow, 10000);
+    expect(calibrateLike(left, whammyButton(50000)).input).toEqual(left.input);
+    expect(calibrateLike(left, pressed(JoyLow, 20000)).input?.digitalTriggerValue).toBe(20000);
+    // Areas of their own, like the steps of a resistor ladder
+    [Range, Exact].forEach((type) => {
+      const step = pressed(type, 10000);
+      expect(calibrateLike(step, pressed(type, 20000)).input).toEqual(step.input);
+    });
+  });
+
+  it('only gives a stick a center from another stick', () => {
+    const stick = (center: number): proto.IMapping => ({
+      mapping: { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickX },
+      input: channel(0),
+      min: 0,
+      max: 65535,
+      center,
+      deadzone: 500,
+    });
+    const fromTrigger = calibrateLike(stick(32000), { ...whammy(1000, 60000), center: 0 });
+    expect(fromTrigger).toMatchObject({ min: 1000, max: 60000, center: 32000, deadzone: 500 });
+    expect(calibrateLike(stick(32000), stick(31000)).center).toBe(31000);
+    // A button that was never given a range leaves the stick's alone
+    const button = { mapping: { keycode: 4 }, input: channel(0) };
+    expect(calibrateLike(stick(32000), button)).toMatchObject({ min: 0, max: 65535 });
+  });
+
+  it('leaves raw motion out of a tilt calibrated on the same accelerometer', () => {
+    const motion: proto.IMapping = {
+      ...whammy(0, 65535),
+      mapping: { gamepadAxis: proto.GamepadAxisType.Gamepad_AccelX },
+    };
+    expect(calibrateLike(motion, whammy(30000, 40000))).toBe(motion);
+  });
+
   it('returns the same mapping when nothing changes', () => {
     const mapping = whammy(1000, 60000);
     expect(calibrateLike(mapping, { ...mapping })).toBe(mapping);
@@ -125,6 +166,26 @@ describe('unifyCalibrations', () => {
       MUX
     );
     expect(synced[1].mappings![0]).toMatchObject({ min: 1000, max: 60000 });
+  });
+
+  it('lines up the buttons at each end of a stick separately', () => {
+    const low = (value: number): proto.IMapping => ({
+      ...whammyButton(value),
+      input: {
+        ...channel(0),
+        digitalTrigger: proto.AnalogToDigitalTriggerType.JoyLow,
+        digitalTriggerValue: value,
+      },
+    });
+    const synced = unifyCalibrations(
+      devices(true),
+      [
+        { opts, mappings: [low(10000), whammyButton(50000)] },
+        { opts, mappings: [low(1), whammyButton(2)] },
+      ],
+      MUX
+    );
+    expect(synced[1].mappings!.map((m) => m.input?.digitalTriggerValue)).toEqual([10000, 50000]);
   });
 });
 

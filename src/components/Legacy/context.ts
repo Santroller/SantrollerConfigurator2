@@ -172,6 +172,8 @@ export class LegacyImportContext {
     }
     const deviceid = this.nextDeviceId++;
     const device = createDeviceConfig(kind, deviceid);
+    // Older configs calibrate each input on its own, so syncing would overwrite what they have
+    delete device.syncCalibration;
     fill(device[kind] as NonNullable<proto.IDevice[Kind]>);
     this.devices.push(device);
     this.deviceKeys.set(fullKey, deviceid);

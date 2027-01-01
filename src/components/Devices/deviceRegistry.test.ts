@@ -236,9 +236,7 @@ describe('device status labels', () => {
         })
       )
     ).toBe('GP1, GP2, GP3, GP4');
-    expect(getDeviceStatusLabel(status({ encoder: { dataPin: 18 } }, false))).toBe(
-      'GP18, GP19'
-    );
+    expect(getDeviceStatusLabel(status({ encoder: { dataPin: 18 } }, false))).toBe('GP18, GP19');
   });
 });
 
@@ -290,6 +288,17 @@ describe('input device kinds', () => {
       expect(isInputDeviceKind(kind)).toBe(false);
     }
     expect(isInputDeviceKind('mpr121')).toBe(true);
+  });
+
+  it('syncs calibration on new parts of the controller, but not on what plugs in', () => {
+    const syncs = (kind: Parameters<typeof createDeviceConfig>[0]) =>
+      !!createDeviceConfig(kind, 0).syncCalibration;
+    for (const kind of ['multiplexer', 'accelerometer', 'ads1115', 'singleInput'] as const) {
+      expect(syncs(kind)).toBe(true);
+    }
+    for (const kind of ['usbHost', 'bt', 'wii', 'psx', 'snes', 'joybus'] as const) {
+      expect(syncs(kind)).toBe(false);
+    }
   });
 });
 
