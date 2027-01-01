@@ -428,7 +428,8 @@ function gpioMapping(
       ? existing!.mapping
       : { [resolved.type]: resolved.id };
   const mapping: proto.IMapping = existing
-    ? { ...existing, mapping: output, input }
+    ? // Wiring a disabled input up turns it back on
+      { ...existing, mapping: output, input, disabled: undefined }
     : // The turntable's crossfader and effects dial rest in the middle of their travel
       {
         mapping: { [resolved.type]: resolved.id },

@@ -3439,6 +3439,7 @@ const configStore = create<ConfigState & Actions>()(
         const supportsSlider = Object.values(x).some((x) => {
           const button = x.mapping.mapping.ghButton;
           return (
+            !x.mapping.disabled &&
             button != null &&
             button >= proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_TapGreen &&
             button <= proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_TapOrange

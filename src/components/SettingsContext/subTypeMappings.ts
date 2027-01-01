@@ -16,7 +16,11 @@ const INSTRUMENT_OUTPUTS: Partial<Record<OutputKey, proto.SubType[]>> = {
   ghlButton: [proto.SubType.LiveGuitar],
   ghlAxis: [proto.SubType.LiveGuitar],
   proButton: [proto.SubType.ProGuitarMustang, proto.SubType.ProGuitarSquier],
-  proAxis: [proto.SubType.ProGuitarMustang, proto.SubType.ProGuitarSquier],
+  proAxis: [
+    proto.SubType.ProGuitarMustang,
+    proto.SubType.ProGuitarSquier,
+    proto.SubType.PowerGigGuitar,
+  ],
   djhButton: [proto.SubType.DjHeroTurntable],
   djhAxis: [proto.SubType.DjHeroTurntable],
   divaAxis: [proto.SubType.ProjectDiva],
@@ -41,6 +45,15 @@ export function supportsStarPower(subType: proto.SubType | null | undefined): bo
   return subType === proto.SubType.GuitarHeroGuitar || subType === proto.SubType.RockBandGuitar;
 }
 
+// A Power Gig guitar is a Rock Band guitar that also sends the fret held on each string, and whether the
+// string is picked, so it takes those from the pro guitar's outputs but none of its others
+export function isGuitarStringAxis(axis: proto.ProGuitarAxisType): boolean {
+  return (
+    axis >= proto.ProGuitarAxisType.ProGuitar_LowEFret &&
+    axis <= proto.ProGuitarAxisType.ProGuitar_HighEFretVelocity
+  );
+}
+
 function setOutputKey(output: proto.IOutput | null | undefined): OutputKey | undefined {
   if (!output) {
     return undefined;
@@ -49,12 +62,21 @@ function setOutputKey(output: proto.IOutput | null | undefined): OutputKey | und
 }
 
 /**
- * Swaps GH guitar outputs for RB ones (or the reverse) on a GH / RB guitar profile. The ids line up
+ * Swaps GH guitar outputs for RB ones (or the reverse) on a GH / RB / Power Gig guitar profile. The ids line up
  * (frets 1-5, tap / solo 6-10, pedal 18, whammy 1, tilt 2), so only the output type changes.
  */
 function convertGuitarFamily(m: proto.IMapping, subType: proto.SubType): proto.IMapping {
   const out = m.mapping;
-  if (subType === proto.SubType.RockBandGuitar) {
+  if (
+    subType === proto.SubType.PowerGigGuitar &&
+    out?.proAxis === proto.ProGuitarAxisType.ProGuitar_Tilt
+  ) {
+    return {
+      ...m,
+      mapping: { rbAxis: proto.RockBandGuitarAxisType.RockBandGuitar_Tilt },
+    };
+  }
+  if (subType === proto.SubType.RockBandGuitar || subType === proto.SubType.PowerGigGuitar) {
     if (out?.ghButton != null) {
       return { ...m, mapping: { rbButton: out.ghButton as number } };
     }
@@ -157,6 +179,9 @@ function convertStarPower(m: proto.IMapping, subType: proto.SubType): proto.IMap
 function suitsSubType(m: proto.IMapping, subType: proto.SubType | null | undefined): boolean {
   const key = setOutputKey(m.mapping);
   const allowed = key && INSTRUMENT_OUTPUTS[key];
+  if (subType === proto.SubType.PowerGigGuitar && m.mapping?.proAxis != null) {
+    return isGuitarStringAxis(m.mapping.proAxis);
+  }
   return !allowed || (subType != null && allowed.includes(subType));
 }
 

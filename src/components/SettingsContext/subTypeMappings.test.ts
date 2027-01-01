@@ -216,6 +216,48 @@ describe('remapMappingsForSubType', () => {
   });
 });
 
+describe('Power Gig guitars', () => {
+  const { ProGuitarAxisType: Pro, RockBandGuitarAxisType: Rb } = proto;
+
+  it('keep the strings, and tilt, of a pro guitar but not its other outputs', () => {
+    const profile = profileWith(proto.SubType.PowerGigGuitar, [
+      { mapping: { proAxis: Pro.ProGuitar_LowEFret }, input: gpio(2) },
+      { mapping: { proAxis: Pro.ProGuitar_HighEFretVelocity }, input: gpio(3) },
+      { mapping: { proAxis: Pro.ProGuitar_Tilt }, input: gpio(4) },
+      { mapping: { proAxis: Pro.ProGuitar_AutoCalibrationLight }, input: gpio(5) },
+      start,
+    ]);
+    expect(
+      remapMappingsForSubType(proto.SubType.ProGuitarSquier, profile)!.map((m) => m.mapping)
+    ).toEqual([
+      { proAxis: Pro.ProGuitar_LowEFret },
+      { proAxis: Pro.ProGuitar_HighEFretVelocity },
+      { rbAxis: Rb.RockBandGuitar_Tilt },
+      start.mapping,
+    ]);
+  });
+
+  it('take GH outputs as RB ones, and drop their strings on an RB guitar', () => {
+    const gh = profileWith(proto.SubType.PowerGigGuitar, [
+      {
+        mapping: { ghButton: proto.GuitarHeroGuitarButtonType.GuitarHeroGuitar_Green },
+        input: gpio(2),
+      },
+    ]);
+    expect(
+      remapMappingsForSubType(proto.SubType.GuitarHeroGuitar, gh)!.map((m) => m.mapping)
+    ).toEqual([{ rbButton: proto.RockBandGuitarButtonType.RockBandGuitar_Green }]);
+
+    const rb = profileWith(proto.SubType.RockBandGuitar, [
+      { mapping: { proAxis: Pro.ProGuitar_AFret }, input: gpio(2) },
+      { mapping: { rbAxis: Rb.RockBandGuitar_Whammy }, input: gpio(3) },
+    ]);
+    expect(
+      remapMappingsForSubType(proto.SubType.PowerGigGuitar, rb)!.map((m) => m.mapping)
+    ).toEqual([{ rbAxis: Rb.RockBandGuitar_Whammy }]);
+  });
+});
+
 describe('countMappingsDroppedBySubType', () => {
   it('counts only the mappings that would be dropped, not converted ones', () => {
     const profile = profileWith(proto.SubType.GuitarHeroGuitar, [

@@ -56,7 +56,7 @@ export function isGhostProfile(profiles: proto.IProfile[], profileIdx: number): 
   }
   if (
     (profile.mappings ?? []).some(
-      (mapping) => mapping.input && isConfiguredLocalInput(mapping.input)
+      (mapping) => !mapping.disabled && mapping.input && isConfiguredLocalInput(mapping.input)
     )
   ) {
     return false;

@@ -221,10 +221,13 @@ export function addConsoleFestivalProfile(
   }
   const name = festivalProfileName(guitar.opts?.name, part);
   const seen = new Set<string>();
-  const mappings = (guitar.mappings ?? []).flatMap(preset.convert).filter((mapping) => {
-    const key = JSON.stringify(mapping);
-    return !seen.has(key) && !!seen.add(key);
-  });
+  const mappings = (guitar.mappings ?? [])
+    .filter((mapping) => !mapping.disabled)
+    .flatMap(preset.convert)
+    .filter((mapping) => {
+      const key = JSON.stringify(mapping);
+      return !seen.has(key) && !!seen.add(key);
+    });
   if (mappings.length === 0) {
     return false;
   }

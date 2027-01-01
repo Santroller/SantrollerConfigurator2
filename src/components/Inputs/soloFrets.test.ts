@@ -27,6 +27,15 @@ describe('sharedSoloFret', () => {
     expect(sharedSoloFret(mappings, 1)).toBeUndefined();
   });
 
+  it('ignores disabled mappings', () => {
+    const mappings = [
+      gpio(2, { rbButton: RB.RockBandGuitar_Green }),
+      { ...gpio(2, { rbButton: RB.RockBandGuitar_SoloGreen }), disabled: true },
+    ];
+    expect(sharedSoloFret(mappings, 0)).toBeUndefined();
+    expect(sharedSoloFret(mappings, 1)).toBeUndefined();
+  });
+
   it('ignores separate pins, other colours and other inputs that only differ in unset fields', () => {
     const mappings = [
       gpio(2, { rbButton: RB.RockBandGuitar_Green }),

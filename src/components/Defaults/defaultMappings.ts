@@ -1,5 +1,8 @@
 import { proto } from '@/components/SettingsContext/config';
-import { convertWheelOutput } from '@/components/SettingsContext/subTypeMappings';
+import {
+  convertWheelOutput,
+  isGuitarStringAxis,
+} from '@/components/SettingsContext/subTypeMappings';
 
 export interface DeviceStatusLike {
   id?: string;
@@ -555,6 +558,10 @@ function midiProGuitarAxis(
   };
 }
 
+const GUITAR_STRING_AXES = Object.values(proto.ProGuitarAxisType).filter(
+  (v): v is proto.ProGuitarAxisType => typeof v === 'number' && isGuitarStringAxis(v)
+);
+
 // These pass a real portal's messages on, and only to a game for that same portal
 export const isToyPortal = (subType: proto.SubType) =>
   subType === proto.SubType.Skylanders ||
@@ -595,6 +602,7 @@ export function getGpioDefaults(subType: proto.SubType): proto.IMapping[] {
       ];
 
     case proto.SubType.RockBandGuitar:
+    case proto.SubType.PowerGigGuitar:
       return [
         gpioAxis({ rbAxis: proto.RockBandGuitarAxisType.RockBandGuitar_Whammy }, 0),
         gpioAxis({ rbAxis: proto.RockBandGuitarAxisType.RockBandGuitar_Tilt }, 32768),
@@ -617,6 +625,9 @@ export function getGpioDefaults(subType: proto.SubType): proto.IMapping[] {
         gpioButton({ gamepadButton: proto.GamepadButtonType.Gamepad_Start }),
         gpioButton({ gamepadButton: proto.GamepadButtonType.Gamepad_Guide }),
         gpioButton({ rbButton: proto.RockBandGuitarButtonType.RockBandGuitar_Pedal }),
+        ...(subType === proto.SubType.PowerGigGuitar
+          ? GUITAR_STRING_AXES.map((proAxis) => gpioAxis({ proAxis }, 0))
+          : []),
       ];
 
     case proto.SubType.GuitarHeroDrums:
@@ -641,14 +652,28 @@ export function getGpioDefaults(subType: proto.SubType): proto.IMapping[] {
       ];
 
     case proto.SubType.RockBandDrums:
+    case proto.SubType.PowerGigDrum:
       return [
         gpioAxis({ rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_RedPad }, 0, 30),
         gpioAxis({ rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_YellowPad }, 0, 30),
         gpioAxis({ rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_BluePad }, 0, 30),
         gpioAxis({ rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_GreenPad }, 0, 30),
-        gpioAxis({ rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal }, 0, 30),
-        gpioAxis({ rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal }, 0, 30),
-        gpioAxis({ rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal }, 0, 30),
+        // Power Gig's kit has no cymbals
+        ...(subType === proto.SubType.PowerGigDrum
+          ? []
+          : [
+              gpioAxis(
+                { rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal },
+                0,
+                30
+              ),
+              gpioAxis({ rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_BlueCymbal }, 0, 30),
+              gpioAxis(
+                { rbDrumAxis: proto.RockBandDrumsAxisType.RockBandDrums_GreenCymbal },
+                0,
+                30
+              ),
+            ]),
         gpioButton({ rbDrumButton: proto.RockBandDrumsButtonType.RockBandDrums_Kick1Pedal }),
         gpioButton({ rbDrumButton: proto.RockBandDrumsButtonType.RockBandDrums_Kick2Pedal }),
         gpioButton({ gamepadButton: proto.GamepadButtonType.Gamepad_A }),
@@ -3347,6 +3372,14 @@ export function convertHostOutput(
   const wheelOutput = convertWheelOutput(output, emulatedType);
   if (wheelOutput !== output || output.gamepadButton != null || output.gamepadAxis != null) {
     return wheelOutput;
+  }
+  // Power Gig guitars have strings too, which are sent with the pro guitar's outputs
+  if (
+    emulatedType === proto.SubType.PowerGigGuitar &&
+    output.proAxis != null &&
+    isGuitarStringAxis(output.proAxis)
+  ) {
+    return output;
   }
   const hostRoles = outputRoles(hostType);
   const emulatedRoles = outputRoles(emulatedType);

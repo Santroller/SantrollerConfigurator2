@@ -172,10 +172,10 @@ export function TestStep({
     }
   }, [onStandby, choices.length]);
 
-  const described = (profile?.mappings ?? []).map((mapping, idx) => ({
-    idx,
-    ...describeMapping(t, mapping, idx),
-  }));
+  // Disabled ones never do anything, so they'd look broken here
+  const described = (profile?.mappings ?? []).flatMap((mapping, idx) =>
+    mapping.disabled ? [] : [{ idx, ...describeMapping(t, mapping, idx) }]
+  );
   // Several mappings can do the same thing, like a pad's two MIDI notes, so they share a badge
   const badges = new Map<string, { kind: Kind; indices: number[] }>();
   for (const { idx, label, kind } of described.filter((d) => d.kind !== 'axis')) {

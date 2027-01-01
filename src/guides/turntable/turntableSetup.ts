@@ -188,7 +188,8 @@ export function applyBasePinout() {
     if (existing === -1) {
       mappings.push(mapping);
     } else {
-      mappings[existing] = { ...mappings[existing], ...mapping };
+      // Wiring a disabled input up turns it back on
+      mappings[existing] = { ...mappings[existing], ...mapping, disabled: undefined };
     }
   }
   store.updateProfile({ ...profile, mappings }, idx);

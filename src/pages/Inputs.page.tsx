@@ -36,6 +36,8 @@ import {
   IconLayoutList,
   IconMoon,
   IconPencil,
+  IconPlayerPause,
+  IconPlayerPlay,
   IconPlus,
   IconTemplate,
   IconTrash,
@@ -240,6 +242,7 @@ import {
 } from '@/components/SettingsContext/SettingsContext';
 import {
   countMappingsDroppedBySubType,
+  isGuitarStringAxis,
   supportsStarPower,
 } from '@/components/SettingsContext/subTypeMappings';
 import { calibratesAsTrigger } from '@/components/SettingsContext/triggerDeadzone';
@@ -1162,6 +1165,10 @@ function useActionOptions() {
   return useMemo(() => getActionOptions(slots, t), [slots, t]);
 }
 
+const GUITAR_STRING_AXES = (
+  Object.keys(proto.ProGuitarAxisType) as (keyof typeof proto.ProGuitarAxisType)[]
+).filter((name) => isNaN(Number(name)) && isGuitarStringAxis(proto.ProGuitarAxisType[name]));
+
 function OutputBox({
   mapping,
   type,
@@ -1203,6 +1210,17 @@ function OutputBox({
       }
     : {};
   const boxProps = { ...actionProps, hostInput };
+  // A Power Gig guitar's strings, on top of the Rock Band guitar outputs it shares
+  const stringProps = {
+    extraOptions: GUITAR_STRING_AXES.map((name) => ({ value: name, label: t(`${label}.${name}`) })),
+    valExtra: GUITAR_STRING_AXES.find((name) => proto.ProGuitarAxisType[name] === mapping?.proAxis),
+    dispatchExtra: (name: string) =>
+      dispatch(
+        { proAxis: proto.ProGuitarAxisType[name as keyof typeof proto.ProGuitarAxisType] },
+        true,
+        true
+      ),
+  };
   const outputCombobox = useCombobox({
     onDropdownClose: () => outputCombobox.resetSelectedOption(),
   });
@@ -1307,9 +1325,11 @@ function OutputBox({
         />
       );
     case proto.SubType.RockBandGuitar:
+    case proto.SubType.PowerGigGuitar:
       return (
         <DropdownOutputBox
           {...boxProps}
+          {...(type === proto.SubType.PowerGigGuitar ? stringProps : {})}
           label={label}
           title={title}
           e={proto.RockBandGuitarAxisType}
@@ -1365,6 +1385,7 @@ function OutputBox({
       );
       break;
     case proto.SubType.RockBandDrums:
+    case proto.SubType.PowerGigDrum:
       return (
         <DropdownOutputBox
           {...boxProps}
@@ -2470,7 +2491,13 @@ function FixIcon(
   ) {
     calcLabel = `Gamepad_${calcLabel.split('_')[1]}`;
   }
-  if ([proto.SubType.GuitarHeroGuitar, proto.SubType.RockBandGuitar].includes(subtype)) {
+  if (
+    [
+      proto.SubType.GuitarHeroGuitar,
+      proto.SubType.RockBandGuitar,
+      proto.SubType.PowerGigGuitar,
+    ].includes(subtype)
+  ) {
     if (calcLabel === 'Gamepad_DpadUp') {
       calcLabel = 'GuitarHeroGuitar_StrumUp';
     }
@@ -4932,9 +4959,11 @@ export function SantrollerMapping({
         withBorder
         w="100%"
         className={pageClasses.offscreenCard}
-        style={
-          selected ? { ...OFFSCREEN_MAPPING_CARD, ...selectedCardStyle } : OFFSCREEN_MAPPING_CARD
-        }
+        style={{
+          ...OFFSCREEN_MAPPING_CARD,
+          ...(selected ? selectedCardStyle : {}),
+          ...(mapping.disabled ? { opacity: 0.6 } : {}),
+        }}
       >
         <Group justify="space-between" align="center" mb={compact ? 6 : 'xs'} wrap="nowrap">
           <Group gap="xs">
@@ -4946,7 +4975,11 @@ export function SantrollerMapping({
             <Title order={4} style={{ cursor: 'pointer' }} onClick={onToggleExpanded}>
               {t('inputs.mapping_title', { num: mappingIdx + 1 })}
             </Title>
-            {mapping.mapping.proKeyMultiple != null ? (
+            {mapping.disabled ? (
+              <Badge variant="outline" color="gray">
+                {t('inputs.disabled')}
+              </Badge>
+            ) : mapping.mapping.proKeyMultiple != null ? (
               <Badge variant="light" color="teal">
                 {t('inputs.pro_keys_range', '{{count}} Keys', {
                   count: mapping.mapping.proKeyMultiple,
@@ -4974,6 +5007,16 @@ export function SantrollerMapping({
                 {onSelect && (
                   <SelectToggle variant="subtle" selected={selected} onSelect={onSelect} />
                 )}
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  onClick={() =>
+                    dispatch({ ...mapping, disabled: mapping.disabled ? undefined : true })
+                  }
+                  title={mapping.disabled ? t('inputs.enable') : t('inputs.disable')}
+                >
+                  {mapping.disabled ? <IconPlayerPlay size={18} /> : <IconPlayerPause size={18} />}
+                </ActionIcon>
                 <ActionIcon variant="subtle" onClick={copyInput} title={t('common.copy')}>
                   <IconCopy size={18} />
                 </ActionIcon>
@@ -11791,6 +11834,9 @@ function Profile({ profileIdx }: { profileIdx: number }) {
     const count = profile[key]?.length ?? 0;
     // Rules make the slots the other lists read, so only those lists are copied
     const copyable = key !== 'assignments' && profiles.length > 1;
+    // Turns the selected inputs off, or back on once they all are
+    const enabling =
+      key === 'mappings' && selection.selected.every((idx) => profile.mappings?.[idx]?.disabled);
     return (
       !simpleMode && (
         <SelectionBar
@@ -11804,6 +11850,28 @@ function Profile({ profileIdx }: { profileIdx: number }) {
           deleteDesc={t(`selection.${i18n}.deleteDesc`, { count: selection.selected.length })}
           sticky={false}
         >
+          {key === 'mappings' && (
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={enabling ? <IconPlayerPlay size={14} /> : <IconPlayerPause size={14} />}
+              onClick={() =>
+                updateProfile(
+                  {
+                    ...profile,
+                    mappings: profile.mappings?.map((mapping, idx) =>
+                      selection.isSelected(idx)
+                        ? { ...mapping, disabled: enabling ? undefined : true }
+                        : mapping
+                    ),
+                  },
+                  profileIdx
+                )
+              }
+            >
+              {enabling ? t('selection.enable') : t('selection.disable')}
+            </Button>
+          )}
           {copyable && (
             <Button
               size="xs"

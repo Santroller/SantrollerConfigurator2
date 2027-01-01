@@ -5,6 +5,7 @@ import {
   getAssignmentHostType,
   getBluetoothDefaults,
   getDefaultMappings,
+  getGpioDefaults,
   getPs2Defaults,
   getWiiDefaults,
   USB_HOST_SUBTYPES,
@@ -536,6 +537,33 @@ describe('MIDI passthrough defaults', () => {
     const mappings = getDefaultMappings('midiSerial', proto.SubType.ProKeys, 3);
     expect(mappings.length).toBeGreaterThan(0);
     expect(mappings.some((m) => m.mapping?.midiPassthrough)).toBe(false);
+  });
+});
+
+describe('Power Gig', () => {
+  const { PowerGigGuitar, PowerGigDrum, ProGuitarSquier } = proto.SubType;
+  const strings = (mappings: proto.IMapping[]) =>
+    mappings.map((m) => m.mapping?.proAxis).filter((axis) => axis != null);
+  const allStrings = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  it('guitars default to every string on top of the RB guitar outputs', () => {
+    const mappings = getGpioDefaults(PowerGigGuitar);
+    expect(strings(mappings)).toEqual(allStrings);
+    expect(mappings.length).toBe(getGpioDefaults(proto.SubType.RockBandGuitar).length + 12);
+    expect(strings(getGpioDefaults(proto.SubType.RockBandGuitar))).toEqual([]);
+  });
+
+  it('drums default to the four pads, without cymbals', () => {
+    const axes = getGpioDefaults(PowerGigDrum)
+      .map((m) => m.mapping?.rbDrumAxis)
+      .filter((axis) => axis != null);
+    expect(axes).toHaveLength(4);
+    expect(axes).not.toContain(proto.RockBandDrumsAxisType.RockBandDrums_YellowCymbal);
+  });
+
+  it('guitars play the strings of a pro guitar on the USB port', () => {
+    const mappings = getDefaultMappings('usbHost', PowerGigGuitar, 2, undefined, ProGuitarSquier);
+    expect(strings(mappings).sort((a, b) => a - b)).toEqual(allStrings);
   });
 });
 

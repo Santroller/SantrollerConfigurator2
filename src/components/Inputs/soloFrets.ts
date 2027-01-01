@@ -101,11 +101,11 @@ export function sharedSoloFret(
 ): { colour: FretColour; other: number } | undefined {
   const mapping = mappings[mappingIdx];
   const fret = fretOf(mapping?.mapping);
-  if (!mapping?.input || !fret) {
+  if (!mapping?.input || !fret || mapping.disabled) {
     return undefined;
   }
   const other = mappings.findIndex((m, idx) => {
-    if (idx === mappingIdx) {
+    if (idx === mappingIdx || m.disabled) {
       return false;
     }
     const o = fretOf(m.mapping);
@@ -137,7 +137,7 @@ export function missingHostSoloFret(
 ): { colour: FretColour; add: proto.IMapping } | undefined {
   const mapping = mappings[mappingIdx];
   const host = hostFret(mapping?.input);
-  if (!mapping || !host || host.fret.solo) {
+  if (!mapping || !host || host.fret.solo || mapping.disabled) {
     return undefined;
   }
   const covered = mappings.some((m) => {

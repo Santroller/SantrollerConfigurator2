@@ -513,6 +513,9 @@
     "input_behavior_help": "Virtual switches & held input help",
     "led_icon": "LED icon",
     "mapping_title": "Input #{{num}}",
+    "disable": "Disable Input",
+    "enable": "Enable Input",
+    "disabled": "Disabled",
     "soloFrets": {
       "colour": {
         "green": "green",
@@ -3463,6 +3466,8 @@
     "moving_one": "Moving {{count}} item",
     "moving_other": "Moving {{count}} items",
     "andMore": "and {{count}} more",
+    "disable": "Disable selected",
+    "enable": "Enable selected",
     "delete": "Delete selected",
     "deleteConfirm": "Delete",
     "deleteTitle": "Deleting selected items",

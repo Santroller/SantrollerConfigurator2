@@ -103,6 +103,35 @@ const renderMapping = (
     </MemoryRouter>
   );
 
+describe('disabled inputs', () => {
+  const output = { gamepadButton: proto.GamepadButtonType.Gamepad_A };
+
+  it('shows as disabled in place of its live state, and can be enabled again', () => {
+    testState.simpleMode = false;
+    try {
+      const html = renderMapping(output, undefined, 0, { disabled: true });
+      expect(html).toContain('inputs.disabled');
+      expect(html).toContain('inputs.enable"');
+      expect(html).not.toContain('state.pressed');
+      const enabled = renderMapping(output);
+      expect(enabled).toContain('state.pressed');
+      expect(enabled).toContain('inputs.disable"');
+      expect(enabled).not.toContain('inputs.disabled');
+    } finally {
+      testState.simpleMode = true;
+    }
+  });
+
+  it('survives being saved', () => {
+    const saved = proto.Mapping.encode({
+      mapping: output,
+      input: { fixed: { value: 0 } },
+      disabled: true,
+    }).finish();
+    expect(proto.Mapping.decode(saved).disabled).toBe(true);
+  });
+});
+
 describe('axis deadzone controls', () => {
   it.each([
     { ghAxis: proto.GuitarHeroGuitarAxisType.GuitarHeroGuitar_Whammy },
