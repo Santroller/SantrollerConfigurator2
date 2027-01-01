@@ -2,15 +2,6 @@ import React from 'react';
 import type { proto } from '@/components/SettingsContext/config';
 import type { ConfigState } from '@/components/SettingsContext/SettingsContext';
 
-export interface GuideStepProps {
-  onNext?: () => void;
-  onPrevious?: () => void;
-  isFirstStep?: boolean;
-  isLastStep?: boolean;
-  // Somewhere that saves in its own way, like the setup guide, which has a step for it
-  nested?: boolean;
-}
-
 // How many of a part's inputs are assigned, and whether those that are all have a pin of their own
 // rather than being read from something like a neck
 export interface GuideProgress {
@@ -23,7 +14,7 @@ export interface GuideProgress {
 // guides.<guide id>.steps.<step id>
 export interface GuideStepSource {
   id: string;
-  render: React.ComponentType<GuideStepProps>;
+  render: React.ComponentType;
   // Where its text is instead, for a step shared between guides
   textKey?: string;
   // Leave out to always show it. Otherwise, whether it applies to this build
@@ -61,8 +52,8 @@ export interface GuideSource {
   steps: GuideStepSource[];
   // There's nothing in it to set up, so it doesn't ask for a controller
   readingOnly?: boolean;
-  // Shown as one page with a section for each step, rather than a step at a time. Going to the next
-  // section doesn't set anything up.
+  // Needed with more than one step, which are shown as sections of one page. Going to the next section
+  // doesn't set anything up.
   page?: {
     // What every section depends on, shown above them
     header: React.ComponentType;

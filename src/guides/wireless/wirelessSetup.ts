@@ -48,6 +48,9 @@ export function useWirelessBoard(): [WirelessBoard | null, (board: WirelessBoard
   return [board, (next) => setChoice(BOARD_CHOICE, next)];
 }
 
+// Whether the board was picked as one without a radio
+export const pickedPlainBoard = () => pickedBoard(useGuideChoices.getState().choices) === 'plain';
+
 // Whether Bluetooth is on, along with the USB port its adapter plugs into on a Pico without a radio
 export function bluetoothOn(state: ConfigState, board: WirelessBoard | null) {
   return (

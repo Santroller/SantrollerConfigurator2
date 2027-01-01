@@ -10,7 +10,6 @@ import { LiveSteps } from '../components/LiveSteps';
 import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
-import { GuideStepProps } from '../types';
 import {
   addWtDrumDriver,
   findWtDrum,
@@ -27,7 +26,7 @@ function useWtPins() {
 }
 
 // Supplies
-export function WtDrumIntroStep(props: GuideStepProps) {
+export function WtDrumIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.wt-intro`;
   const guideContent = (
@@ -41,21 +40,11 @@ export function WtDrumIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Wiring the drum cable and turning its driver on
-export function WtDrumWiringStep(props: GuideStepProps) {
+export function WtDrumWiringStep() {
   const { t } = useTranslation();
   const S = `${P}.wt-wiring`;
   const pins = useWtPins();
@@ -113,18 +102,7 @@ export function WtDrumWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Whether the Pico sees the drums, shown alongside the test step

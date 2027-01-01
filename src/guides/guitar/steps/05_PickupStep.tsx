@@ -9,7 +9,6 @@ import { StepWorkbench } from '@/guides/components/StepWorkbench';
 import { WireTable } from '@/guides/components/WireTable';
 import { YdRp2040VrefNote } from '@/guides/components/YdRp2040VrefNote';
 import { useGuideChoice } from '@/guides/guideChoices';
-import { GuideStepProps } from '@/guides/types';
 import { gpPin, IMAGE_ALT } from '../../wiringText';
 import { GUITAR_TARGETS, useTargetPin } from '../guitarMappingUtils';
 import { PickupSwitchDiagram } from '../PickupSwitchDiagram';
@@ -30,7 +29,7 @@ const PICKUP_SWITCH_STEPS = [
   { position: 5, pins: '3', voltage: '3.3 V', value: '~65520' },
 ];
 
-export function PickupStep(props: GuideStepProps) {
+export function PickupStep() {
   const { t } = useTranslation();
   const pickupPin = useTargetPin(GUITAR_TARGETS.PICKUP_SELECTOR, PICKUP_PIN);
   const pin = gpPin(pickupPin);
@@ -139,16 +138,5 @@ export function PickupStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${P}.title`)}
-      description={t(`${P}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

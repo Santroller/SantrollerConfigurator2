@@ -32,7 +32,6 @@ import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
 import { SaveAction } from '../finish/testStep';
 import { findDeviceStatus, findDriver } from '../guideConfig';
-import { GuideStepProps } from '../types';
 import { ensureUsbHostDevice, USB_HOST_DRIVER, usbHostPins } from '../usb/usbHostUtils';
 import { UsbPortWires } from '../usb/UsbPortWires';
 import { gpPin, labelWithPin, pinWithLabel } from '../wiringText';
@@ -119,7 +118,7 @@ export function WirelessBoardHeader() {
 }
 
 // Supplies, overview & LiPo safety
-export function WirelessIntroStep(props: GuideStepProps) {
+export function WirelessIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.wireless-intro`;
   const [board] = useWirelessBoard();
@@ -164,17 +163,7 @@ export function WirelessIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 function AdcBatterySettings({ id }: { id: string }) {
@@ -210,7 +199,7 @@ function AdcBatterySettings({ id }: { id: string }) {
 }
 
 // Charger, diode & VSYS wiring, and battery level sensing
-export function WirelessBatteryStep(props: GuideStepProps) {
+export function WirelessBatteryStep() {
   const { t } = useTranslation();
   const S = `${P}.wireless-battery`;
   const adc = useConfigStore((state) => findDeviceStatus(state, 'adcBattery'));
@@ -335,22 +324,11 @@ export function WirelessBatteryStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Bluetooth radio, Bluetooth output on the profile, and pairing
-export function WirelessBluetoothStep(props: GuideStepProps) {
+export function WirelessBluetoothStep() {
   const { t } = useTranslation();
   const S = `${P}.wireless-bluetooth`;
   const hasOutput = useConfigStore(profileHasBluetoothOutput);
@@ -429,18 +407,7 @@ export function WirelessBluetoothStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 function BluetoothTimeout({ id }: { id: string }) {
@@ -468,7 +435,7 @@ function BluetoothTimeout({ id }: { id: string }) {
 }
 
 // Bluetooth timeout, sleep and LED timeout
-export function WirelessPowerStep(props: GuideStepProps) {
+export function WirelessPowerStep() {
   const { t } = useTranslation();
   const S = `${P}.wireless-power`;
   const bt = useConfigStore((state) => findDeviceStatus(state, 'bt'));
@@ -521,18 +488,7 @@ export function WirelessPowerStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 function BatteryStatus() {
@@ -622,7 +578,7 @@ function BluetoothStatus() {
 }
 
 // Live battery / Bluetooth status and save
-export function WirelessTestStep(props: GuideStepProps) {
+export function WirelessTestStep() {
   const { t } = useTranslation();
   const S = `${P}.wireless-test`;
 
@@ -654,16 +610,5 @@ export function WirelessTestStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

@@ -37,12 +37,11 @@ import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { MIDI_PERCUSSION_CHANNEL } from '@/devices/midi';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { holdButtons } from '../finish/festivalSetup';
-import { GuideStepProps } from '../types';
-import { LayoutMarker, LayoutMarkerList, useStepText } from './setupGuideSteps';
-import { BUILDS, useSetupPath } from './setupPath';
+import { holdButtons } from '../finish/gameSetup';
+import { useFromSantroller1 } from '../setup/fromSantroller1';
+import { LayoutMarker, LayoutMarkerList } from './basicsSteps';
 
-// The three parts of a rule, coloured like the profile sketch on the layout step
+// The three parts of a rule, coloured like the profile sketch in basicsSteps
 const RULE_PARTS = [
   { key: 'target', color: 'teal' },
   { key: 'source', color: 'grape' },
@@ -134,7 +133,7 @@ function ImportedRules() {
   const S = 'assignmentsGuide.santroller1.imported';
   return (
     <section>
-      <Title order={2} size="h3" mb={4}>
+      <Title order={3} size="h5" mb={4}>
         {t(`${S}.title`)}
       </Title>
       <Text size="sm" mb="sm">
@@ -246,11 +245,11 @@ function YourProfiles() {
   );
 }
 
-// What assignments are, as one sentence. Part of the Using Santroller 2 guide: the setup and build
-// guides make the rules themselves, so they only need understanding, not setting up.
-export function AssignmentsBasicsStep(props: GuideStepProps) {
+// What assignments are, as one sentence. The build guides and Add profile
+// make the rules themselves, so they only need understanding, not setting up.
+export function AssignmentsBasicsStep() {
   const { t } = useTranslation();
-  const fromSantroller1 = useSetupPath((state) => state.path) === 'santroller1';
+  const fromSantroller1 = useFromSantroller1((state) => state.fromSantroller1);
   const [target, source] = getRuleSummaryParts([USB_AUTO, WII_GUITAR], t);
   const partLabels = [
     target,
@@ -263,7 +262,7 @@ export function AssignmentsBasicsStep(props: GuideStepProps) {
   const guideContent = (
     <Stack gap="lg">
       <section>
-        <Title order={2} size="h3" mb="sm">
+        <Title order={3} size="h5" mb="sm">
           {t('assignmentsGuide.rule.title')}
         </Title>
         <Paper withBorder radius="md" p="md" mb="md">
@@ -343,21 +342,14 @@ export function AssignmentsBasicsStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      {...useStepText('assignments', 'using-santroller')}
-      guideContent={guideContent}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
-// Once everything is set up: the rules the guide and any import made, live, the setups that could
+// The rules the connected controller has, live, the setups that could
 // still be added, and what to do when one doesn't match
-export function YourProfilesStep(props: GuideStepProps) {
+export function YourProfilesStep() {
   const { t } = useTranslation();
-  const path = useSetupPath((state) => state.path);
-  const build = useSetupPath((state) => state.build);
+  const fromSantroller1 = useFromSantroller1((state) => state.fromSantroller1);
   const connected = useConfigStore((state) => state.connected);
   const allProfiles = useConfigStore((state) => state.config.profiles);
   const userProfiles = (allProfiles ?? []).filter((profile) => !isPinnedProfile(profile));
@@ -415,20 +407,14 @@ export function YourProfilesStep(props: GuideStepProps) {
   ];
 
   // With a controller connected, its own profiles are shown, so the setups only list what it doesn't
-  // have yet. The setup guide sets most of them up itself.
+  // have yet. The build guides set most of them up.
   const live = connected && userProfiles.length > 0;
   const offered = live
     ? recipes.filter((recipe) => !RECIPE_DONE[recipe.key]?.(userProfiles))
     : recipes;
-  // A build from the setup guide puts the setups that fit it first
-  const fitting =
-    path === 'fresh' && build
-      ? offered.filter((recipe) => BUILDS[build]?.recipes.includes(recipe.key))
-      : [];
-
-  const recipeList = (list: typeof recipes) => (
+  const recipeList = (
     <Accordion variant="separated" radius="md" multiple>
-      {list.map(({ key, icon, profiles }) => (
+      {offered.map(({ key, icon, profiles }) => (
         <Accordion.Item key={key} value={key}>
           <Accordion.Control icon={icon}>
             <Text size="sm" fw={600}>
@@ -461,35 +447,20 @@ export function YourProfilesStep(props: GuideStepProps) {
     <Stack gap="lg">
       <OpenProfilesButton />
       {live && <YourProfiles />}
-      {path === 'santroller1' && <ImportedRules />}
+      {fromSantroller1 && <ImportedRules />}
       {offered.length > 0 && (
         <section>
-          <Title order={2} size="h3" mb="sm">
-            {live
-              ? t('assignmentsGuide.recipes.addTitle')
-              : fitting.length
-                ? t('assignmentsGuide.recipes.fitTitle', {
-                    name: t(`guides.setup.build.names.${build}`),
-                  })
-                : t('assignmentsGuide.recipes.title')}
+          <Title order={3} size="h5" mb="sm">
+            {t(live ? 'assignmentsGuide.recipes.addTitle' : 'assignmentsGuide.recipes.title')}
           </Title>
-          {/* Fitting ones first, with a heading for the rest when they're split */}
-          {recipeList(fitting.length ? fitting : offered)}
-          {fitting.length > 0 && fitting.length < offered.length && (
-            <>
-              <Title order={3} size="h4" mt="lg" mb="sm">
-                {t('assignmentsGuide.recipes.otherTitle')}
-              </Title>
-              {recipeList(offered.filter((recipe) => !fitting.includes(recipe)))}
-            </>
-          )}
+          {recipeList}
         </section>
       )}
       <AssignmentIssues />
     </Stack>
   );
 
-  return <StepWorkbench {...props} {...useStepText('yourProfiles')} guideContent={guideContent} />;
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // What to do about an assignment issue, set apart from the explanation above it
@@ -660,7 +631,7 @@ function AssignmentIssues() {
 
   return (
     <section>
-      <Title order={2} size="h3" mb={4}>
+      <Title order={3} size="h5" mb={4}>
         {t(`${I}.heading`)}
       </Title>
       <Text size="sm" mb="sm">

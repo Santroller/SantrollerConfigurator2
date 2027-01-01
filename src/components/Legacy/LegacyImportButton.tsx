@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, ButtonProps, FileButton, Group, Modal, Stack } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
+import { useFromSantroller1 } from '@/guides/setup/fromSantroller1';
 import { LEGACY_CONFIG_ACCEPT, needsUsbHostChoice } from './importLegacyConfig';
 import { UsbHostChoice } from './UsbHostChoice';
 
@@ -18,6 +19,9 @@ export function LegacyImportButton(props: ButtonProps) {
 
   const pick = async (picked: File[]) => {
     resetRef.current?.();
+    if (picked.length) {
+      useFromSantroller1.getState().setFromSantroller1(true);
+    }
     let ask = false;
     try {
       const contents = await Promise.all(picked.map((file) => file.arrayBuffer()));

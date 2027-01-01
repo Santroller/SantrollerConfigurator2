@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { IconFile, IconPlus } from '@tabler/icons-react';
+import { IconArrowLeft, IconFile, IconPlus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import {
   Alert,
@@ -16,16 +16,20 @@ import {
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
+import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { isMidiOutDevice, useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { FestivalSection } from '@/guides/finish/FestivalSection';
 import {
-  applyFestival,
-  FestivalChoice,
-  festivalConverts,
-  festivalPlan,
-  hasFestival,
+  applyGames,
+  Game,
+  GameChoice,
+  gamePlan,
+  gamesConvert,
+  gamesFor,
+  hasGame,
   instrumentOf,
-} from '@/guides/finish/festivalSetup';
+  keyboardParts,
+} from '@/guides/finish/gameSetup';
+import { GamesSection } from '@/guides/finish/GamesSection';
 import { HostDevicePicker } from '@/guides/finish/HostDevicePicker';
 import {
   addEmptyProfile,
@@ -39,16 +43,40 @@ import {
   WIRED_DEVICES,
   wiredProfileCount,
 } from '@/guides/finish/hostDevicesSetup';
+import { BuildChooser } from '@/guides/setup/BuildChooser';
+import { PICK_CONTROLLERS } from '@/guides/setup/builds';
 import classes from './AddProfile.page.module.css';
 
 const WIRED_KEYS = new Set(WIRED_DEVICES.map((device) => device.key));
 
+// The first profile comes from picking what's being built. After that, or when that's turned down, it's
+// the kinds of controller.
+export function AddProfilePage() {
+  const simpleMode = useConfigStore((state) => state.simpleMode);
+  const empty = useConfigStore((state) => (state.config.profiles ?? []).every(isPinnedProfile));
+  const [searchParams] = useSearchParams();
+  // Picking a build can add its profile, which shouldn't swap the page before the next one opens
+  const [started, setStarted] = useState(false);
+
+  if (simpleMode) {
+    return <Navigate to="/" />;
+  }
+  return (
+    <RequireDevice>
+      {(empty || started) && !searchParams.has('pick') ? (
+        <BuildChooser manual={PICK_CONTROLLERS} onStart={() => setStarted(true)} />
+      ) : (
+        <ControllerPicker empty={empty} />
+      )}
+    </RequireDevice>
+  );
+}
+
 // Asks which kinds of controller to add a profile for, out of what the devices that are set up can
 // read, and makes each one with its inputs already mapped
-export function AddProfilePage() {
+function ControllerPicker({ empty }: { empty: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const simpleMode = useConfigStore((state) => state.simpleMode);
   const updating = useConfigStore((state) => state.updating);
   const profiles = useConfigStore((state) => state.config.profiles);
   const setActiveProfile = useConfigStore((state) => state.setActiveProfile);
@@ -64,15 +92,11 @@ export function AddProfilePage() {
   const narrow = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
   const [picked, setPicked] = useState<string[]>([]);
   const [output, setOutput] = useState<keyof typeof OUTPUTS>('usb');
-  const [festivalGames, setFestivalGames] = useState<string[]>([]);
+  const [games, setGames] = useState<Game[]>([]);
   // What's been changed for each guitar or drum kit, by the key it has in instruments
-  const [festivalChoices, setFestivalChoices] = useState<
-    Record<string, Omit<FestivalChoice, 'games'> & { included?: boolean }>
+  const [choices, setChoices] = useState<
+    Record<string, Omit<GameChoice, 'games'> & { included?: boolean }>
   >({});
-
-  if (simpleMode) {
-    return <Navigate to="/" />;
-  }
 
   const groups = hostDeviceGroups(deviceTypes, output);
   const outputs = profileOutputs(deviceTypes);
@@ -82,8 +106,8 @@ export function AddProfilePage() {
     .filter((device) => picked.includes(device.key) && !have.has(device.key));
   const wired = adding.filter((device) => WIRED_KEYS.has(device.key)).length;
 
-  // The guitars and drums Fortnite Festival can be set up for: the ones being added, as their profiles
-  // will be, then the ones already there that it hasn't been set up for. It's played over USB.
+  // The guitars and drums that games can be set up for: the ones being added, as their profiles will
+  // be, then the ones already there, with the games each hasn't been set up for. All are over USB.
   const existing = (profiles ?? []).filter(
     (profile) => instrumentOf(profile) && rulesFor(profile, 'usb').length > 0
   );
@@ -95,39 +119,45 @@ export function AddProfilePage() {
             .map((device) => ({
               key: device.key,
               profile: hostDeviceProfile(device),
+              games: gamesFor(hostDeviceProfile(device)),
               isNew: true,
               needsPins: WIRED_KEYS.has(device.key),
             }))
             .filter(({ profile }) => instrumentOf(profile)),
-          ...existing
-            .filter((profile) => !hasFestival(profiles!, profile))
-            .map((profile) => ({
-              key: `profile-${profile.opts!.uid}`,
-              profile,
-              isNew: false,
-              needsPins: false,
-            })),
+          ...existing.map((profile) => ({
+            key: `profile-${profile.opts!.uid}`,
+            profile,
+            games: gamesFor(profile).filter((game) => !hasGame(profiles!, profile, game)),
+            isNew: false,
+            needsPins: false,
+          })),
         ];
-  const anyNew = instruments.some(({ isNew }) => isNew);
-  const festival = instruments.map((instrument) => {
-    const { included, ...rest } = festivalChoices[instrument.key] ?? {};
-    const choice: FestivalChoice = { ...rest, games: festivalGames };
+  const offered = (['console', 'pc', 'stageTour', 'ps2'] as const).filter((game) =>
+    instruments.some((instrument) => instrument.games.includes(game))
+  );
+  const playing = instruments
+    .map((instrument) => ({
+      ...instrument,
+      games: instrument.games.filter((game) => games.includes(game)),
+    }))
+    .filter((instrument) => instrument.games.length > 0);
+  const anyNew = playing.some(({ isNew }) => isNew);
+  const gameSetups = playing.map((instrument) => {
+    const { included, ...rest } = choices[instrument.key] ?? {};
+    const choice: GameChoice = { ...rest, games: instrument.games };
     return {
       ...instrument,
       choice,
       // Ones already there are left alone unless they're ticked, or there's nothing else to set up
       included: included ?? (instrument.isNew || !anyNew),
-      plan: festivalPlan(instrument.profile, choice),
-      failed: !festivalConverts(instrument.profile, choice),
+      plan: gamePlan(instrument.profile, choice),
+      failed: !gamesConvert(instrument.profile, choice),
     };
   });
-  const settingUp = festival.filter(
-    ({ included, plan }) => included && plan.buttons.length > 0 && (plan.wantConsole || plan.wantPc)
-  );
+  const settingUp = gameSetups.filter(({ included, plan }) => included && plan.buttons.length > 0);
   const blocked = settingUp.some(({ plan, failed }) => plan.clash || failed);
   const total =
-    adding.length +
-    settingUp.reduce((sum, { plan }) => sum + (plan.wantConsole ? plan.parts.length : 0), 0);
+    adding.length + settingUp.reduce((sum, { plan }) => sum + keyboardParts(plan).length, 0);
 
   const open = (profileIdx: number) => {
     setActiveProfile(profileIdx.toString(), 0);
@@ -140,14 +170,14 @@ export function AddProfilePage() {
       first,
       first + adding.length
     );
-    // Taken before setting up Festival, as its keyboard profiles move the rest down
+    // Taken before setting up the games, as their keyboard profiles move the rest down
     const uids = settingUp.map(({ key, profile, isNew }) =>
       isNew
         ? added[adding.findIndex((device) => device.key === key)].opts!.uid!
         : profile.opts!.uid!
     );
     const openUid = added[0]?.opts?.uid ?? uids[0];
-    settingUp.forEach(({ choice }, i) => applyFestival(uids[i], choice));
+    settingUp.forEach(({ choice }, i) => applyGames(uids[i], choice));
     open(
       (useConfigStore.getState().config.profiles ?? []).findIndex(
         (profile) => profile.opts?.uid === openUid
@@ -156,84 +186,96 @@ export function AddProfilePage() {
   };
 
   return (
-    <RequireDevice>
-      <Stack gap="lg">
-        <div>
-          <Title order={1} size="h2">
-            {t('addProfiles.title')}
-          </Title>
-          <Text size="sm" c="dimmed">
-            {t('addProfiles.description')}
-          </Text>
-        </div>
-        {outputs.length > 1 && (
-          <Input.Wrapper
-            label={t('addProfiles.output')}
-            description={t('addProfiles.outputDescription')}
+    <Stack gap="lg">
+      <div>
+        {empty && (
+          <Button
+            component={Link}
+            to="/profiles/new"
+            variant="subtle"
+            size="xs"
+            color="gray"
+            px={0}
+            leftSection={<IconArrowLeft size={14} />}
           >
-            <div>
-              <SegmentedControl
-                mt={6}
-                orientation={narrow ? 'vertical' : 'horizontal'}
-                fullWidth={narrow}
-                value={output}
-                onChange={(value) => setOutput(value as keyof typeof OUTPUTS)}
-                data={outputs.map((value) => ({
-                  value,
-                  label: t(`assignments.emulation_mode.${value}`),
-                }))}
-              />
-            </div>
-          </Input.Wrapper>
+            {t('addProfiles.builds.back')}
+          </Button>
         )}
-        <HostDevicePicker
-          groups={groups}
-          have={have}
-          picked={picked}
-          onChange={setPicked}
-          showTitles
-        />
-        {wired > 0 && wired + wiredProfileCount(profiles, output) > 1 && (
-          <Alert variant="light" color="yellow" title={t('addProfiles.wiredTurns.title')}>
-            <Text size="sm">{t('addProfiles.wiredTurns.body')}</Text>
-          </Alert>
-        )}
-        {festival.length > 0 && (
-          <FestivalSection
-            games={festivalGames}
-            onGamesChange={setFestivalGames}
-            instruments={festival}
-            onChange={(key, change) =>
-              setFestivalChoices((all) => ({ ...all, [key]: { ...all[key], ...change } }))
-            }
-          />
-        )}
+        <Title order={1} size="h2">
+          {t('addProfiles.title')}
+        </Title>
         <Text size="sm" c="dimmed">
-          {t('addProfiles.missing')}{' '}
-          <Anchor component={Link} to="/devices" size="sm">
-            {t('addProfiles.openDevices')}
-          </Anchor>
+          {t('addProfiles.description')}
         </Text>
-        <Group className={classes.actions}>
-          <Button
-            leftSection={<IconPlus size={16} />}
-            disabled={updating || blocked || (adding.length === 0 && settingUp.length === 0)}
-            onClick={add}
-          >
-            {total === 0 && settingUp.length > 0
-              ? t('guides.finish.games.apply')
-              : t('addProfiles.add', { count: Math.max(1, total) })}
-          </Button>
-          <Button
-            variant="default"
-            leftSection={<IconFile size={16} />}
-            disabled={updating}
-            onClick={() => open(addEmptyProfile(output))}
-          >
-            {t('addProfiles.empty')}
-          </Button>
-        </Group>
-      </Stack>
-    </RequireDevice>
+      </div>
+      {outputs.length > 1 && (
+        <Input.Wrapper
+          label={t('addProfiles.output')}
+          description={t('addProfiles.outputDescription')}
+        >
+          <div>
+            <SegmentedControl
+              mt={6}
+              orientation={narrow ? 'vertical' : 'horizontal'}
+              fullWidth={narrow}
+              value={output}
+              onChange={(value) => setOutput(value as keyof typeof OUTPUTS)}
+              data={outputs.map((value) => ({
+                value,
+                label: t(`assignments.emulation_mode.${value}`),
+              }))}
+            />
+          </div>
+        </Input.Wrapper>
+      )}
+      <HostDevicePicker
+        groups={groups}
+        have={have}
+        picked={picked}
+        onChange={setPicked}
+        showTitles
+      />
+      {wired > 0 && wired + wiredProfileCount(profiles, output) > 1 && (
+        <Alert variant="light" color="yellow" title={t('addProfiles.wiredTurns.title')}>
+          <Text size="sm">{t('addProfiles.wiredTurns.body')}</Text>
+        </Alert>
+      )}
+      {offered.length > 0 && (
+        <GamesSection
+          offered={offered}
+          games={games.filter((game) => offered.includes(game))}
+          onGamesChange={setGames}
+          instruments={gameSetups}
+          onChange={(key, change) =>
+            setChoices((all) => ({ ...all, [key]: { ...all[key], ...change } }))
+          }
+        />
+      )}
+      <Text size="sm" c="dimmed">
+        {t('addProfiles.missing')}{' '}
+        <Anchor component={Link} to="/devices" size="sm">
+          {t('addProfiles.openDevices')}
+        </Anchor>
+      </Text>
+      <Group className={classes.actions}>
+        <Button
+          leftSection={<IconPlus size={16} />}
+          disabled={updating || blocked || (adding.length === 0 && settingUp.length === 0)}
+          onClick={add}
+        >
+          {total === 0 && settingUp.length > 0
+            ? t('guides.finish.games.apply')
+            : t('addProfiles.add', { count: Math.max(1, total) })}
+        </Button>
+        <Button
+          variant="default"
+          leftSection={<IconFile size={16} />}
+          disabled={updating}
+          onClick={() => open(addEmptyProfile(output))}
+        >
+          {t('addProfiles.empty')}
+        </Button>
+      </Group>
+    </Stack>
   );
 }

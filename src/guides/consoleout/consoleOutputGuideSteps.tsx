@@ -21,7 +21,6 @@ import { StepWorkbench } from '../components/StepWorkbench';
 import { SaveAction } from '../finish/testStep';
 import { useGuideChoices } from '../guideChoices';
 import { findDeviceStatus, findDriver } from '../guideConfig';
-import { GuideStepProps } from '../types';
 import { USB_HOST_DRIVER } from '../usb/usbHostUtils';
 import { UsbPortWires } from '../usb/UsbPortWires';
 import { IMAGE_ALT, pinNum, pinWithLabel, WireColour } from '../wiringText';
@@ -171,7 +170,7 @@ function UsbPowerWarning({ target }: { target: ConsoleTarget }) {
 }
 
 // Overview, console choice & supplies
-export function ConsoleOutputIntroStep(props: GuideStepProps) {
+export function ConsoleOutputIntroStep() {
   const { t } = useTranslation();
   const S = `${K}.console-intro`;
   const { target, usbHost, power } = useConsoleChoice();
@@ -201,22 +200,11 @@ export function ConsoleOutputIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Wiring & setup
-export function ConsoleOutputWiringStep(props: GuideStepProps) {
+export function ConsoleOutputWiringStep() {
   const { t } = useTranslation();
   const S = `${K}.console-wiring`;
   const { target, usbHost, power } = useConsoleChoice();
@@ -370,18 +358,7 @@ export function ConsoleOutputWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 function ConsoleStatus({ target, usbHost }: { target: ConsoleTarget; usbHost: boolean }) {
@@ -425,7 +402,7 @@ function ConsoleStatus({ target, usbHost }: { target: ConsoleTarget; usbHost: bo
 }
 
 // Save & play
-export function ConsoleOutputTestStep(props: GuideStepProps) {
+export function ConsoleOutputTestStep() {
   const { t } = useTranslation();
   const S = `${K}.console-test`;
   const { target, usbHost } = useConsoleChoice();
@@ -458,16 +435,5 @@ export function ConsoleOutputTestStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

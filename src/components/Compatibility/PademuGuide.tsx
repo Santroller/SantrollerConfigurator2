@@ -2,7 +2,7 @@ import React from 'react';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Box, Group, List, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
-import { LayoutMarker, LayoutMarkerList } from '@/guides/setup/setupGuideSteps';
+import { LayoutMarker, LayoutMarkerList } from '@/guides/basics/basicsSteps';
 import { externalLink, Rich, RichItems, StepTitle } from './guideText';
 
 const K = 'compatibility.pademu';

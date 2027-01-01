@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   IconAlertTriangle,
+  IconArrowRight,
   IconBrandDiscord,
   IconCheck,
   IconDownload,
@@ -10,6 +11,7 @@ import {
   IconRefresh,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -35,8 +37,9 @@ import { LoadConfigButton } from '@/components/LoadConfig/LoadConfigButton';
 import { MigratePrompt } from '@/components/Migrate/MigratePrompt';
 import { useMigrate } from '@/components/Migrate/migrateStore';
 import { INSTALL_FILTERS } from '@/components/Migrate/webBackend';
+import { NewController } from '@/components/NewController/NewController';
+import { useFirstSetup } from '@/components/NewController/useFirstSetup';
 import { NixosUdevSnippet } from '@/components/NixosUdev/NixosUdevSnippet';
-import { OldFirmwareAlert } from '@/components/OldFirmwareAlert';
 import { BluetoothConfigDevice } from '@/components/SettingsContext/BluetoothConfigDevice';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import {
@@ -113,6 +116,7 @@ export function ConnectPage() {
   const [resetModalOpened, { open: openResetModal, close: closeResetModal }] = useDisclosure(false);
   const updateCheckStatus = useUpdateCheck((state) => state.status);
   const { t } = useTranslation();
+  const firstSetup = useFirstSetup();
   const bluetoothSupported = BluetoothConfigDevice.isSupported();
   // WebHID, or WebUSB where WebHID can't reach the controller (Android)
   const usbSupported = webHidUsable() || WebUsbConfigDevice.isSupported();
@@ -374,6 +378,26 @@ export function ConnectPage() {
           </>
         )}
       </Group>
+      {firstSetup && (
+        <Alert
+          variant="light"
+          color="blue"
+          my="md"
+          title={t('connect.noProfiles.title')}
+          icon={<IconInfoCircle />}
+        >
+          <Text size="sm">{t('connect.noProfiles.body')}</Text>
+          <Button
+            component={Link}
+            to="/profiles/new"
+            size="xs"
+            mt="sm"
+            rightSection={<IconArrowRight size={14} />}
+          >
+            {t('connect.noProfiles.pick')}
+          </Button>
+        </Alert>
+      )}
       {!connected && <Space h="md" />}
       {usbSupported && !connected && (
         <Button disabled={updating} onClick={() => void connectUsb()}>
@@ -541,7 +565,7 @@ export function ConnectPage() {
       )}
       <Space h="md" />
       <MigratePrompt />
-      {!connected && <OldFirmwareAlert />}
+      {!connected && <NewController />}
       {udevStatus?.rulesNeeded && (
         <>
           <Space h="md" />

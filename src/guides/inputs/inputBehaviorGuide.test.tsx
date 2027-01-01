@@ -7,7 +7,7 @@ import { MantineProvider } from '@mantine/core';
 import '@/i18n/config';
 
 import { proto } from '@/components/SettingsContext/config';
-import { extrasFor } from '../setup/setupPath';
+import { extrasFor } from '../setup/builds';
 import { INPUT_BEHAVIOR_GUIDE } from './inputBehaviorGuide';
 import { INPUT_BEHAVIOR_EXAMPLES } from './InputBehaviorPreview';
 
@@ -21,13 +21,13 @@ vi.hoisted(() => {
   });
 });
 
-function renderStep(id: string, nested = false) {
+function renderStep(id: string) {
   const Step = INPUT_BEHAVIOR_GUIDE.steps.find((step) => step.id === id)!.render;
   const element = document.createElement('div');
   element.innerHTML = renderToStaticMarkup(
     <MemoryRouter>
       <MantineProvider>
-        <Step nested={nested} />
+        <Step />
       </MantineProvider>
     </MemoryRouter>
   );
@@ -63,12 +63,6 @@ describe('input behavior guide', () => {
       expect(links.filter((link) => !link.closest('[inert]'))).toHaveLength(0);
     }
   );
-
-  it('leaves saving to the setup guide when nested', () => {
-    const save = i18next.t('guides.input-behavior.save');
-    expect(renderStep('held').textContent).toContain(save);
-    expect(renderStep('held', true).textContent).not.toContain(save);
-  });
 
   it('uses valid protobuf configurations with matching virtual device references', () => {
     const { cycling, toggle, held } = INPUT_BEHAVIOR_EXAMPLES;

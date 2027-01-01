@@ -12,7 +12,6 @@ import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
 import { ensureDriver, findDeviceStatus, findDriver, GuideDriver } from '../guideConfig';
-import { GuideStepProps } from '../types';
 import { gpPin, IMAGE_ALT, labelWithPin, pinWithLabel } from '../wiringText';
 
 export const PS2_DRIVER: GuideDriver = {
@@ -40,7 +39,7 @@ function usePs2Pins() {
 }
 
 // Supplies
-export function PS2IntroStep(props: GuideStepProps) {
+export function PS2IntroStep() {
   const { t } = useTranslation();
   const S = 'guides.ps2-adapter.steps.ps2-intro';
   const guideContent = (
@@ -50,21 +49,11 @@ export function PS2IntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Wiring the socket and turning its driver on
-export function PS2WiringStep(props: GuideStepProps) {
+export function PS2WiringStep() {
   const { t } = useTranslation();
   const S = 'guides.ps2-adapter.steps.ps2-wiring';
   const pins = usePs2Pins();
@@ -140,18 +129,7 @@ export function PS2WiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Whether the Pico sees the PS2 controller

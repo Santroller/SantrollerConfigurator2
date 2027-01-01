@@ -7,7 +7,6 @@ import { GuidePhoto } from '@/guides/components/GuidePhoto';
 import { useGuideLive } from '@/guides/components/LiveInputs';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
 import { WireTable } from '@/guides/components/WireTable';
-import { GuideStepProps } from '@/guides/types';
 import { gpPin, IMAGE_ALT } from '../../wiringText';
 import {
   applyRecommendedPinout,
@@ -18,7 +17,7 @@ import {
 
 const S = 'guides.direct-pico-guitar.steps.intro';
 
-export function IntroStep(props: GuideStepProps) {
+export function IntroStep() {
   const { t } = useTranslation();
   const family = useGuitarFamily();
   const [applied, setApplied] = React.useState(false);
@@ -74,16 +73,5 @@ export function IntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

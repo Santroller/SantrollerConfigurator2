@@ -18,7 +18,6 @@ import { LiveSteps } from '../components/LiveSteps';
 import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
-import { GuideStepProps } from '../types';
 import { gpPin, labelWithPin } from '../wiringText';
 import {
   addPlatter,
@@ -84,7 +83,7 @@ function PlatterStatus({ left }: { left: boolean }) {
 }
 
 // Supplies
-export function TurntableIntroStep(props: GuideStepProps) {
+export function TurntableIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.tt-intro`;
   const guideContent = (
@@ -95,17 +94,7 @@ export function TurntableIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 function PlatterDriver({ left }: { left: boolean }) {
@@ -154,7 +143,7 @@ function PlatterLive({ left }: { left: boolean }) {
 }
 
 // Wiring the platters and turning them on
-export function TurntablePlattersStep(props: GuideStepProps) {
+export function TurntablePlattersStep() {
   const { t } = useTranslation();
   const S = `${P}.tt-platters`;
   const i2c = useConfigStore(
@@ -216,22 +205,11 @@ export function TurntablePlattersStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Wiring the base's own controls to the Pico's pins
-export function TurntableBaseStep(props: GuideStepProps) {
+export function TurntableBaseStep() {
   const { t } = useTranslation();
   const S = `${P}.tt-base`;
   const live = useGuideLive();
@@ -269,18 +247,7 @@ export function TurntableBaseStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Whether the Pico sees each platter, and how to check scratching, shown alongside the test step

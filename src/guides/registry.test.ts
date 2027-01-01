@@ -5,8 +5,7 @@ import '@/i18n/config';
 
 import { proto } from '@/components/SettingsContext/config';
 import { CONTEXTUAL_GUIDE_REGISTRY, getAllGuides, getGuideById, GUIDE_REGISTRY } from './registry';
-import { getSetupGuide } from './setup/setupGuide';
-import { extraLink, extrasFor, fromSetup, OTHER_BUILD, setupReturn } from './setup/setupPath';
+import { extraLink, extrasFor, fromBuild, MAIN_BUILDS, returnBuild } from './setup/builds';
 import { GuideSource } from './types';
 
 vi.hoisted(() => {
@@ -43,21 +42,11 @@ describe('guide text', () => {
     expect(getAllGuides().map((guide) => guide.id)).not.toContain('input-behavior');
   });
 
-  it('every setup guide path has all its text', () => {
-    const paths = [
-      getSetupGuide('fresh', null),
-      getSetupGuide('fresh', OTHER_BUILD),
-      getSetupGuide('fresh', 'direct-rb-guitar'),
-      getSetupGuide('santroller1', null),
-    ];
-    expect(paths.flatMap(missingKeys)).toEqual([]);
-  });
-
   it('build guides end with the shared steps that fit them', () => {
-    const ending = (id: string) => GUIDE_REGISTRY[id].steps.slice(-3).map((step) => step.id);
-    expect(ending('wii-adapter')).toEqual(['wii-tilt', 'games', 'test']);
-    expect(ending('direct-rb-guitar').slice(-2)).toEqual(['games', 'test']);
-    expect(ending('dj-turntable').slice(-2)).toEqual(['tt-base', 'test']);
+    const ending = (id: string) => GUIDE_REGISTRY[id].steps.slice(-4).map((step) => step.id);
+    expect(ending('wii-adapter')).toEqual(['wii-tilt', 'games', 'test', 'extras']);
+    expect(ending('direct-rb-guitar').slice(-3)).toEqual(['games', 'test', 'extras']);
+    expect(ending('dj-turntable').slice(-3)).toEqual(['tt-base', 'test', 'extras']);
   });
 
   it('offers Wii tilt with a Wii guitar profile, or with no controller to go by', () => {
@@ -78,48 +67,24 @@ describe('guide text', () => {
     expect(ids('direct-rb-guitar')).toContain('pickup');
   });
 
-  it('opens a build guide in place of setting devices and profiles up by hand', () => {
-    const ids = (build: string | null) => getSetupGuide('fresh', build).steps.map(({ id }) => id);
-    expect(ids('wii-adapter')).toEqual([
-      'overview',
-      'flash',
-      'connect',
-      'build',
-      'extras',
-      'yourProfiles',
-      'standby',
-      'save',
-    ]);
-    expect(ids(OTHER_BUILD).slice(3, 9)).toEqual([
-      'build',
-      'wire',
-      'devices',
-      'profile',
-      'extras',
-      'test',
-    ]);
+  it.each(MAIN_BUILDS)('links every extra of %s to a guide that leads back to it', (build) => {
+    expect(GUIDE_REGISTRY[build].steps.at(-1)?.id).toBe('extras');
+    for (const extra of extrasFor(build)) {
+      const { pathname, searchParams } = new URL(
+        fromBuild(extraLink(extra, build), build),
+        'http://localhost'
+      );
+      const guide = GUIDE_REGISTRY[pathname.replace('/guides/', '')];
+      const step = searchParams.get('step');
+      expect(guide).toBeDefined();
+      expect(step == null || guide.steps.some(({ id }) => id === step)).toBe(true);
+      expect(returnBuild(searchParams)).toBe(build);
+      expect(i18next.exists(`guides.finish.extras.${extra}.title`)).toBe(true);
+    }
   });
 
-  it.each(['direct-gh-guitar', 'usb-host', OTHER_BUILD])(
-    'links every extra of %s to a guide',
-    (build) => {
-      for (const extra of extrasFor(build)) {
-        const { pathname, searchParams } = new URL(
-          fromSetup(extraLink(extra, build), 'extras'),
-          'http://localhost'
-        );
-        const guide = GUIDE_REGISTRY[pathname.replace('/guides/', '')];
-        const step = searchParams.get('step');
-        expect(guide).toBeDefined();
-        expect(step == null || guide.steps.some(({ id }) => id === step)).toBe(true);
-        expect(setupReturn(searchParams)).toBe('extras');
-        expect(i18next.exists(`guides.setup.extras.${extra}.title`)).toBe(true);
-      }
-    }
-  );
-
-  it('only leads back to the setup guide when opened from it', () => {
-    expect(setupReturn(new URLSearchParams('step=games'))).toBeUndefined();
-    expect(setupReturn(new URLSearchParams('setup=elsewhere'))).toBeUndefined();
+  it('only leads back to a build guide when opened from one', () => {
+    expect(returnBuild(new URLSearchParams('step=games'))).toBeUndefined();
+    expect(returnBuild(new URLSearchParams('from=elsewhere'))).toBeUndefined();
   });
 });

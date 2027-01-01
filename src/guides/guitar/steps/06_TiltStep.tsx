@@ -9,7 +9,6 @@ import { LiveSteps } from '@/guides/components/LiveSteps';
 import { MoreDetail } from '@/guides/components/MoreDetail';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
 import { WireTable } from '@/guides/components/WireTable';
-import { GuideStepProps } from '@/guides/types';
 import { gpPin } from '../../wiringText';
 import {
   configureAccelerometerTilt,
@@ -24,14 +23,14 @@ const S = 'guides.direct-pico-guitar.steps.tilt';
 const F = 'guides.direct-pico-guitar.steps.frets';
 const TILT_PIN = 11;
 
-export interface TiltStepProps extends GuideStepProps {
+export interface TiltStepProps {
   // Shown first, for a build that needs a word on where the sensor goes
   note?: React.ReactNode;
   // What else is on the accelerometer's SDA / SCL pins, in place of the GH5 neck / MPR121 note
   i2cShared?: string;
 }
 
-export function TiltStep({ note, i2cShared, ...props }: TiltStepProps) {
+export function TiltStep({ note, i2cShared }: TiltStepProps) {
   const { t } = useTranslation();
   const tiltPin = useTargetPin(GUITAR_TARGETS.TILT, TILT_PIN);
   const i2cPins = useGuitarI2cPins();
@@ -132,16 +131,5 @@ export function TiltStep({ note, i2cShared, ...props }: TiltStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

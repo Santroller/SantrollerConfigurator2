@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { proto } from '@/components/SettingsContext/config';
+import { CODE_TO_HID } from '@/devices/keyboard';
 
 vi.hoisted(() => {
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
@@ -8,17 +9,18 @@ vi.hoisted(() => {
 await import('@/i18n/config');
 const { initialConfig, useConfigStore } =
   await import('@/components/SettingsContext/SettingsContext');
-type FestivalChoice = import('./festivalSetup').FestivalChoice;
+type GameChoice = import('./gameSetup').GameChoice;
 const {
-  addConsoleFestivalProfile,
-  addPcFestivalRule,
-  applyFestival,
-  festivalConverts,
-  festivalPlan,
-  hasFestival,
+  addKeyboardProfile,
+  addForcedRule,
+  applyGames,
+  gamesConvert,
+  gamePlan,
+  gamesFor,
+  hasGame,
   holdButtons,
   instrumentOf,
-} = await import('./festivalSetup');
+} = await import('./gameSetup');
 const { addHostDeviceProfiles, hostDeviceProfile, USB_DEVICES, WIRED_DEVICES } =
   await import('./hostDevicesSetup');
 const { getProfileSlotIds } = await import('@/components/Inputs/inputRegistry');
@@ -60,7 +62,7 @@ const guitar = (rule: proto.IProfileAssignmentInfo[]): proto.IProfile => ({
 
 const profiles = () => useConfigStore.getState().config.profiles ?? [];
 
-describe('Fortnite Festival setup', () => {
+describe('Game setup', () => {
   beforeEach(() => {
     useConfigStore.setState({
       ...initialConfig,
@@ -90,8 +92,8 @@ describe('Fortnite Festival setup', () => {
 
   it('sets up guitars and drums that were just added, as they looked beforehand', () => {
     const devices = USB_DEVICES.filter((device) => instrumentOf(hostDeviceProfile(device)));
-    const choice = { games: ['console', 'pc'] };
-    const before = devices.map((device) => festivalPlan(hostDeviceProfile(device), choice));
+    const choice: GameChoice = { games: ['console', 'pc'] };
+    const before = devices.map((device) => gamePlan(hostDeviceProfile(device), choice));
     const first = addHostDeviceProfiles(devices, 'usb');
     const uids = profiles()
       .slice(first)
@@ -99,13 +101,13 @@ describe('Fortnite Festival setup', () => {
     expect(uids).toHaveLength(4);
     uids.forEach((uid, i) => {
       const profile = () => profiles().find((p) => p.opts?.uid === uid)!;
-      const plan = festivalPlan(profile(), choice);
+      const plan = gamePlan(profile(), choice);
       expect(plan.buttons.length).toBeGreaterThan(0);
-      expect(plan.pcChoice).toBe(before[i].pcChoice);
-      expect(festivalConverts(profile(), choice)).toBe(true);
-      expect(hasFestival(profiles(), profile())).toBe(false);
-      expect(applyFestival(uid, choice)).toBe(true);
-      expect(hasFestival(profiles(), profile())).toBe(true);
+      expect(plan.buttonFor('pc')).toBe(before[i].buttonFor('pc'));
+      expect(gamesConvert(profile(), choice)).toBe(true);
+      expect(hasGame(profiles(), profile(), 'console')).toBe(false);
+      expect(applyGames(uid, choice)).toBe(true);
+      expect(hasGame(profiles(), profile(), 'console')).toBe(true);
       // The keyboard profile reads the same slot the instrument does, just above it
       const keyboard = profiles()[profiles().indexOf(profile()) - 1];
       expect(keyboard.opts?.deviceToEmulate).toBe(proto.SubType.KeyboardMouse);
@@ -120,17 +122,17 @@ describe('Fortnite Festival setup', () => {
 
   it('has nothing to hold on a direct-wired guitar until its pins are picked', () => {
     const device = WIRED_DEVICES.find((d) => d.type === proto.SubType.GuitarHeroGuitar)!;
-    expect(festivalPlan(hostDeviceProfile(device), { games: ['pc'] }).buttons).toEqual([]);
+    expect(gamePlan(hostDeviceProfile(device), { games: ['pc'] }).buttons).toEqual([]);
   });
 
   it('gives each part its own profile however long the name is', () => {
     const long = guitar([AUTO, { localInputs: {} }]);
     long.opts!.name = 'Wii Guitar Hero Guitar';
     useConfigStore.setState({ config: proto.Config.create({ profiles: [long] }) });
-    applyFestival(1, {
+    applyGames(1, {
       games: ['console'],
       parts: ['festival_pro_guitar', 'festival_guitar'],
-      partButtons: { festival_guitar: 'GuitarHeroGuitar_Green' },
+      buttons: { festival_guitar: 'GuitarHeroGuitar_Green' },
     });
     expect(profiles().map((profile) => profile.opts?.name)).toEqual([
       'Wii Guitar Hero (Festival Pro)',
@@ -146,16 +148,16 @@ describe('Fortnite Festival setup', () => {
         profiles: [guitar([AUTO, { localInputs: {} }]), { ...usb, opts: { ...usb.opts, uid: 2 } }],
       }),
     });
-    applyFestival(1, { games: ['console'] });
-    expect(hasFestival(profiles(), profiles()[2])).toBe(false);
-    applyFestival(2, { games: ['console'] });
-    applyFestival(2, { games: ['console'] });
+    applyGames(1, { games: ['console'] });
+    expect(hasGame(profiles(), profiles()[2], 'console')).toBe(false);
+    applyGames(2, { games: ['console'] });
+    applyGames(2, { games: ['console'] });
     expect(profiles()).toHaveLength(4);
   });
 
   it('puts an Xbox One rule first in the guitar profile for PC', () => {
-    addPcFestivalRule(0, pin(5));
-    addPcFestivalRule(0, pin(6));
+    addForcedRule(0, 'pc', pin(5));
+    addForcedRule(0, 'pc', pin(6));
     const lists = profiles()[0].assignments!;
     // Running it again replaces the rule rather than adding another
     expect(lists).toHaveLength(2);
@@ -168,13 +170,9 @@ describe('Fortnite Festival setup', () => {
   });
 
   it('adds a keyboard profile above the guitar for consoles, once', () => {
-    addConsoleFestivalProfile(0, 'festival_pro_guitar', pin(6));
-    // The guitar is now second, and the one being edited, which is what the setup guide passes
-    addConsoleFestivalProfile(
-      useConfigStore.getState().currentProfile,
-      'festival_pro_guitar',
-      pin(2)
-    );
+    addKeyboardProfile(0, 'festival_pro_guitar', pin(6));
+    // The guitar is now second, and the one being edited, which is what the games step passes
+    addKeyboardProfile(useConfigStore.getState().currentProfile, 'festival_pro_guitar', pin(2));
     const [festival, guitarProfile] = profiles();
     expect(profiles()).toHaveLength(2);
     expect(guitarProfile.opts?.name).toBe('Guitar');
@@ -188,6 +186,39 @@ describe('Fortnite Festival setup', () => {
     expect(festival.mappings?.every((mapping) => mapping.mapping?.keycode != null)).toBe(true);
     // The guitar profile is still the one being edited
     expect(useConfigStore.getState().currentProfile).toBe(1);
+  });
+
+  it('sets a Guitar Hero guitar up for PS2 games on a PS3 next to Festival on PC', () => {
+    expect(gamesFor(profiles()[0])).toEqual(['console', 'pc', 'ps2']);
+    applyGames(1, { games: ['pc'] });
+    expect(hasGame(profiles(), profiles()[0], 'ps2')).toBe(false);
+    // Festival on PC is held with Green, so this gets the other one
+    const choice: GameChoice = { games: ['ps2'] };
+    expect(gamePlan(profiles()[0], choice).buttonFor('ps2')).toBe('GuitarHeroGuitar_Orange');
+    expect(
+      gamePlan(profiles()[0], { ...choice, buttons: { ps2: 'GuitarHeroGuitar_Green' } }).clash
+    ).toBe(true);
+    applyGames(1, choice);
+    applyGames(1, choice);
+    expect(hasGame(profiles(), profiles()[0], 'ps2')).toBe(true);
+    expect(hasGame(profiles(), profiles()[0], 'pc')).toBe(true);
+    expect(profiles()).toHaveLength(1);
+    expect(
+      profiles()[0].assignments!.map((list) => [
+        list.assignments![0].consoleType?.forcedType,
+        list.assignments!.find((item) => item.input)?.input?.input?.gpio?.pin,
+      ])
+    ).toEqual([
+      [proto.ConsoleMode.ModePs2OnPs3, 6],
+      [proto.ConsoleMode.ModeXboxOne, 2],
+      [null, undefined],
+    ]);
+  });
+
+  it('only offers PS2 games on a PS3 for Guitar Hero guitars', () => {
+    const rb = guitar([AUTO]);
+    rb.opts!.deviceToEmulate = proto.SubType.RockBandGuitar;
+    expect(gamesFor(rb)).toEqual(['console', 'pc']);
   });
 
   it('only sets Festival up from a guitar or drums', () => {
@@ -215,14 +246,14 @@ describe('Fortnite Festival setup', () => {
     expect(instrumentOf(profiles()[0])).toBeUndefined();
     expect(instrumentOf(profiles()[1])).toBe('guitar');
     // Nothing on a gamepad has a Festival key, so nothing is added
-    expect(addConsoleFestivalProfile(0, 'festival_pro_guitar', pin(6))).toBe(false);
+    expect(addKeyboardProfile(0, 'festival_pro_guitar', pin(6))).toBe(false);
     expect(profiles()).toHaveLength(2);
   });
 
   it('keeps an adapter controller in the Festival rule', () => {
     const wii: proto.IProfileAssignmentInfo = { wiiExt: proto.WiiExtType.WiiGuitarHeroGuitar };
     useConfigStore.setState({ config: proto.Config.create({ profiles: [guitar([AUTO, wii])] }) });
-    addConsoleFestivalProfile(0, 'festival_guitar', pin(6));
+    addKeyboardProfile(0, 'festival_guitar', pin(6));
     expect(profiles()[0].assignments?.[0].assignments).toEqual([
       AUTO,
       wii,
@@ -261,8 +292,27 @@ describe('Fortnite Festival setup', () => {
       ]);
     });
 
+    it('gives Stage Tour a keyboard profile, held with a button Festival is not using', () => {
+      expect(gamesFor(profiles()[0])).toEqual(['console', 'pc', 'stageTour']);
+      const choice: GameChoice = { games: ['stageTour'] };
+      // The only button, which is free as nothing else is ticked or set up
+      expect(gamePlan(profiles()[0], choice).buttonFor('stageTour')).toBe('Gamepad_Back');
+      expect(applyGames(1, choice)).toBe(true);
+      const [stageTour, drums] = profiles();
+      expect(stageTour.opts?.name).toBe('Drums (Stage Tour)');
+      expect(stageTour.opts?.deviceToEmulate).toBe(proto.SubType.KeyboardMouse);
+      expect(stageTour.mappings?.map((mapping) => mapping.mapping?.keycode)).toEqual([
+        CODE_TO_HID.KeyA,
+        CODE_TO_HID.Space,
+      ]);
+      expect(hasGame(profiles(), drums, 'stageTour')).toBe(true);
+      expect(hasGame(profiles(), drums, 'console')).toBe(false);
+      // Festival would need another button now
+      expect(gamePlan(drums, { games: ['console'] }).clash).toBe(true);
+    });
+
     it('converts a Guitar Hero kit for a Festival keyboard profile', () => {
-      addConsoleFestivalProfile(0, 'festival_pro_drums', pin(8));
+      addKeyboardProfile(0, 'festival_pro_drums', pin(8));
       const [festival] = profiles();
       expect(festival.opts?.deviceToEmulate).toBe(proto.SubType.KeyboardMouse);
       // The pads and the kick become keys, Select has no Festival key
@@ -283,9 +333,9 @@ describe('Fortnite Festival setup', () => {
     useConfigStore.setState({
       config: proto.Config.create({ profiles: [guitar([AUTO]), second] }),
     });
-    addConsoleFestivalProfile(0, 'festival_guitar', pin(6));
+    addKeyboardProfile(0, 'festival_guitar', pin(6));
     // The first guitar is now second, below its Festival profile
-    addConsoleFestivalProfile(2, 'festival_guitar', pin(6));
+    addKeyboardProfile(2, 'festival_guitar', pin(6));
     expect(profiles().map((p) => p.opts?.name)).toEqual([
       'Guitar (Festival Lead)',
       'Guitar',
@@ -295,49 +345,49 @@ describe('Fortnite Festival setup', () => {
   });
 
   it('defaults to different buttons for consoles and PC', () => {
-    const plan = festivalPlan(profiles()[0], { games: ['console', 'pc'] });
+    const plan = gamePlan(profiles()[0], { games: ['console', 'pc'] });
     expect(plan.parts).toEqual(['festival_pro_guitar']);
-    expect([plan.partChoice('festival_pro_guitar'), plan.pcChoice]).toEqual([
+    expect([plan.buttonFor('festival_pro_guitar'), plan.buttonFor('pc')]).toEqual([
       'GuitarHeroGuitar_Orange',
       'GuitarHeroGuitar_Green',
     ]);
     expect(plan.clash).toBe(false);
     // Picking one's button moves the other's default off it, so only two picks can clash
-    const pcOrange = festivalPlan(profiles()[0], {
+    const pcOrange = gamePlan(profiles()[0], {
       games: ['console', 'pc'],
-      pcButton: 'GuitarHeroGuitar_Orange',
+      buttons: { pc: 'GuitarHeroGuitar_Orange' },
     });
-    expect(pcOrange.partChoice('festival_pro_guitar')).toBe('GuitarHeroGuitar_Green');
+    expect(pcOrange.buttonFor('festival_pro_guitar')).toBe('GuitarHeroGuitar_Green');
     expect(pcOrange.clash).toBe(false);
     expect(
-      festivalPlan(profiles()[0], {
+      gamePlan(profiles()[0], {
         games: ['console', 'pc'],
-        pcButton: 'GuitarHeroGuitar_Orange',
-        partButtons: { festival_pro_guitar: 'GuitarHeroGuitar_Orange' },
+        buttons: { pc: 'GuitarHeroGuitar_Orange', festival_pro_guitar: 'GuitarHeroGuitar_Orange' },
       }).clash
     ).toBe(true);
   });
 
   it('sets up both parts with a button each, taking the next free one', () => {
-    const both: FestivalChoice = {
+    const both: GameChoice = {
       games: ['console'],
       parts: ['festival_pro_guitar', 'festival_guitar'],
     };
-    const plan = festivalPlan(profiles()[0], both);
-    // Pro and PC keep their usual defaults, so Lead gets the fret after them, which this guitar
-    // doesn't have
-    expect(plan.partChoice('festival_pro_guitar')).toBe('GuitarHeroGuitar_Orange');
-    expect(plan.partChoice('festival_guitar')).toBe(null);
-    const picked = festivalPlan(profiles()[0], {
+    const plan = gamePlan(profiles()[0], both);
+    // This guitar only has two frets, so Lead gets the one PC would, as PC isn't ticked
+    expect(plan.buttonFor('festival_pro_guitar')).toBe('GuitarHeroGuitar_Orange');
+    expect(plan.buttonFor('festival_guitar')).toBe('GuitarHeroGuitar_Green');
+    // With PC ticked too there aren't enough to go round
+    expect(gamePlan(profiles()[0], { ...both, games: ['console', 'pc'] }).clash).toBe(true);
+    const picked = gamePlan(profiles()[0], {
       ...both,
-      partButtons: { festival_guitar: 'GuitarHeroGuitar_Green' },
+      buttons: { festival_guitar: 'GuitarHeroGuitar_Green' },
     });
-    expect(picked.partChoice('festival_guitar')).toBe('GuitarHeroGuitar_Green');
+    expect(picked.buttonFor('festival_guitar')).toBe('GuitarHeroGuitar_Green');
     // Picking Green for Lead moves the PC default off it, and nothing clashes without PC ticked
     expect(picked.clash).toBe(false);
 
-    addConsoleFestivalProfile(0, 'festival_pro_guitar', pin(6));
-    addConsoleFestivalProfile(1, 'festival_guitar', pin(2));
+    addKeyboardProfile(0, 'festival_pro_guitar', pin(6));
+    addKeyboardProfile(1, 'festival_guitar', pin(2));
     expect(profiles().map((p) => p.opts?.name)).toEqual([
       'Guitar (Festival Pro)',
       'Guitar (Festival Lead)',

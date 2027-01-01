@@ -38,7 +38,7 @@ export const migrateSupported = () =>
 
 let backend: Promise<MigrateBackend | null> | undefined;
 
-// Null where neither works (Firefox, Safari), leaving the setup guide's manual steps
+// Null where neither works (Firefox, Safari), leaving copying the UF2 by hand
 export function getMigrateBackend() {
   backend ??= (async () => {
     if (isDesktop) {

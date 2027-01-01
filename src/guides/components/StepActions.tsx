@@ -5,8 +5,8 @@ import { Button, Group, Paper, Text } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 
 // Set by the build guide page. There the steps stay readable without a controller, but everything
-// that needs one is greyed out and the page itself asks for a connection. The setup guide leaves
-// it off, since its flashing steps run before there is a controller to connect. 'blocked' greys
+// that needs one is greyed out and the page itself asks for a connection. The basics guides leave
+// it off, since they only explain things. 'blocked' greys
 // them out with one connected too, while the page has something else to ask for first.
 export const GuideDeviceGateContext = createContext<boolean | 'blocked'>(false);
 

@@ -96,7 +96,7 @@ export function GuideCatalogPage() {
         </Group>
       </Stack>
 
-      <OldFirmwareAlert guide mb="lg" />
+      <OldFirmwareAlert mb="lg" />
 
       {/* Filter & Search Bar */}
       <Group justify="space-between" align="center" mb="lg" gap="sm">
@@ -143,7 +143,7 @@ export function GuideCatalogPage() {
 
                 {guide.steps.length > 1 && (
                   <Text size="xs" c="dimmed">
-                    {t(guide.page ? 'guides.sections.count' : 'guides.stepCount', {
+                    {t('guides.sections.count', {
                       count: guide.steps.length,
                     })}
                   </Text>

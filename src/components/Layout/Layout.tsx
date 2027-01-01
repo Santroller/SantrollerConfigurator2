@@ -21,7 +21,6 @@ import {
   IconMoon,
   IconPiano,
   IconPlus,
-  IconRocket,
   IconSettings,
   IconStack2,
   IconSun,
@@ -563,17 +562,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
               label={t('nav.main', 'Main')}
               leftSection={<IconSettings size={16} stroke={1.5} />}
             />
-            {!connected && (
-              <NavLink
-                component={RouterNavLink}
-                to="/setup"
-                onClick={() => {
-                  nav('/setup');
-                }}
-                label={t('nav.setup', 'Setup a new device')}
-                leftSection={<IconRocket size={16} stroke={1.5} />}
-              />
-            )}
             {connected && (
               <>
                 {!simpleMode && (
@@ -846,19 +834,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     {t('nav.documentation', 'Documentation')}
                   </Text>
                 </Group>
-                {connected && (
-                  <NavLink
-                    component={RouterNavLink}
-                    to="/setup"
-                    onClick={() => {
-                      pollInputs(false);
-                      nav('/setup');
-                    }}
-                    active={location.pathname === '/setup'}
-                    label={t('nav.gettingStarted', 'Getting Started')}
-                    leftSection={<IconRocket size={16} stroke={1.5} />}
-                  />
-                )}
                 <NavLink
                   component={RouterNavLink}
                   to="/guides"

@@ -8,7 +8,7 @@ import {
   SANTROLLER_FILTER,
   WebUsbConfigDevice,
 } from '@/components/SettingsContext/WebUsbConfigDevice';
-import { useSetupPath } from '@/guides/setup/setupPath';
+import { useFromSantroller1 } from '@/guides/setup/fromSantroller1';
 import { getMigrateBackend, MigrateBackend } from './backend';
 import {
   Chip,
@@ -314,11 +314,9 @@ export const useMigrate = create<MigrateState>((set, get) => {
   }
 
   // A controller that came with its profiles is ready to use, so it stays where it is. One that
-  // starts out empty goes to the setup guide.
-  function finish(path: 'fresh' | 'santroller1', imported: number, onDone: () => void) {
-    const setup = useSetupPath.getState();
-    setup.setPath(path);
-    setup.setFlashedHere(true);
+  // starts out empty goes to pick what's being built.
+  function finish(fromSantroller1: boolean, imported: number, onDone: () => void) {
+    useFromSantroller1.getState().setFromSantroller1(fromSantroller1);
     set({ backup: undefined });
     if (imported) {
       setFlow({ step: 'done', imported });
@@ -524,7 +522,7 @@ export const useMigrate = create<MigrateState>((set, get) => {
             console.warn("The controller didn't come back after the import");
           }
         }
-        finish('santroller1', selected.length, onDone);
+        finish(true, selected.length, onDone);
       } catch (e) {
         fail(e);
       }
@@ -537,7 +535,7 @@ export const useMigrate = create<MigrateState>((set, get) => {
         if (!(await flash(chip, run)) || !(await connect(before, run))) {
           return;
         }
-        finish('fresh', 0, onDone);
+        finish(false, 0, onDone);
       } catch (e) {
         fail(e);
       }

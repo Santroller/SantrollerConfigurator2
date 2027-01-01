@@ -18,12 +18,9 @@ import {
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { inputKeyName } from '@/devices/keyboard';
-import { useInGuideSection } from '../components/GuideSections';
 import { StepActions } from '../components/StepActions';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { GuideStepProps } from '../types';
 import { isUnpicked } from '../wiredInputs';
-import { useFinishText } from './text';
 
 // The output fields named after an enum, whose names are the translation keys under outputs
 const OUTPUT_ENUMS: [keyof proto.IOutput, Record<number, string>][] = [
@@ -189,8 +186,10 @@ export function SaveAction() {
 export function TestStep({
   check: Check,
   ownProfile,
-  ...props
-}: GuideStepProps & { check?: React.ComponentType; ownProfile?: boolean }) {
+}: {
+  check?: React.ComponentType;
+  ownProfile?: boolean;
+}) {
   const { t } = useTranslation();
   const profiles = useConfigStore((state) => state.config.profiles);
   const currentProfile = useConfigStore((state) => state.currentProfile);
@@ -212,8 +211,7 @@ export function TestStep({
   }, [onStandby, choices.length]);
 
   // A guide about one profile picks it at the top of its page, and with only one there's nothing to pick
-  const section = useInGuideSection();
-  const showPicker = !(ownProfile && section) && choices.length > 1;
+  const showPicker = !ownProfile && choices.length > 1;
 
   // Disabled ones and those with no pin picked never do anything, so they'd look broken here
   const usable = useConfigStore(
@@ -303,10 +301,9 @@ export function TestStep({
           </Stack>
         )}
       </StepActions>
-      {/* The setup guide saves in a step of its own */}
-      {!props.nested && <SaveAction />}
+      <SaveAction />
     </Stack>
   );
 
-  return <StepWorkbench {...props} {...useFinishText('test')} guideContent={guideContent} live />;
+  return <StepWorkbench guideContent={guideContent} live />;
 }

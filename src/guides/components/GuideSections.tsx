@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { IconArrowRight, IconCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -7,14 +7,6 @@ import { Accordion, Badge, Button, Group, Text } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { useGuideChoices } from '../guideChoices';
 import { GuideStep } from '../types';
-
-// Set for a step shown as a section of a page, or as the whole of one, whose title is already there and
-// which has no steps to go between
-export const GuideSectionContext = createContext(false);
-
-export function useInGuideSection() {
-  return useContext(GuideSectionContext);
-}
 
 // Whether the driver a part needs is on, as going to the next one doesn't turn it on
 function DriverStatus({ driver }: { driver: NonNullable<GuideStep['driver']> }) {
@@ -68,18 +60,11 @@ function SectionStatus({ step }: { step: GuideStep }) {
   );
 }
 
-// Every part of a guide on one page, each opening in place, so any of them can be gone straight to.
-// The open one is in the URL (?step=<id>), the same as a step, so links point at either.
-// The notice says why the sections can't set anything up yet, so it goes where the reader is: in the open
-// one, or above them all.
+// A guide's page, where the open section is in the URL (?step=<id>), so links can point at one
 export function GuideSections({ steps, notice }: { steps: GuideStep[]; notice?: React.ReactNode }) {
-  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const openId = steps.find((step) => step.id === searchParams.get('step'))?.id ?? null;
-  const currentProfile = useConfigStore((state) => state.currentProfile);
-  const items = useRef<Record<string, HTMLDivElement | null>>({});
 
-  // Keeps the rest of the URL, which says when the setup guide opened this
+  // Keeps the rest of the URL, which says which build guide opened this
   const open = (id: string | null) =>
     setSearchParams(
       (params) => {
@@ -92,6 +77,30 @@ export function GuideSections({ steps, notice }: { steps: GuideStep[]; notice?: 
       },
       { replace: true }
     );
+
+  return (
+    <SectionList steps={steps} notice={notice} openId={searchParams.get('step')} onOpen={open} />
+  );
+}
+
+// Every part of a guide at once, each opening in place, so any of them can be gone straight to.
+// The notice says why the sections can't set anything up yet, so it goes where the reader is: in the open
+// one, or above them all.
+export function SectionList({
+  steps,
+  notice,
+  openId: wantedId,
+  onOpen: open,
+}: {
+  steps: GuideStep[];
+  notice?: React.ReactNode;
+  openId: string | null;
+  onOpen: (id: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const openId = steps.find((step) => step.id === wantedId)?.id ?? null;
+  const currentProfile = useConfigStore((state) => state.currentProfile);
+  const items = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Opening one closes the last, which moves everything below it, so its heading can end up out of view
   useEffect(() => {
@@ -144,7 +153,7 @@ export function GuideSections({ steps, notice }: { steps: GuideStep[]; notice?: 
               <Accordion.Panel>
                 {/* Only the open one runs, as steps read the controller and some act on being left */}
                 {openId === step.id && (
-                  <GuideSectionContext value>
+                  <>
                     {notice}
                     {/* Starts over for another profile, as what's picked in it was for the last one */}
                     <step.render key={currentProfile} />
@@ -159,7 +168,7 @@ export function GuideSections({ steps, notice }: { steps: GuideStep[]; notice?: 
                         </Button>
                       </Group>
                     )}
-                  </GuideSectionContext>
+                  </>
                 )}
               </Accordion.Panel>
             </Accordion.Item>

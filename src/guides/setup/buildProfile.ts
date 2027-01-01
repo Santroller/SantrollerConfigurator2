@@ -4,11 +4,11 @@ import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { truncateProfileName } from '@/components/SettingsContext/profileName';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { isPluggedIn } from '../guitar/guitarMappingUtils';
-import { BUILDS, SetupBuild } from './setupPath';
+import { BUILDS } from './builds';
 
 // What a build's profile emulates to begin with, so a guitar or drum build isn't left as a gamepad
 // when its guide never gets to set the type
-function buildSubType(build: SetupBuild): proto.SubType | undefined {
+function buildSubType(build: string): proto.SubType | undefined {
   if (build === 'dj-turntable') {
     return proto.SubType.DjHeroTurntable;
   }
@@ -26,7 +26,7 @@ function buildSubType(build: SetupBuild): proto.SubType | undefined {
 
 // Adds a profile for a build, named after it. A build that only uses the board's own pins claims
 // them, as Add profile does for a direct-wired controller.
-export function addBuildProfile(build: SetupBuild) {
+export function addBuildProfile(build: string) {
   const store = useConfigStore.getState();
   store.addProfile();
   const { config, currentProfile } = useConfigStore.getState();
@@ -55,7 +55,7 @@ export function addBuildProfile(build: SetupBuild) {
 }
 
 // What a build's guide can set up, as the drum guides work with either kind of kit
-function fits(build: SetupBuild, profile: proto.IProfile): boolean {
+function fits(build: string, profile: proto.IProfile): boolean {
   const type = profile.opts?.deviceToEmulate;
   const sameType =
     type === buildSubType(build) ||
@@ -72,14 +72,14 @@ function fits(build: SetupBuild, profile: proto.IProfile): boolean {
 // Whether a build's guide works on a profile. The USB host and adapter ones only add the driver, and
 // make a profile for each kind of controller plugged in as part of the guide. MIDI DIN's sets a drum
 // kit up itself.
-export function needsProfile(build: SetupBuild): boolean {
+export function needsProfile(build: string): boolean {
   const plugIn = BUILDS[build]?.plugIn;
   return build in BUILDS && (!plugIn || plugIn === 'midi');
 }
 
 // The profile a build guide would set up, the current one if it fits, or -1 when it needs one adding
 export function buildProfileIndex(
-  build: SetupBuild,
+  build: string,
   profiles: proto.IProfile[],
   currentProfile: number
 ): number {
@@ -90,7 +90,7 @@ export function buildProfileIndex(
 }
 
 // Makes sure there's a profile for a build guide to set up, and that it's the one being edited
-export function prepareBuildProfile(build: SetupBuild, alwaysNew = false) {
+export function prepareBuildProfile(build: string, alwaysNew = false) {
   const { connected, config, currentProfile, setActiveProfile } = useConfigStore.getState();
   if (!connected || !needsProfile(build)) {
     return;

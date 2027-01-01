@@ -12,7 +12,6 @@ import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
 import { ensureDriver, findDeviceStatus, findDriver, GuideDriver } from '../guideConfig';
 import { TiltStep } from '../guitar/steps/06_TiltStep';
-import { GuideStepProps } from '../types';
 import { gpPin, IMAGE_ALT, pinWithLabel, signalWithName } from '../wiringText';
 
 export const WII_DRIVER: GuideDriver = {
@@ -31,7 +30,7 @@ function useWiiPins() {
 }
 
 // Supplies
-export function WiiIntroStep(props: GuideStepProps) {
+export function WiiIntroStep() {
   const { t } = useTranslation();
   const S = 'guides.wii-adapter.steps.wii-intro';
   const guideContent = (
@@ -48,21 +47,11 @@ export function WiiIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Wiring the socket and turning its driver on
-export function WiiWiringStep(props: GuideStepProps) {
+export function WiiWiringStep() {
   const { t } = useTranslation();
   const S = 'guides.wii-adapter.steps.wii-wiring';
   // config.devices is only rebuilt on connect, so read live devices from deviceStatus
@@ -121,18 +110,7 @@ export function WiiWiringStep(props: GuideStepProps) {
     </LiveSteps>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // The profile reading a Wii guitar, which the profiles step made if one was picked
@@ -146,7 +124,7 @@ export function wiiGuitarProfile(profiles: proto.IProfile[] | null | undefined) 
 
 // Step: Tilt. Wii guitars have no tilt sensor of their own, as the Wii Remote in them did that, so
 // one goes in the adapter and drives tilt on the Wii guitar's profile
-export function WiiTiltStep(props: GuideStepProps) {
+export function WiiTiltStep() {
   const { t } = useTranslation();
   const S = 'guides.wii-adapter.steps.wii-tilt';
   const profileIdx = useConfigStore((state) => wiiGuitarProfile(state.config.profiles));
@@ -164,17 +142,11 @@ export function WiiTiltStep(props: GuideStepProps) {
   if (connected && profileIdx === -1) {
     return (
       <StepWorkbench
-        title={t('guides.direct-pico-guitar.steps.tilt.title')}
-        description={t(`${S}.description`)}
         guideContent={
           <Alert color="blue" icon={<IconInfoCircle size={16} />} title={t(`${S}.noGuitarTitle`)}>
             {t(`${S}.noGuitarText`)}
           </Alert>
         }
-        isFirstStep={props.isFirstStep}
-        isLastStep={props.isLastStep}
-        onNext={props.onNext}
-        onPrevious={props.onPrevious}
       />
     );
   }
@@ -184,7 +156,6 @@ export function WiiTiltStep(props: GuideStepProps) {
   }
   return (
     <TiltStep
-      {...props}
       note={
         <Alert color="blue" icon={<IconInfoCircle size={16} />} title={t(`${S}.placementTitle`)}>
           {t(`${S}.placementText`)}

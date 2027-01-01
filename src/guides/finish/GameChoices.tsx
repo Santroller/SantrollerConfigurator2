@@ -2,25 +2,27 @@ import { IconAlertTriangle } from '@tabler/icons-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Alert, Checkbox, Group, Select, SimpleGrid, Stack, Text } from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
-import { FestivalChoice, FestivalPart, festivalPlan } from './festivalSetup';
+import { FestivalPart, Game, GameChoice, gamePlan, GameSlot } from './gameSetup';
 
 const G = 'guides.finish.games';
 
-// Cards to tick where Fortnite Festival will be played
-export function FestivalGames({
+// Cards to tick the games that'll be played, out of the ones that need setting up
+export function GameCards({
+  games,
   value,
   onChange,
   pcBody,
 }: {
-  value: string[];
-  onChange: (games: string[]) => void;
+  games: Game[];
+  value: Game[];
+  onChange: (games: Game[]) => void;
   pcBody: string;
 }) {
   const { t } = useTranslation();
   return (
-    <Checkbox.Group value={value} onChange={onChange}>
+    <Checkbox.Group value={value} onChange={(picked) => onChange(picked as Game[])}>
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-        {['console', 'pc'].map((game) => (
+        {games.map((game) => (
           <Checkbox.Card
             key={game}
             value={game}
@@ -35,7 +37,7 @@ export function FestivalGames({
                   {t(`${G}.${game}.title`)}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {game === 'pc' ? pcBody : t(`${G}.console.body`)}
+                  {game === 'pc' ? pcBody : t(`${G}.${game}.body`)}
                 </Text>
               </div>
             </Group>
@@ -47,7 +49,7 @@ export function FestivalGames({
 }
 
 // The parts to set up from a guitar or drum profile, and the button held for each
-export function FestivalButtons({
+export function GameButtons({
   profile,
   choice,
   onChange,
@@ -55,19 +57,20 @@ export function FestivalButtons({
   failed,
 }: {
   profile: proto.IProfile | undefined;
-  choice: FestivalChoice;
-  onChange: (choice: FestivalChoice) => void;
+  choice: GameChoice;
+  onChange: (choice: GameChoice) => void;
   // What to say when it has nothing that can be held
   noButtons: string;
-  // Whether none of its inputs have a key in Festival
+  // Whether none of its inputs have a key in a game picked
   failed?: boolean;
 }) {
   const { t } = useTranslation();
-  const { buttons, allParts, parts, partChoice, pcChoice, wantConsole, wantPc, clash } =
-    festivalPlan(profile, choice);
+  const { buttons, allParts, parts, games, buttonFor, clash } = gamePlan(profile, choice);
   const buttonData = buttons.map(({ name, label }) => ({ value: name, label: t(label) }));
-  const set = (change: Partial<FestivalChoice>) => onChange({ ...choice, ...change });
-  if (!wantConsole && !wantPc) {
+  const set = (change: Partial<GameChoice>) => onChange({ ...choice, ...change });
+  const setButton = (slot: GameSlot, button: string | null) =>
+    set({ buttons: { ...choice.buttons, [slot]: button } });
+  if (games.length === 0) {
     return null;
   }
   if (buttons.length === 0) {
@@ -81,7 +84,7 @@ export function FestivalButtons({
   return (
     <>
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-        {wantConsole && (
+        {games.includes('console') && (
           <Stack gap="sm">
             {/* Each part ticked gets a keyboard profile of its own, picked by its own button */}
             <Checkbox.Group
@@ -103,25 +106,26 @@ export function FestivalButtons({
                   part: t(`defaults_dialog.presets.${part}`),
                 })}
                 data={buttonData}
-                value={partChoice(part)}
-                onChange={(button) =>
-                  set({ partButtons: { ...choice.partButtons, [part]: button } })
-                }
+                value={buttonFor(part)}
+                onChange={(button) => setButton(part, button)}
                 allowDeselect={false}
               />
             ))}
           </Stack>
         )}
-        {wantPc && (
-          <Select
-            label={t(`${G}.pc.holdLabel`)}
-            description={t(`${G}.pc.holdDesc`)}
-            data={buttonData}
-            value={pcChoice}
-            onChange={(pcButton) => set({ pcButton })}
-            allowDeselect={false}
-          />
-        )}
+        {games
+          .filter((game) => game !== 'console')
+          .map((game) => (
+            <Select
+              key={game}
+              label={t(`${G}.${game}.holdLabel`)}
+              description={t(`${G}.${game}.holdDesc`)}
+              data={buttonData}
+              value={buttonFor(game)}
+              onChange={(button) => setButton(game, button)}
+              allowDeselect={false}
+            />
+          ))}
       </SimpleGrid>
       {clash && (
         <Alert variant="light" color="orange" icon={<IconAlertTriangle size={18} />}>

@@ -76,11 +76,5 @@ export function InlineLedWiringStep() {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${P}.title`)}
-      description={t(`${P}.description`)}
-      guideContent={guideContent}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }

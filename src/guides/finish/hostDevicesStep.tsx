@@ -6,8 +6,7 @@ import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { StepActions } from '../components/StepActions';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDeviceStatus } from '../guideConfig';
-import { PlugIn } from '../setup/setupPath';
-import { GuideStepProps } from '../types';
+import { PlugIn } from '../setup/builds';
 import { HostDevicePicker } from './HostDevicePicker';
 import {
   addGamepadNavigation,
@@ -24,11 +23,10 @@ import {
   WII_DEVICES,
   XBOX360_RF_DEVICES,
 } from './hostDevicesSetup';
-import { useFinishText } from './text';
 
 // Which controllers plug into the board, over USB or MIDI. A slot only matches its own kind of
 // controller, so each kind ticked gets a profile, and kinds that already have one stay ticked.
-export function HostDevicesStep({ plugIn, ...props }: GuideStepProps & { plugIn: PlugIn }) {
+export function HostDevicesStep({ plugIn }: { plugIn: PlugIn }) {
   const { t } = useTranslation();
   const profiles = useConfigStore((state) => state.config.profiles);
   const hasUsbHost = useConfigStore((state) => !!findDeviceStatus(state, 'usbHost'));
@@ -116,5 +114,5 @@ export function HostDevicesStep({ plugIn, ...props }: GuideStepProps & { plugIn:
     </Stack>
   );
 
-  return <StepWorkbench {...props} {...useFinishText('hostDevices')} guideContent={guideContent} />;
+  return <StepWorkbench guideContent={guideContent} />;
 }

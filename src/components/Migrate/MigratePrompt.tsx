@@ -26,6 +26,7 @@ import {
 } from '@mantine/core';
 import { desktopOs } from '@/components/DesktopDownload/DesktopDownloadButton';
 import { UsbHostChoice } from '@/components/Legacy/UsbHostChoice';
+import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { isAndroid, WebUsbConfigDevice } from '@/components/SettingsContext/WebUsbConfigDevice';
 import { asksUsbHost, MigrateBackup, useMigrate } from './migrateStore';
@@ -37,44 +38,47 @@ import {
   SAVED_PRESETS_PATHS,
 } from './santroller1';
 
-const SETUP_URL = '/setup?step=overview';
+// A controller with nothing on it yet starts with what's being built. One that kept its profiles, as
+// a reinstall does, is ready to use.
+const nextUrl = () =>
+  (useConfigStore.getState().config.profiles ?? []).every(isPinnedProfile) ? '/profiles/new' : '/';
 
-// Offers to put Santroller 2 on Picos: ones waiting in their bootloader, and ones still running
-// Santroller 1, bringing their config over. Takes them to the setup guide after. The desktop app
-// finds them itself; the website (over WebUSB) has to be shown them first. The setup guide leaves
-// out the alert for picking one, and shows it on its flash step instead.
-export function MigratePrompt({ chooser = true }: { chooser?: boolean }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const backend = useMigrate((state) => state.backend);
-  const scan = useMigrate((state) => state.scan);
-  const flow = useMigrate((state) => state.flow);
+// Watches for Picos that Santroller 2 can be put on, and shows how installing it is going. Goes with
+// MigrateOffers, and a MigrateChooser for the website, which has to be shown them first (over WebUSB).
+export function MigratePrompt() {
   const watch = useMigrate((state) => state.watch);
-  const chooseSantroller1 = useMigrate((state) => state.chooseSantroller1);
-  const installBootsel = useMigrate((state) => state.installBootsel);
-  const connected = useConfigStore((state) => state.connected);
 
   useEffect(() => {
     watch();
   }, [watch]);
 
   // The dialog stays put while a controller is connected, as that happens partway through
-  if (!backend || connected) {
-    return <MigrateModal />;
+  return <MigrateModal />;
+}
+
+// The Picos that have been found, each with a button to put Santroller 2 on it. Needs a
+// MigratePrompt on the page, which watches for them and shows how installing is going.
+export function MigrateOffers() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const scan = useMigrate((state) => state.scan);
+  const busy = useMigrate((state) => state.flow.step !== 'idle');
+  const chooseSantroller1 = useMigrate((state) => state.chooseSantroller1);
+  const installBootsel = useMigrate((state) => state.installBootsel);
+  const connected = useConfigStore((state) => state.connected);
+
+  if (connected || !scan || scan.bootsel.length + scan.santroller1.length === 0) {
+    return null;
   }
-  const busy = flow.step !== 'idle';
-  const toSetup = () => navigate(SETUP_URL);
+  const openNext = () => navigate(nextUrl());
 
   return (
-    <>
-      <MigrateModal />
-      {chooser && <MigrateChooser />}
-      {scan?.bootsel.map((pico, i) => (
+    <Stack gap="md">
+      {scan.bootsel.map((pico, i) => (
         <Alert
           key={`bootsel-${i}`}
           variant="light"
           color="blue"
-          mb="md"
           title={t('migrate.bootsel.title')}
           icon={<IconCpu />}
         >
@@ -83,13 +87,13 @@ export function MigratePrompt({ chooser = true }: { chooser?: boolean }) {
             size="xs"
             mt="sm"
             disabled={busy}
-            onClick={() => void installBootsel(pico.chip, toSetup)}
+            onClick={() => void installBootsel(pico.chip, openNext)}
           >
             {t('migrate.bootsel.install')}
           </Button>
         </Alert>
       ))}
-      {scan?.santroller1.map((device) => (
+      {scan.santroller1.map((device) => (
         <Santroller1Alert
           key={device.serial}
           device={device}
@@ -97,15 +101,14 @@ export function MigratePrompt({ chooser = true }: { chooser?: boolean }) {
           onMove={() => void chooseSantroller1(device)}
         />
       ))}
-    </>
+    </Stack>
   );
 }
 
 // Asks for a Pico to install Santroller 2 on, where it can't be found without being shown. Where
 // WebUSB is used for Santroller 2 too, the connect button's chooser covers this. Needs a
-// MigratePrompt on the page, which watches for the Picos. As an alternative, it follows the setup
-// guide's UF2 downloads, as another way to do the same.
-export function MigrateChooser({ alternative = false }: { alternative?: boolean }) {
+// MigratePrompt on the page, which watches for the Picos.
+export function MigrateChooser() {
   const { t } = useTranslation();
   const backend = useMigrate((state) => state.backend);
   const scan = useMigrate((state) => state.scan);
@@ -124,18 +127,12 @@ export function MigrateChooser({ alternative = false }: { alternative?: boolean 
     return null;
   }
   return (
-    <Alert
-      variant="light"
-      color="blue"
-      mb={alternative ? 0 : 'md'}
-      title={t(alternative ? 'migrate.web.alternativeTitle' : 'migrate.web.title')}
-      icon={<IconUsb />}
-    >
-      <Text size="sm">{t(alternative ? 'migrate.web.alternativeBody' : 'migrate.web.body')}</Text>
+    <Alert variant="light" color="blue" title={t('migrate.web.title')} icon={<IconUsb />}>
+      <Text size="sm">{t('migrate.web.body')}</Text>
       {/* Windows gives a Pico 1's bootloader no driver the browser can use, so it needs the UF2 */}
       {!backend.canFlash('rp2040') && (
         <Text size="sm" mt="xs">
-          {t(alternative ? 'migrate.web.noPico1Here' : 'migrate.web.noPico1')}
+          {t('migrate.web.noPico1')}
         </Text>
       )}
       <Button size="xs" mt="sm" disabled={busy} onClick={() => void request()}>
@@ -160,7 +157,6 @@ function Santroller1Alert({
       <Alert
         variant="light"
         color="yellow"
-        mb="md"
         title={t('migrate.santroller1.consoleModeTitle')}
         icon={<IconAlertTriangle />}
       >
@@ -173,7 +169,6 @@ function Santroller1Alert({
       <Alert
         variant="light"
         color="yellow"
-        mb="md"
         title={t('migrate.santroller1.title')}
         icon={<IconAlertTriangle />}
       >
@@ -189,7 +184,6 @@ function Santroller1Alert({
       <Alert
         variant="light"
         color="gray"
-        mb="md"
         title={t('migrate.santroller1.title')}
         icon={<IconHistory />}
       >
@@ -201,7 +195,6 @@ function Santroller1Alert({
     <Alert
       variant="light"
       color="blue"
-      mb="md"
       title={t('migrate.santroller1.title')}
       icon={<IconHistory />}
     >
@@ -390,7 +383,7 @@ function MigrateModal() {
             </Button>
             <Button
               disabled={asksUsbHost(flow.sources) && flow.usbHostInputs === undefined}
-              onClick={() => void installSantroller1(() => navigate(SETUP_URL))}
+              onClick={() => void installSantroller1(() => navigate(nextUrl()))}
             >
               {t('migrate.choose.install')}
             </Button>
@@ -495,16 +488,16 @@ function MigrateModal() {
           <Alert variant="light" color="teal" icon={<IconCheck />}>
             <Text size="sm">{t('migrate.done.body', { count: flow.imported })}</Text>
           </Alert>
-          <Text size="sm">{t('migrate.done.guide')}</Text>
+          <Text size="sm">{t('migrate.done.next')}</Text>
           <Group justify="flex-end">
             <Button
               variant="default"
               onClick={() => {
                 cancel();
-                navigate(SETUP_URL);
+                navigate('/differences');
               }}
             >
-              {t('migrate.done.openGuide')}
+              {t('migrate.done.differences')}
             </Button>
             <Button onClick={cancel}>{t('migrate.done.close')}</Button>
           </Group>

@@ -23,7 +23,6 @@ import { MoreDetail } from '../components/MoreDetail';
 import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
-import { GuideStepProps } from '../types';
 import { wiredInput } from '../wiredInputs';
 import { gpPin, IMAGE_ALT, labelWithPin } from '../wiringText';
 import { DrumWiringSchematic, PiezoSchematic } from './DrumSchematics';
@@ -128,7 +127,7 @@ function DrumHitMonitor() {
 }
 
 // Supplies
-export function DrumIntroStep(props: GuideStepProps) {
+export function DrumIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.drum-intro`;
   const guideContent = (
@@ -141,21 +140,11 @@ export function DrumIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Wiring the piezos and the chip they go through, and turning it on
-export function DrumPadWiringStep(props: GuideStepProps) {
+export function DrumPadWiringStep() {
   const { t } = useTranslation();
   const S = `${P}.drum-wiring`;
   const mux = useConfigStore((state) => findMux(state)?.device.multiplexer);
@@ -364,18 +353,7 @@ export function DrumPadWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Whether the piezos' chip is set up, and each pad's raw reading against its threshold, shown

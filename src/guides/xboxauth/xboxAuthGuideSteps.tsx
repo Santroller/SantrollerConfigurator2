@@ -17,7 +17,6 @@ import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
 import { SaveAction } from '../finish/testStep';
-import { GuideStepProps } from '../types';
 import { CONSOLE_AUTH_LINK } from '../usb/usbHostUtils';
 import { gpPin, IMAGE_ALT, labelWithPin } from '../wiringText';
 import { addAuthChip, authChipPinsSet, findAuthChip, XBOX_AUTH_I2C } from './xboxAuthSetup';
@@ -54,7 +53,7 @@ export function UsbPointer() {
 }
 
 // Supplies
-export function XboxAuthIntroStep(props: GuideStepProps) {
+export function XboxAuthIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.auth-intro`;
 
@@ -66,17 +65,7 @@ export function XboxAuthIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // The chip's own pins once it's added, which can be changed on the wiring step, or the ones it's
@@ -89,7 +78,7 @@ function useAuthPins() {
 }
 
 // Wiring the chip and turning its driver on
-export function XboxAuthWiringStep(props: GuideStepProps) {
+export function XboxAuthWiringStep() {
   const { t } = useTranslation();
   const S = `${P}.auth-wiring`;
   const chip = useConfigStore(findAuthChip)?.device.xboxOneAuth;
@@ -161,18 +150,7 @@ export function XboxAuthWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 function AuthChipStatus() {
@@ -220,7 +198,7 @@ function AuthChipStatus() {
 }
 
 // Saving, then checking the chip is found
-export function XboxAuthTestStep(props: GuideStepProps) {
+export function XboxAuthTestStep() {
   const { t } = useTranslation();
   const S = `${P}.auth-test`;
   const pins = useAuthPins();
@@ -252,16 +230,5 @@ export function XboxAuthTestStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

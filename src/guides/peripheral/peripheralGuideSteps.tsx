@@ -37,7 +37,6 @@ import { MoreDetail } from '../components/MoreDetail';
 import { PinTable } from '../components/PinTable';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { SaveAction } from '../finish/testStep';
-import { GuideStepProps } from '../types';
 import { gpPin, pinWithLabel } from '../wiringText';
 import {
   ensurePeripheralDevice,
@@ -58,7 +57,7 @@ function usePeripheral() {
 }
 
 // Step 1: what a secondary Pico is for, and what's needed
-export function PeripheralIntroStep(props: GuideStepProps) {
+export function PeripheralIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.periph-intro`;
 
@@ -78,21 +77,11 @@ export function PeripheralIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Step 2: flash the secondary Pico with the peripheral UF2
-export function PeripheralFlashStep(props: GuideStepProps) {
+export function PeripheralFlashStep() {
   const { t } = useTranslation();
   const S = `${P}.periph-flash`;
   const { pins, setPins } = usePeripheralBootPins();
@@ -194,26 +183,13 @@ export function PeripheralFlashStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Step 3: wire the two Picos together and add the peripheral on the main one
 // power: what links the two Picos' power. VSYS by default, as each Pico's VSYS diode keeps either
 // one safe on USB. The hub guide uses VBUS, so the USB socket on the secondary Pico gets the full 5V
-export function PeripheralWiringStep({
-  power = 'vsys',
-  ...props
-}: GuideStepProps & { power?: 'vsys' | 'vbus' }) {
+export function PeripheralWiringStep({ power = 'vsys' }: { power?: 'vsys' | 'vbus' }) {
   const { t } = useTranslation();
   const S = `${P}.periph-wiring`;
   const peripheral = useConfigStore(findWiredPeripheral);
@@ -286,18 +262,7 @@ export function PeripheralWiringStep({
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Whether the main Pico can reach the secondary, including while it updates its firmware
@@ -372,7 +337,7 @@ export function PeripheralStatus() {
 }
 
 // Step 4: save, check the main Pico finds it, and where to set it up from here
-export function PeripheralTestStep(props: GuideStepProps) {
+export function PeripheralTestStep() {
   const { t } = useTranslation();
   const S = `${P}.periph-test`;
   const peripheral = usePeripheral();
@@ -415,16 +380,5 @@ export function PeripheralTestStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

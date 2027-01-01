@@ -15,7 +15,6 @@ import { InputsPage } from './pages/Inputs.page';
 import { LabelsPage } from './pages/Labels.page';
 import { MatrixScannerPage } from './pages/MatrixScanner.page';
 import { PeripheralsPage } from './pages/Peripherals.page';
-import { SetupPage } from './pages/Setup.page';
 import { SupportedHardwarePage } from './pages/SupportedHardware.page';
 
 const router = createBrowserRouter([
@@ -32,9 +31,9 @@ const router = createBrowserRouter([
         element: <ConnectPage />,
       },
       {
-        // Getting Started now lives on the setup page; keep old links working
+        // Setting up a new controller now starts on the main page; keep old links working
         path: '/getting-started',
-        element: <Navigate to="/setup" replace />,
+        element: <Navigate to="/" replace />,
       },
       {
         path: '/guides',
@@ -116,7 +115,7 @@ const router = createBrowserRouter([
       },
       {
         path: '/setup',
-        element: <SetupPage />,
+        element: <Navigate to="/" replace />,
       },
       {
         path: '/commercial-tool',

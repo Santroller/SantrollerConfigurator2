@@ -25,8 +25,8 @@ import {
 import { BluetoothConfigDevice } from '@/components/SettingsContext/BluetoothConfigDevice';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
+import { LayoutMarker, LayoutMarkerList } from '@/guides/basics/basicsSteps';
 import { ConnectPrompt } from '@/guides/components/StepActions';
-import { LayoutMarker, LayoutMarkerList } from '@/guides/setup/setupGuideSteps';
 import { Rich, RichItems, StepTitle } from './guideText';
 
 const K = 'compatibility.rpcs3';

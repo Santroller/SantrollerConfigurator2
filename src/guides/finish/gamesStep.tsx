@@ -6,16 +6,18 @@ import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { StepActions } from '../components/StepActions';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { GuideStepProps } from '../types';
-import { FestivalButtons, FestivalGames } from './FestivalChoices';
+import { GameButtons, GameCards } from './GameChoices';
 import {
-  applyFestival,
-  FestivalChoice,
-  festivalPlan,
-  festivalProfileName,
+  applyGames,
+  Game,
+  GameChoice,
+  gamePlan,
+  gamesFor,
+  hasKeyboard,
   instrumentOf,
-} from './festivalSetup';
-import { useFinishText } from './text';
+  keyboardParts,
+  keyboardProfileName,
+} from './gameSetup';
 
 const strong = { strong: <strong /> };
 
@@ -27,16 +29,16 @@ function FestivalCard({
   result,
 }: {
   uid: number;
-  choice: FestivalChoice;
-  onChange: (choice: FestivalChoice) => void;
-  result?: { done: string[]; failed: boolean };
+  choice: GameChoice;
+  onChange: (choice: GameChoice) => void;
+  result?: { done: Game[]; failed: boolean };
 }) {
   const { t } = useTranslation();
   const profile = useConfigStore((state) =>
     state.config.profiles?.find((p) => p.opts?.uid === uid)
   );
-  const plan = festivalPlan(profile, choice);
-  const { drums, buttons, parts, partChoice, pcChoice } = plan;
+  const plan = gamePlan(profile, choice);
+  const { drums, buttons, buttonFor } = plan;
   const G = 'guides.finish.games';
   // What's said about the guitar or drums themselves
   const I = `${G}.${drums ? 'drums' : 'guitar'}`;
@@ -54,12 +56,13 @@ function FestivalCard({
             {t(`subType.${proto.SubType[profile?.opts?.deviceToEmulate ?? proto.SubType.Gamepad]}`)}
           </Text>
         </Group>
-        <FestivalGames
+        <GameCards
+          games={gamesFor(profile)}
           value={choice.games}
           onChange={(games) => onChange({ ...choice, games })}
           pcBody={t(`${I}.pcBody`)}
         />
-        <FestivalButtons
+        <GameButtons
           profile={profile}
           choice={choice}
           onChange={onChange}
@@ -69,29 +72,32 @@ function FestivalCard({
         {!!result?.done.length && (
           <Alert variant="light" color="teal" icon={<IconCheck size={18} />}>
             <Stack gap={4}>
-              {result.done.includes('console') &&
-                parts.map((part) => (
+              {keyboardParts(plan)
+                .filter(({ slot }) => result.done.includes(slot === 'stageTour' ? slot : 'console'))
+                .map(({ slot, part }) => (
                   <Text key={part} size="sm">
                     <Trans
                       i18nKey={`${I}.consoleDone`}
                       values={{
-                        button: labelFor(partChoice(part)),
-                        profile: festivalProfileName(profile?.opts?.name, part),
+                        button: labelFor(buttonFor(slot)),
+                        profile: keyboardProfileName(profile?.opts?.name, part),
                       }}
                       components={strong}
                     />
                   </Text>
                 ))}
-              {result.done.includes('pc') && (
-                <Text size="sm">
-                  <Trans
-                    i18nKey={`${I}.pcDone`}
-                    values={{ button: labelFor(pcChoice) }}
-                    components={strong}
-                  />
-                </Text>
-              )}
-              {result.done.includes('console') && (
+              {(['pc', 'ps2'] as const)
+                .filter((game) => result.done.includes(game))
+                .map((game) => (
+                  <Text key={game} size="sm">
+                    <Trans
+                      i18nKey={`${I}.${game}Done`}
+                      values={{ button: labelFor(buttonFor(game)) }}
+                      components={strong}
+                    />
+                  </Text>
+                ))}
+              {result.done.some(hasKeyboard) && (
                 <Text size="xs" c="dimmed">
                   {t(`${I}.copyNote`)}
                 </Text>
@@ -104,24 +110,23 @@ function FestivalCard({
   );
 }
 
-// Which games the guitars and drums are for. Fortnite Festival needs more than their profiles on
-// their own, so picking it sets that up for each: a keyboard profile for consoles, and an Xbox One
-// rule for PC, where Festival takes Xbox One guitars and drum kits.
-export function GamesStep(props: GuideStepProps) {
+// Which games the guitars and drums are for. Some need more than their profiles on their own, so
+// picking one sets that up for each: a keyboard profile, or a rule forcing the mode it needs.
+export function GamesStep() {
   const { t } = useTranslation();
   const profiles = useConfigStore((state) => state.config.profiles);
-  // Kept by uid, as setting up Festival adds keyboard profiles above them, moving them down
+  // Kept by uid, as setting up a game can add keyboard profiles above them, moving them down
   const instruments = (profiles ?? []).flatMap((profile) =>
     instrumentOf(profile) && profile.opts?.uid != null
       ? [{ uid: profile.opts.uid, instrument: instrumentOf(profile)! }]
       : []
   );
-  const [choices, setChoices] = useState<Record<number, FestivalChoice>>({});
-  const [results, setResults] = useState<Record<number, { done: string[]; failed: boolean }>>({});
+  const [choices, setChoices] = useState<Record<number, GameChoice>>({});
+  const [results, setResults] = useState<Record<number, { done: Game[]; failed: boolean }>>({});
   const G = 'guides.finish.games';
   const choiceFor = (uid: number) => choices[uid] ?? { games: [] };
   const planFor = (uid: number) =>
-    festivalPlan(
+    gamePlan(
       useConfigStore.getState().config.profiles?.find((p) => p.opts?.uid === uid),
       choiceFor(uid)
     );
@@ -133,16 +138,16 @@ export function GamesStep(props: GuideStepProps) {
   // Sets up each profile that has something ticked
   const apply = () => {
     applied.current = JSON.stringify(choices);
-    const next: Record<number, { done: string[]; failed: boolean }> = {};
+    const next: Record<number, { done: Game[]; failed: boolean }> = {};
     for (const { uid } of ticked) {
       const plan = planFor(uid);
       if (plan.buttons.length === 0) {
         continue;
       }
-      const converted = applyFestival(uid, choiceFor(uid));
+      const converted = applyGames(uid, choiceFor(uid));
       const games = choiceFor(uid).games;
       next[uid] = {
-        done: converted ? games : games.filter((g) => g !== 'console'),
+        done: converted ? games : games.filter((game) => !hasKeyboard(game)),
         failed: !converted,
       };
     }
@@ -197,5 +202,5 @@ export function GamesStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return <StepWorkbench {...props} {...useFinishText('games')} guideContent={guideContent} />;
+  return <StepWorkbench guideContent={guideContent} />;
 }

@@ -10,7 +10,6 @@ import { MoreDetail } from '@/guides/components/MoreDetail';
 import { SignalLabel } from '@/guides/components/SignalLabel';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
 import { WireTable } from '@/guides/components/WireTable';
-import { GuideStepProps } from '@/guides/types';
 import { IMAGE_ALT, WireColour } from '../../wiringText';
 import {
   configureDirectGpioFrets,
@@ -76,7 +75,7 @@ function LiveFrets({ rows }: { rows: { label: string; targets: PinMappingTarget[
   );
 }
 
-export function FretsStep(props: GuideStepProps) {
+export function FretsStep() {
   const { t } = useTranslation();
   const i2cPins = useGuitarI2cPins();
   const connected = useConfigStore((state) => state.connected);
@@ -423,16 +422,5 @@ export function FretsStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${F}.title`)}
-      description={t(`${F}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

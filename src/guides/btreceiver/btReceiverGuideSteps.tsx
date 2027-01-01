@@ -10,7 +10,6 @@ import { LiveSteps } from '../components/LiveSteps';
 import { PinTable } from '../components/PinTable';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDriver } from '../guideConfig';
-import { GuideStepProps } from '../types';
 import { ensureUsbHostDevice, USB_HOST_DRIVER, usbHostPins } from '../usb/usbHostUtils';
 import { UsbPortWires } from '../usb/UsbPortWires';
 import { AdapterSupport, BoardPicker } from '../wireless/wirelessGuideSteps';
@@ -27,7 +26,7 @@ const P = 'guides.bt-receiver.steps';
 const strong = { strong: <strong /> };
 
 // Step 1: What it does and what's needed
-export function BtReceiverIntroStep(props: GuideStepProps) {
+export function BtReceiverIntroStep() {
   const { t } = useTranslation();
 
   const guideContent = (
@@ -40,18 +39,11 @@ export function BtReceiverIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      title={t(`${P}.bt-intro.title`)}
-      description={t(`${P}.bt-intro.description`)}
-      guideContent={guideContent}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Step 2: The radio, either the Pico W's own or a USB adapter on a USB host port
-export function BtReceiverHardwareStep(props: GuideStepProps) {
+export function BtReceiverHardwareStep() {
   const { t } = useTranslation();
   const H = `${P}.bt-hardware`;
   const [board] = useWirelessBoard();
@@ -109,19 +101,11 @@ export function BtReceiverHardwareStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      title={t(`${H}.title`)}
-      description={t(`${H}.description`)}
-      guideContent={guideContent}
-      live
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Step 3: Putting each kind of controller into pairing mode, then scanning for it
-export function BtReceiverPairStep(props: GuideStepProps) {
+export function BtReceiverPairStep() {
   const { t } = useTranslation();
   const S = `${P}.bt-pair`;
   const bluetooth = useConfigStore(findBluetooth);
@@ -166,15 +150,7 @@ export function BtReceiverPairStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // The controllers connected over Bluetooth right now, shown alongside the test step

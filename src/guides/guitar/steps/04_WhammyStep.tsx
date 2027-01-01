@@ -8,14 +8,13 @@ import { MoreDetail } from '@/guides/components/MoreDetail';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
 import { YdRp2040VrefNote } from '@/guides/components/YdRp2040VrefNote';
 import { useGuideChoice } from '@/guides/guideChoices';
-import { GuideStepProps } from '@/guides/types';
 import { gpPin, IMAGE_ALT } from '../../wiringText';
 import { GUITAR_TARGETS, useTargetPin } from '../guitarMappingUtils';
 
 const S = 'guides.direct-pico-guitar.steps.whammy';
 const WHAMMY_PIN = 26;
 
-export function WhammyStep(props: GuideStepProps) {
+export function WhammyStep() {
   const { t } = useTranslation();
   const whammyPin = useTargetPin(GUITAR_TARGETS.WHAMMY, WHAMMY_PIN);
   const [wires, setWires] = useGuideChoice<'three' | 'two'>('guitar-whammy', 'three');
@@ -73,16 +72,5 @@ export function WhammyStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

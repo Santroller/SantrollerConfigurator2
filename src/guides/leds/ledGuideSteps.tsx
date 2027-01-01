@@ -11,7 +11,6 @@ import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
 import { SaveAction } from '../finish/testStep';
-import { GuideStepProps } from '../types';
 import { gpPin, labelWithPin, WIRING } from '../wiringText';
 import {
   addLedDevice,
@@ -27,7 +26,7 @@ import {
 const P = 'guides.rgb-leds.steps';
 
 // Supplies
-export function LedIntroStep(props: GuideStepProps) {
+export function LedIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.led-intro`;
   const guideContent = (
@@ -40,21 +39,11 @@ export function LedIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Wiring the chain and turning it on
-export function LedWiringStep(props: GuideStepProps) {
+export function LedWiringStep() {
   const { t } = useTranslation();
   const S = `${P}.led-wiring`;
   const device = useConfigStore(findLedDevice);
@@ -148,22 +137,11 @@ export function LedWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // What the LEDs show, and when they go off
-export function LedReviewStep(props: GuideStepProps) {
+export function LedReviewStep() {
   const { t } = useTranslation();
   const S = `${P}.led-test`;
   const guideContent = (
@@ -181,16 +159,5 @@ export function LedReviewStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

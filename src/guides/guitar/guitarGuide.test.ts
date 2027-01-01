@@ -77,7 +77,7 @@ describe('a guitar plugged in over USB', () => {
   });
 });
 
-describe('the profile the setup guide gives a guitar build', () => {
+describe('the profile a build guide gives a guitar', () => {
   const { Gamepad, RockBandDrums, RockBandGuitar } = proto.SubType;
   const index = (build: string, types: proto.SubType[], current = 0) =>
     buildProfileIndex(

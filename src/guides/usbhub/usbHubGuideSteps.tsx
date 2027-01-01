@@ -15,7 +15,6 @@ import { SaveAction } from '../finish/testStep';
 import { useGuideChoice } from '../guideChoices';
 import { PeripheralStatus, PeripheralWiringStep } from '../peripheral/peripheralGuideSteps';
 import { findPeripheral, usePeripheralBootPins } from '../peripheral/peripheralSetup';
-import { GuideStepProps } from '../types';
 import { UsbPortWires } from '../usb/UsbPortWires';
 import { gpPin, pinWithLabel } from '../wiringText';
 import { UsbHubDiagram } from './UsbHubDiagram';
@@ -83,7 +82,7 @@ export function HubHeader() {
 }
 
 // What's needed, and how it fits together
-export function UsbHubIntroStep(props: GuideStepProps) {
+export function UsbHubIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.hub-intro`;
   const [host] = useHubHostChoice();
@@ -103,21 +102,11 @@ export function UsbHubIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Wiring, onto the Pico's own USB port or a cable of its own
-export function UsbHubWiringStep(props: GuideStepProps) {
+export function UsbHubWiringStep() {
   const { t } = useTranslation();
   const S = `${P}.hub-wiring`;
   const hub = useConfigStore(findWiredHub);
@@ -222,28 +211,17 @@ export function UsbHubWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // The secondary Pico's wiring, powered over VBUS so its USB socket gets the console's full 5V
-export function UsbHubPeripheralWiringStep(props: GuideStepProps) {
-  return <PeripheralWiringStep {...props} power="vbus" />;
+export function UsbHubPeripheralWiringStep() {
+  return <PeripheralWiringStep power="vbus" />;
 }
 
 // With a USB host picked, after the secondary Pico's own steps: the USB host on it, for controllers,
 // receivers and PS4 auth
-export function UsbHubHostStep(props: GuideStepProps) {
+export function UsbHubHostStep() {
   const { t } = useTranslation();
   const S = `${P}.hub-usb-host`;
   const peripheral = useConfigStore(findPeripheral);
@@ -314,22 +292,11 @@ export function UsbHubHostStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Saving, then trying it on a console
-export function UsbHubTestStep(props: GuideStepProps) {
+export function UsbHubTestStep() {
   const { t } = useTranslation();
   const S = `${P}.hub-test`;
   const [host] = useHubHostChoice();
@@ -356,16 +323,5 @@ export function UsbHubTestStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

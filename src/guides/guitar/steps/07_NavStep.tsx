@@ -7,7 +7,6 @@ import { GuidePhoto } from '@/guides/components/GuidePhoto';
 import { LivePins } from '@/guides/components/LiveInputs';
 import { LiveSteps } from '@/guides/components/LiveSteps';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
-import { GuideStepProps } from '@/guides/types';
 import { IMAGE_ALT } from '../../wiringText';
 import { getTargetPin, GUITAR_TARGETS } from '../guitarMappingUtils';
 import { HomeCombo } from '../HomeCombo';
@@ -16,7 +15,7 @@ const S = 'guides.direct-pico-guitar.steps.nav';
 const START_PIN = 9;
 const SELECT_PIN = 10;
 
-export function NavStep(props: GuideStepProps) {
+export function NavStep() {
   const { t } = useTranslation();
   const homeWired = useConfigStore((state) => getTargetPin(state, GUITAR_TARGETS.GUIDE) >= 0);
   // Opens on the kind it already has, which isn't known until there's a controller
@@ -88,16 +87,5 @@ export function NavStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

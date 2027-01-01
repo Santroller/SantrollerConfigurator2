@@ -11,7 +11,6 @@ import { LiveSteps } from '../components/LiveSteps';
 import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
-import { GuideStepProps } from '../types';
 import { gpPin, labelWithPin } from '../wiringText';
 import {
   addMidiDinInput,
@@ -46,7 +45,7 @@ function useCurrentPins(): MidiDinPinOption {
 }
 
 // Supplies
-export function MidiDinIntroStep(props: GuideStepProps) {
+export function MidiDinIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.din-intro`;
   const guideContent = (
@@ -59,17 +58,7 @@ export function MidiDinIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // The RX pin picked on the wiring step. Picking one moves the MIDI input there straight away, and
@@ -109,7 +98,7 @@ function useMidiPin() {
 }
 
 // Building the receiver
-export function MidiDinWiringStep(props: GuideStepProps) {
+export function MidiDinWiringStep() {
   const { t } = useTranslation();
   const S = `${P}.din-wiring`;
   const pin = useMidiPin();
@@ -186,24 +175,13 @@ export function MidiDinWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 const CHANNELS = Array.from({ length: 16 }, (_, i) => String(i + 1));
 
 // Picking the kit's channel and turning the MIDI input on
-export function MidiDinSetupStep(props: GuideStepProps) {
+export function MidiDinSetupStep() {
   const { t } = useTranslation();
   const S = `${P}.din-setup`;
   const configured = useConfigStore(isMidiDinConfigured);
@@ -252,18 +230,7 @@ export function MidiDinSetupStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 interface NoteHit {

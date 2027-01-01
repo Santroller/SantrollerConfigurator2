@@ -133,7 +133,9 @@ export function InputBehaviorPreview({ kind }: { kind: InputBehaviorKind }) {
   return (
     <Stack gap="sm">
       <Group gap="xs">
-        <Title order={4}>{t(`${K}.title`)}</Title>
+        <Title order={3} size="h5">
+          {t(`${K}.title`)}
+        </Title>
         <Badge variant="light">{t(`${K}.badge`)}</Badge>
       </Group>
       <Text size="sm" c="dimmed">

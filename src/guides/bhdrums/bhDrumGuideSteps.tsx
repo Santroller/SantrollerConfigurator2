@@ -14,7 +14,6 @@ import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { WireTable } from '../components/WireTable';
 import { findDriver } from '../guideConfig';
-import { GuideStepProps } from '../types';
 import { gpPin, labelWithPin } from '../wiringText';
 import {
   addBhDrumDriver,
@@ -69,7 +68,7 @@ function useBhPins() {
 }
 
 // Supplies
-export function BhDrumIntroStep(props: GuideStepProps) {
+export function BhDrumIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.bh-intro`;
   const guideContent = (
@@ -82,21 +81,11 @@ export function BhDrumIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Wiring the drum chip and turning its driver on
-export function BhDrumWiringStep(props: GuideStepProps) {
+export function BhDrumWiringStep() {
   const { t } = useTranslation();
   const S = `${P}.bh-wiring`;
   const pins = useBhPins();
@@ -164,22 +153,11 @@ export function BhDrumWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Wiring the brain's own buttons, which the drum chip doesn't read
-export function BhDrumButtonsStep(props: GuideStepProps) {
+export function BhDrumButtonsStep() {
   const { t } = useTranslation();
   const S = `${P}.bh-buttons`;
   const guideContent = (
@@ -206,18 +184,7 @@ export function BhDrumButtonsStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Whether the Pico sees the drum brain, shown alongside the test step

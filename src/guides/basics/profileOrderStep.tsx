@@ -2,8 +2,6 @@ import { IconArrowDown } from '@tabler/icons-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Badge, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { StepWorkbench } from '../components/StepWorkbench';
-import { useStepText } from '../setup/setupGuideSteps';
-import { GuideStepProps } from '../types';
 
 const K = 'profilesExplained';
 const strong = { strong: <strong /> };
@@ -14,7 +12,7 @@ const ISSUES = ['neverUsed', 'holdButton', 'twoControllers'] as const;
 
 // Which profile is used when more than one could be, and what goes wrong when they're in the wrong
 // order. The Profiles page links here from its warnings.
-export function ProfileOrderStep(props: GuideStepProps) {
+export function ProfileOrderStep() {
   const { t } = useTranslation();
 
   const guideContent = (
@@ -47,7 +45,7 @@ export function ProfileOrderStep(props: GuideStepProps) {
       </Stack>
 
       <Stack gap="sm">
-        <Title order={3} size="h4">
+        <Title order={3} size="h5">
           {t(`${K}.issues.title`)}
         </Title>
         {ISSUES.map((key) => (
@@ -62,11 +60,5 @@ export function ProfileOrderStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      {...props}
-      {...useStepText('order', 'using-santroller')}
-      guideContent={guideContent}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }

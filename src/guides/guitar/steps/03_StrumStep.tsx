@@ -7,7 +7,6 @@ import { LivePins } from '@/guides/components/LiveInputs';
 import { LiveSteps } from '@/guides/components/LiveSteps';
 import { MoreDetail } from '@/guides/components/MoreDetail';
 import { StepWorkbench } from '@/guides/components/StepWorkbench';
-import { GuideStepProps } from '@/guides/types';
 import { IMAGE_ALT } from '../../wiringText';
 import { GUITAR_TARGETS } from '../guitarMappingUtils';
 
@@ -17,7 +16,7 @@ const STRUM_DOWN_PIN = 8;
 
 export type StrumWiringMode = 'direct' | 'trace_cut';
 
-export function StrumStep(props: GuideStepProps) {
+export function StrumStep() {
   const { t } = useTranslation();
 
   const [wiringMode, setWiringMode] = React.useState<StrumWiringMode>(() => {
@@ -96,16 +95,5 @@ export function StrumStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }

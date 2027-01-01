@@ -229,18 +229,32 @@
       "title": "Only one of these can be used at a time",
       "body": "Direct-wired profiles take turns, and the first in the list is used unless you choose when to switch. Under a profile's Assignments, pick a trigger button to hold for it, and keep it above the others."
     },
-    "festival": {
-      "title": "Fortnite Festival",
-      "description": "Guitars and drums already work with Clone Hero, YARG, Rock Band and Guitar Hero. Fortnite Festival needs a bit more, so tick where you'll play it.",
+    "games": {
+      "title": "Games that need more setup",
+      "description": "Guitars and drums already work with Clone Hero, YARG, Rock Band and Guitar Hero. These need a bit more, so tick any you'll play.",
       "pcBody": "Adds an Xbox One rule to each profile, as that's how Festival on PC recognises guitars and drums. Hold a button while plugging in to use it.",
-      "pinsFirst": "This one's pins aren't picked yet, and Festival uses the same ones. Add the profile and pick them, then come back here to set up Festival.",
-      "noFrets": "None of this guitar's frets have a pin yet. Pick them on its profile, then come back here to set up Festival."
+      "pinsFirst": "This one's pins aren't picked yet, and the button to hold is one of them. Add the profile and pick them, then come back here to set up its games.",
+      "noFrets": "None of this guitar's frets have a pin yet. Pick them on its profile, then come back here to set up its games."
     },
     "missing": "Don't see how your controller connects? Add its USB port, adapter or Bluetooth first.",
     "openDevices": "Open Devices",
     "add_one": "Add profile",
     "add_other": "Add {{count}} profiles",
-    "empty": "Empty profile"
+    "empty": "Empty profile",
+    "builds": {
+      "title": "What are you building?",
+      "description": "Follow the guide for what you're making, which covers the wiring and setup. Already know how to wire it? Use the default pins to set it up straight away. You can change them afterwards.",
+      "other": "Pick the kinds of controller yourself, or start with an empty profile.",
+      "back": "Back to builds",
+      "follow": "Follow the guide",
+      "skip": {
+        "pins": "Use the default pins",
+        "pinsThenControllers": "Use the default pins, then pick controllers",
+        "controllers": "Pick controllers"
+      },
+      "actionLabel": "{{action}}: {{build}}",
+      "haveConfig": "Already have a config? Load it, or import one from Santroller 1, on the <main>main page</main>."
+    }
   },
   "controllerSettings": {
     "title": "Controller Settings",
@@ -260,7 +274,6 @@
   "nav": {
     "profilesExplained": "Which profile wins",
     "main": "Main",
-    "setup": "Set up a new device",
     "devices": "Devices",
     "controller": "Controller Settings",
     "pinLabels": "Pin Labels",
@@ -277,7 +290,6 @@
     "peripherals": "Peripherals",
     "peripheralAddress": "Peripheral ({{address}})",
     "documentation": "Documentation",
-    "gettingStarted": "Getting Started",
     "usingSantroller": "Using Santroller 2"
   },
   "colorScheme": {
@@ -1311,50 +1323,7 @@
     "count": "LED Count"
   },
   "gettingStarted": {
-    "concepts": {
-      "title": "How it fits together",
-      "firmware": {
-        "title": "One firmware, configured live",
-        "body": "Every board runs the same prebuilt firmware. The configurator sends your settings straight to the controller, so changes take effect immediately with <strong>no rebuilding or re-flashing</strong>."
-      },
-      "devices": {
-        "title": "Devices",
-        "body": "Hardware attached to the board, such as a <strong>Wii Extension</strong>, <strong>USB Host</strong>, LEDs, Bluetooth or a multiplexer. Devices are shared by every profile. Buttons wired straight to pins don't need one."
-      },
-      "profiles": {
-        "title": "Profiles",
-        "body": "A profile holds the controller type to emulate, its input mappings, calibration and LEDs. You can have several, for example one for guitar and one for gamepad."
-      },
-      "assignments": {
-        "title": "Assignments",
-        "body": "Rules that decide <strong>when</strong> a profile is used: over USB, over Bluetooth, through an adapter, or when a button is held at startup."
-      }
-    },
     "steps": {
-      "flash": {
-        "title": "Put Santroller on your board",
-        "body": "Hold <strong>BOOTSEL</strong> while plugging the Pico in, download the UF2 for your chip (<strong>Pico 1 / RP2040</strong> or <strong>Pico 2 / RP2350</strong>), and drag it onto the drive that appears (<strong>RPI-RP2</strong> or <strong>RP2350</strong>). The board restarts by itself when the copy finishes."
-      },
-      "wire": {
-        "title": "Wire up your hardware",
-        "body": "The <strong>Build Guides</strong> have pinouts and wiring steps for guitars, drums, turntables, adapters and LEDs. Check <strong>Supported Hardware</strong> if you're not sure which board or part to use."
-      },
-      "connect": {
-        "title": "Connect to the configurator",
-        "body": "On the main page, click <strong>Connect to a Santroller 2 powered device</strong> and pick your controller. On the website, use a Chromium-based browser such as Chrome or Edge, or download the desktop app."
-      },
-      "update": {
-        "title": "Update the firmware if asked",
-        "body": "If you see <strong>Controller firmware out of date</strong>, click <strong>Start Update</strong>. The update takes up to a minute. Don't unplug the controller until it reconnects."
-      },
-      "devices": {
-        "title": "Add your devices",
-        "body": "On the <strong>Devices</strong> page, use the <strong>+</strong> button and choose <strong>Add device</strong> for each piece of hardware connected to the board, then set its pins. Skip this if everything is wired straight to pins."
-      },
-      "profile": {
-        "title": "Set up a profile",
-        "body": "Select a profile under <strong>Profiles</strong> in the sidebar, or click <strong>Add profile</strong>. <strong>Add profile</strong> lists the kinds of controller your devices can read, and direct-wired ones. Each one you tick gets a profile with a sensible starting layout. To change the controller type later, use under <strong>Device to emulate</strong> in the profile's <strong>Settings</strong> tab."
-      },
       "inputs": {
         "title": "Map your inputs",
         "body": "In the <strong>Inputs</strong> tab, click <strong>Add Input</strong>, choose where the input comes from and set its <strong>Output</strong>. <strong>Detect Pin</strong> finds a pin for you when you press or move the control. For analog inputs such as whammy or tilt, open <strong>Axis Calibration</strong> and use <strong>Use current value</strong> to set the min, max and centre while watching the live value."
@@ -1362,39 +1331,16 @@
       "leds": {
         "title": "Set up LEDs (optional)",
         "body": "If you added an LED device, use <strong>Add LED / Display Mapping</strong> in the <strong>LEDs & Displays</strong> tab to link LEDs to inputs and choose colours. <strong>Test All LEDs</strong> confirms the wiring and LED order."
-      },
-      "save": {
-        "title": "Save changes",
-        "body": "Edits are sent to the controller as you make them so you can test straight away, but they are only stored once you click <strong>Save changes</strong> at the top of the page."
-      },
-      "backup": {
-        "title": "Back up your config",
-        "body": "On the main page, <strong>Export Current Config</strong> downloads your settings as a file. <strong>Load Config from File</strong> restores it later, including onto another board, or adds just some of its profiles to the config you have. Bluetooth pairings aren't included."
-      },
-      "santroller1Import": {
-        "title": "Import your settings",
-        "body": "Click <strong>Import Santroller 1 Config</strong> and pick every file you exported, all at once. Each file becomes a profile, and hardware they share, like a Wii extension or LEDs, is only added once. The same button is on the main page."
-      },
-      "santroller1Warnings": {
-        "title": "Check what didn't come across exactly",
-        "body": "A few Santroller 1 settings don't have an exact match in Santroller 2. Anything that didn't import exactly is listed below and on the main page, so you know what to set up by hand."
-      },
-      "santroller1Check": {
-        "title": "Check the result",
-        "body": "Your hardware is now on the <strong>Devices</strong> page rather than inside the config, and each file you imported is a profile. Open a profile to check its inputs. If you held a button while plugging in to pick a console mode, or had a Fortnite Festival mode, that's now a separate profile with an assignment that matches while the button is held. The Your profiles step near the end shows what yours became."
       }
-    },
-    "links": {
-      "guides": "Open Build Guides"
-    },
-    "saveReminder": {
-      "title": "Remember to save",
-      "body": "The <strong>Save changes</strong> button only appears when there is something to save. If you unplug the controller before saving, it goes back to its last saved config."
     },
     "goodToKnow": {
       "simpleMode": {
         "title": "Simple mode and Advanced mode",
         "body": "Controllers set up by a seller may open in Simple mode, which hides the Devices, Pin Labels and Debug pages so you can't break the wiring setup by accident. Click <strong>Switch to Advanced Mode</strong> on the main page to see everything."
+      },
+      "backup": {
+        "title": "Back up your config",
+        "body": "On the main page, <strong>Export Current Config</strong> downloads your settings as a file. <strong>Load Config from File</strong> restores it later, including onto another board, or adds just some of its profiles to the config you have. Bluetooth pairings aren't included."
       },
       "desktopApp": {
         "title": "Website or desktop app",
@@ -1414,72 +1360,30 @@
       }
     },
     "troubleshooting": {
-      "title": "Troubleshooting",
-      "items": {
-        "notFound": "<strong>Controller doesn't show up:</strong> a blank board must have the UF2 flashed first (step 1). On the website, make sure you're using a Chromium-based browser.",
-        "linux": "<strong>Linux:</strong> install the udev rules from the main page, then unplug and replug the controller.",
-        "notResponding": "<strong>Controller not responding:</strong> open the <strong>Debug</strong> page, click <strong>Copy logs</strong>, and share them on the Discord.",
-        "profileInactive": "<strong>Inputs do nothing:</strong> check that the profile has an assignment and shows the <strong>Active</strong> badge in the sidebar.",
-        "lostChanges": "<strong>Settings reset after unplugging:</strong> click <strong>Save changes</strong> before unplugging.",
-        "newerFirmware": "<strong>Firmware is newer than the configurator:</strong> refresh the website, or update the desktop app."
+      "notFound": {
+        "problem": "The controller doesn't show up",
+        "fix": "A blank Pico needs Santroller 2 put on it first, from the main page. Check that the USB cable carries data, as some only carry power. On the website, use Chrome, Edge or another Chromium-based browser."
+      },
+      "linux": {
+        "problem": "The controller doesn't show up on Linux",
+        "fix": "Install the udev rules from the main page, then unplug the controller and plug it back in."
+      },
+      "newerFirmware": {
+        "problem": "The firmware is newer than the configurator",
+        "fix": "Refresh the website, or update the desktop app."
+      },
+      "notResponding": {
+        "problem": "The controller isn't responding",
+        "fix": "Open the <strong>Debug</strong> page, click <strong>Copy logs</strong>, and share them on the Discord."
+      },
+      "profileInactive": {
+        "problem": "Inputs do nothing",
+        "fix": "Check that the profile has an assignment, and shows the <strong>Active</strong> badge in the sidebar."
+      },
+      "lostChanges": {
+        "problem": "Settings are lost after unplugging",
+        "fix": "Changes work straight away, but are only kept once you click <strong>Save changes</strong> at the top of the page. Click it before unplugging."
       }
-    },
-    "santroller1": {
-      "title": "Coming from Santroller 1?",
-      "flash": "In the Santroller 1 configurator, click <strong>Revert Device to Arduino</strong>. The Pico restarts into its bootloader and a drive called <strong>RPI-RP2</strong> or <strong>RP2350</strong> shows up, with no need to hold BOOTSEL. Download the UF2 for your chip (<strong>Pico 1 / RP2040</strong> or <strong>Pico 2 / RP2350</strong>) and drag it onto that drive. The board restarts by itself when the copy finishes.",
-      "export": {
-        "warningTitle": "Do this before flashing",
-        "warning": "Santroller 2 can't read your settings off the board, so the exported files are the only way to bring them across. Export them while the board is still running Santroller 1.",
-        "body": "Open the Santroller 1 configurator and connect to your controller, then open the <strong>Presets</strong> section, just below <strong>Controller Poll Settings</strong>:",
-        "markers": {
-          "export": {
-            "title": "Export Current Settings to File",
-            "body": "Saves the settings your controller is using now. Each file starts out named <strong>controller</strong>, so give it a name you'll recognise. In Santroller 2 the file name becomes the profile's name."
-          },
-          "pick": {
-            "title": "Presets",
-            "body": "If you saved other presets, pick one here. Skip this and the next one if you never made any."
-          },
-          "load": {
-            "title": "Load Settings from…",
-            "body": "Loads that preset into the configurator. Then click <strong>Export Current Settings to File</strong> again and save it under a new name. Do this for each preset, and each file becomes its own profile in Santroller 2."
-          }
-        },
-        "files": "The file ends in <strong>.picoconfig</strong> on a Pico, or <strong>.picowconfig</strong>, <strong>.pico2config</strong> or <strong>.pico2wconfig</strong> on a Pico W, Pico 2 or Pico 2 W.",
-        "wiring": "Your wiring stays as it is, so there's nothing to change on the hardware."
-      },
-      "sketch": {
-        "addSetting": "Add Setting",
-        "saveSettings": "Save Settings",
-        "loadDefaults": "Load Defaults",
-        "configureAll": "Configure All Inputs",
-        "revert": "Revert Device to Arduino",
-        "backToMenu": "Back to main menu",
-        "controllerSettings": "Controller Settings",
-        "pollSettings": "Controller Poll Settings",
-        "presets": "Presets",
-        "ledSettings": "LED Settings",
-        "importSettings": "Import Settings from File",
-        "exportSettings": "Export Current Settings to File",
-        "createPreset": "Create Preset",
-        "loadPreset": "Load Preset",
-        "deletePreset": "Delete Preset",
-        "presetName": "Rock Band setup",
-        "loadFrom": "Load Settings from {{name}}",
-        "deleteNamed": "Delete {{name}}"
-      },
-      "import": {
-        "replaces": "Importing replaces whatever is on the controller now, so do it before changing anything else."
-      },
-      "overview": {
-        "intro": "Most of what's new replaces something you already know, so each card also says what it replaces from Santroller 1.",
-        "firmware": "In Santroller 1, every change meant building a new firmware and flashing it. Now the firmware stays the same and your settings are sent to it, so a change works as soon as you make it. It's only kept once you click <strong>Save changes</strong>, though.",
-        "devices": "In Santroller 1, hardware like a Wii extension, USB host or LEDs was set up inside your one config. Now it's added once on the <strong>Devices</strong> page, and every profile can use it.",
-        "profiles": "A Santroller 1 config is roughly one profile: the controller type, its bindings and its LEDs. You can now keep several on one controller and switch between them without re-flashing.",
-        "assignments": "These replace holding a button while plugging in to pick a console mode. That still works, as one kind of assignment, but a profile can also be picked by USB or Bluetooth, by console, or by what's plugged in, like which guitar is in an adapter.",
-        "more": "See everything that changed"
-      },
-      "save": "Santroller 1 only changed anything once you saved and it re-flashed. Here, edits work straight away but are lost when the controller restarts unless you click <strong>Save changes</strong>."
     },
     "standby": {
       "intro": "A standby profile sets what the controller does when it isn't in use: its LEDs light up while no other profile is active, like when it isn't plugged into anything or is only charging, and it picks the buttons that wake a sleeping console or PC. It's optional, and there's only ever one.",
@@ -1493,7 +1397,8 @@
         "controllers": "Add the same connected controllers your other profiles use, like a Wii guitar, so their buttons can light LEDs or wake the console. Buttons wired straight to the board work without this.",
         "wake": "Only these buttons wake a sleeping console or PC. Without any, the controller won't wake it at all.",
         "leds": "Works like any other profile's LEDs, but only input, pattern, static and status LEDs light up here, as there's no game or console to drive the rest."
-      }
+      },
+      "open": "Open the standby profile"
     },
     "devicesPage": {
       "intro": "The Devices page has a card for each piece of hardware attached to the board. Here's one with a Wii extension port that has a guitar plugged in, and a USB host port with nothing in it yet:",
@@ -1508,7 +1413,7 @@
         },
         "add": {
           "title": "Add device",
-          "body": "Adds a card for more hardware. The setup and build guides add the ones they need for you, so you'll rarely need this."
+          "body": "Adds a card for more hardware. The build guides add the ones they need for you, so you'll rarely need this."
         }
       },
       "shared": {
@@ -1552,7 +1457,7 @@
         },
         "docs": {
           "title": "Documentation",
-          "body": "The setup guide, this guide, the build guides, supported hardware and console compatibility. These work without a controller connected."
+          "body": "The build guides, supported hardware, console compatibility and this guide. These work without a controller connected."
         }
       },
       "keyIdea": {
@@ -1622,7 +1527,7 @@
     },
     "yours": {
       "otherButton": "A button (open the profile to see which)",
-      "intro": "These are the rules the guide set up. Each card is laid out like the example at the start of the guide, and a rule that applies right now says Matching. You don't need to change them, but this is where to look if a profile isn't used when you expect."
+      "intro": "These are the rules your controller's profiles have. Each card is laid out like the example under How profiles are picked, and a rule that applies right now says Matching. You don't need to change them, but this is where to look if a profile isn't used when you expect."
     },
     "remember": {
       "title": "Two things to remember",
@@ -1631,9 +1536,7 @@
     },
     "recipes": {
       "title": "Pick the setup closest to yours",
-      "fitTitle": "Setups that fit your {{name}}",
       "addTitle": "Other setups you can add",
-      "otherTitle": "Other setups",
       "usb": {
         "title": "A plain USB controller",
         "body": "One profile with one rule: <strong>USB (Auto-detect)</strong>. Everything wired to the board's pins just works."
@@ -3281,12 +3184,11 @@
       "body": "Your controller is running the latest firmware, with its config as it was."
     },
     "deviceConfigName": "Santroller 1",
-    "importedHere": "Santroller 2 is installed, and what you picked has been brought over from Santroller 1. You can bring in other exported files here too, but that replaces what's there now.",
     "bootsel": {
       "title": "A Pico is ready to be programmed",
       "body": {
-        "rp2040": "A Pico (RP2040) is plugged in and waiting in its bootloader. Install Santroller on it and the setup guide will take it from there.",
-        "rp2350": "A Pico 2 (RP2350) is plugged in and waiting in its bootloader. Install Santroller on it and the setup guide will take it from there."
+        "rp2040": "A Pico (RP2040) is plugged in and waiting in its bootloader. Install Santroller on it, then pick what you're building.",
+        "rp2350": "A Pico 2 (RP2350) is plugged in and waiting in its bootloader. Install Santroller on it, then pick what you're building."
       },
       "install": "Install Santroller"
     },
@@ -3294,10 +3196,7 @@
       "title": "Install Santroller 2 on a Pico",
       "body": "Plug in a Pico while holding its BOOTSEL button, or a controller running Santroller 1, and choose it to install Santroller 2 on it.",
       "choose": "Choose a Pico",
-      "noPico1": "On Windows this only works with a Pico 2 (RP2350). A Pico 1 (RP2040) has to be set up by copying the UF2 onto it.",
-      "alternativeTitle": "Or install it from here",
-      "alternativeBody": "Instead of copying the UF2 yourself, plug in the Pico while holding BOOTSEL, or a controller running Santroller 1, and choose it to have Santroller 2 installed for you.",
-      "noPico1Here": "On Windows this only works with a Pico 2 (RP2350). For a Pico 1 (RP2040), use the UF2 download above."
+      "noPico1": "On Windows, a blank Pico 1 (RP2040) has to be set up by copying the UF2 onto it instead. A Pico 2 (RP2350), or anything running Santroller 1, can be chosen here."
     },
     "santroller1": {
       "title": "Santroller 1 controller found",
@@ -3361,17 +3260,17 @@
       "title": "Moved to Santroller 2",
       "body_one": "Santroller 2 is installed, and your Santroller 1 config has been brought over as a profile. Your controller is ready to use.",
       "body_other": "Santroller 2 is installed, and your Santroller 1 configs have been brought over as {{count}} profiles. Your controller is ready to use.",
-      "guide": "The setup guide explains how Santroller 2 differs from Santroller 1, and checks over what was brought across, if you'd like to go through it.",
-      "openGuide": "Open the setup guide",
-      "close": "Done"
+      "close": "Done",
+      "next": "Anything that couldn't be brought over exactly is listed on the main page.",
+      "differences": "See what's changed"
     },
     "failed": {
       "bootloaderTimeout": "The controller didn't restart into its bootloader.",
       "cancelled": "Installing Santroller was stopped partway through.",
       "other": "Something went wrong: {{error}}",
-      "backup": "Keep a copy of the config read off your controller, which can be brought in from the setup guide's import step.",
+      "backup": "Keep a copy of the config read off your controller. Once Santroller 2 is installed, you can bring it in with Import Santroller 1 Config on the main page.",
       "downloadBackup": "Download the config",
-      "manual": "You can still install Santroller by hand, by following the setup guide."
+      "manual": "You can still install Santroller by hand, by copying the firmware over from the main page."
     }
   },
   "connect": {
@@ -3380,11 +3279,9 @@
     "connectUsb": "Connect over USB",
     "connectUsbHint": "Works with Santroller 2 devices, controllers still running Santroller 1, and Picos plugged in while holding BOOTSEL (to install Santroller 2 on them).",
     "setup": "Set up a new device",
-    "oldFirmwareTitle": "Device not showing up?",
-    "oldFirmware": "Devices running Santroller 1, or with no firmware on them yet, will not be detected here. Follow the steps under \"Set up a new device\" to set them up with Santroller 2 first.",
     "oldFirmwareGuideTitle": "No controller connected",
     "oldFirmwareGuide": "Build guides work best with your Pico set up and connected, so each step configures it as you go. You can still follow the wiring without it, but nothing will be configured along the way.",
-    "oldFirmwareGuideSetup": "If your Pico is new and hasn't been set up yet, or is still running Santroller 1, follow \"Set up a new device\" instead of a build guide. It gets your Pico running this version and then opens the guide for your build.",
+    "oldFirmwareGuideSetup": "If your Pico is new and hasn't been set up yet, or is still running Santroller 1, put Santroller 2 on it from the main page first. Then you can connect it and come back to this guide.",
     "santroller1": "Still using Santroller 1? Open the Santroller 1 site",
     "udevRulesTitle": "Linux Permissions (udev rules)",
     "udevRulesDesc": "USB access to Santroller controllers requires udev rules on Linux. Without these rules, the configurator cannot detect or configure your device.",
@@ -3485,8 +3382,6 @@
     "applyingUpdate": "Installing the update. This can take up to a minute. Don't unplug the controller; it will reconnect on its own when it's done.",
     "downloadPico1": "Download UF2 (Pico 1 / RP2040)",
     "downloadPico2": "Download UF2 (Pico 2 / RP2350)",
-    "sellerWarningTitle": "Note",
-    "sellerWarning": "If you have purchased this device from a seller, it should already have Santroller on it, and you should be able to just use the Connect button. If for some reason you need to reset the device to factory settings, you should ask the seller for a UF2 file instead of using the ones below, as the seller can provide a UF2 that has everything set up already, while the UF2 files below are blank and have no configuration.",
     "radioFirmware": {
       "missingTitle": "Wireless Firmware Missing",
       "missing": "Your controller is missing the wireless firmware for the Xbox Wireless adapter or the Pico W's radio. It can be installed now, without reflashing.",
@@ -3515,6 +3410,31 @@
       "title": "Factory reset this controller?",
       "desc": "This deletes every profile and device, putting the controller back to how it came out of the box. Bluetooth pairings are kept, use Forget Paired Hosts on the Bluetooth device to clear the hosts it paired with. Nothing is saved until you save your changes, so you can still discard it.",
       "confirm": "Factory Reset"
+    },
+    "newController": {
+      "title": "Setting up a new controller",
+      "description": "For a Pico that doesn't have Santroller 2 on it yet.",
+      "automatic": "Hold <strong>BOOTSEL</strong> while plugging the Pico in, and the option to install Santroller 2 on it shows up at the bottom of this box.",
+      "manual": "Copy the firmware onto your Pico",
+      "manualInstead": "Or copy the firmware over yourself",
+      "next": "Then connect to it at the top of this page, and you'll be asked what you're building.",
+      "seller": "Bought your controller from a seller? It already has Santroller on it and is set up, so you only need to connect to it. If it ever needs resetting, ask the seller for their UF2, as the ones here are blank.",
+      "santroller1": {
+        "title": "Coming from Santroller 1?",
+        "automatic": "Plug it in. It shows up below, and it can be moved over for you, along with its settings.",
+        "choose": "Plug it in and pick it with Choose a Pico below, and it can be moved over for you, along with its settings.",
+        "connect": "Plug it in and pick it with Connect over USB above, and it can be moved over for you, along with its settings.",
+        "unsupported": "Use the desktop app, or open this page in Chrome or Edge. Either can move it over for you, along with its settings.",
+        "byHand": "Don't copy the firmware onto it yourself, as that leaves your settings behind.",
+        "avr": "Only Pico-based controllers can move to Santroller 2. If yours is built on an Arduino, like a Pro Micro or an Uno, keep using Santroller 1 at <legacyLink>legacy.santroller.com</legacyLink>."
+      },
+      "copy": "Hold <strong>BOOTSEL</strong> while plugging the Pico in, download the UF2 for your chip (<strong>Pico 1 / RP2040</strong> or <strong>Pico 2 / RP2350</strong>), and drag it onto the drive that appears (<strong>RPI-RP2</strong> or <strong>RP2350</strong>). The board restarts by itself when the copy finishes.",
+      "help": "Controller not showing up?"
+    },
+    "noProfiles": {
+      "title": "This controller has no profiles yet",
+      "body": "Pick what you're building to set it up, or load a config you've saved below.",
+      "pick": "Pick what you're building"
     }
   },
   "selection": {
@@ -3762,9 +3682,6 @@
     "backToCatalog": "Guides",
     "backToProfiles": "Profiles",
     "backHome": "Home",
-    "backToSetup": "Back to Getting Started",
-    "continueSetup": "Continue setup",
-    "stepCount": "{{count}} Steps",
     "sections": {
       "count": "{{count}} Parts",
       "pins": {
@@ -3783,12 +3700,6 @@
       "driverOn": "Driver on",
       "driverOff": "Driver not on yet"
     },
-    "stepOf": "Step {{current}} of {{total}}",
-    "markAsDone": "Mark as Done",
-    "completed": "Completed",
-    "previous": "Previous",
-    "nextStep": "Next Step",
-    "finishGuide": "Finish Guide",
     "probe": "Detect Pin",
     "pressNow": "Press now",
     "probeTooltip": "Click and press the button on your guitar to auto-detect its pin",
@@ -5696,8 +5607,8 @@
     "using-santroller": {
       "title": "Using Santroller 2",
       "subtitle": "A tour of the configurator: devices, profiles and how they're picked",
-      "description": "Where everything lives, what the Devices page and a profile hold, how a profile's rules pick it, and what to do when the wrong one is used. No controller needed.",
-      "estimatedTime": "5 - 10 mins",
+      "description": "Where everything lives, what the Devices page and a profile hold, how a profile's rules pick it, standby, and what to do when something isn't working. No controller needed.",
+      "estimatedTime": "10 - 15 mins",
       "steps": {
         "layout": {
           "title": "Find your way around",
@@ -5717,116 +5628,38 @@
         "assignments": {
           "title": "How profiles are picked",
           "shortTitle": "Assignments",
-          "description": "Each profile has rules that say when it's used. The setup and build guides make them for you, so this is what they mean."
+          "description": "Each profile has rules that say when it's used. The build guides and Add profile make them for you, so this is what they mean."
         },
         "order": {
           "title": "Which profile wins",
           "shortTitle": "Order",
           "description": "When more than one profile's rules match, the one highest in the sidebar is used."
-        }
-      }
-    },
-    "setup": {
-      "title": "Getting Started with Santroller",
-      "subtitle": "Everything you need to set up a new controller",
-      "description": "From getting the firmware onto your board to saving a working config.",
-      "estimatedTime": "15 - 30 mins",
-      "steps": {
-        "overview": {
-          "title": "Before you start",
-          "shortTitle": "Overview",
-          "description": "How the firmware, devices, profiles and assignments fit together."
-        },
-        "export": {
-          "title": "Save your Santroller 1 settings",
-          "shortTitle": "Export",
-          "description": "Export your settings from Santroller 1 before anything gets replaced."
-        },
-        "import": {
-          "title": "Bring your settings across",
-          "shortTitle": "Import",
-          "description": "Import your Santroller 1 settings, then check what came across."
-        },
-        "build": {
-          "title": "What are you building?",
-          "shortTitle": "Build",
-          "description": "Each of these has its own guide, covering the wiring and setup."
-        },
-        "extras": {
-          "title": "Add anything else?",
-          "shortTitle": "Extras",
-          "description": "Bluetooth, LEDs and other parts that go on top of your build."
-        },
-        "flash": {
-          "title": "Put Santroller on your board",
-          "shortTitle": "Flash",
-          "description": "Copy the Santroller firmware onto your Pico."
-        },
-        "wire": {
-          "title": "Wire up your hardware",
-          "shortTitle": "Wire",
-          "description": "Find the pinout and wiring for your controller."
-        },
-        "connect": {
-          "title": "Connect and update",
-          "shortTitle": "Connect",
-          "description": "Connect the configurator to your controller and update its firmware if asked."
-        },
-        "devices": {
-          "title": "Add your devices",
-          "shortTitle": "Add devices",
-          "description": "Tell the firmware what hardware is attached to the board."
-        },
-        "profile": {
-          "title": "Set up a profile",
-          "shortTitle": "Set up profile",
-          "description": "Pick a controller type, then map your inputs and LEDs."
         },
         "yourProfiles": {
           "title": "Your profiles",
           "shortTitle": "Your profiles",
-          "description": "The rules the guide set up, whether each one matches right now, and other setups you can add."
+          "description": "The rules your controller has, whether each one matches right now, and other setups you can add."
         },
         "standby": {
           "title": "Standby profile",
           "shortTitle": "Standby",
           "description": "Light up when the controller isn't in use, and pick the buttons that wake a sleeping console or PC."
         },
-        "save": {
-          "title": "Save and back up",
-          "shortTitle": "Save",
-          "description": "Store your settings on the controller and keep a copy."
+        "help": {
+          "title": "If something isn't working",
+          "shortTitle": "Help",
+          "description": "What to try for the problems people run into most."
         }
-      },
+      }
+    },
+    "setup": {
       "actions": {
-        "needTitle": "What you need",
-        "needItems": [
-          "A Raspberry Pi Pico or Pico 2",
-          "A USB cable that carries data, not just power",
-          "Chrome, Edge or another Chromium-based browser, or the desktop app"
-        ],
-        "upToDate": "Connected, and the firmware is up to date.",
-        "deviceCount_one": "{{count}} device added",
-        "deviceCount_other": "{{count}} devices added",
-        "openDevices": "Open Devices",
-        "profilesTitle": "Your profiles",
-        "addProfile": "Add profile",
-        "openStandby": "Open the standby profile",
-        "allSaved": "Everything is saved.",
         "connect": "Connect",
-        "connectPrompt": "Connect your controller to do this from here.",
-        "connectStepPrompt": "Plug your controller in, then connect to it here or from the main page."
+        "connectPrompt": "Connect your controller to do this from here."
       },
       "build": {
-        "intro": "Pick what you're making to open its guide. When you're done there, press Continue setup at the bottom to come back here.",
         "other": {
-          "title": "Something else",
-          "body": "Set up the devices and inputs yourself. The build guides are still there if part of your build matches one."
-        },
-        "picked": "Picked",
-        "newProfile": {
-          "label": "Start a new profile",
-          "description": "Leave this off to carry on with the guitar, drum or turntable profile you already have."
+          "title": "Something else"
         },
         "names": {
           "direct-gh-guitar": "Guitar Hero Guitar",
@@ -5842,56 +5675,6 @@
           "bt-receiver": "Bluetooth Receiver",
           "xbox360-rf": "360 Receiver"
         }
-      },
-      "path": {
-        "title": "How are you starting?",
-        "fresh": {
-          "title": "Starting fresh",
-          "body": "A new build, or a board that has never run Santroller 1."
-        },
-        "santroller1": {
-          "title": "Coming from Santroller 1",
-          "body": "A Pico controller already set up with the Santroller 1 configurator. The guide brings your settings across instead of starting over."
-        },
-        "avr": "Only Pico-based controllers can move to Santroller 2. If yours is built on an Arduino, like a Pro Micro or an Uno, keep using Santroller 1 at <legacyLink>legacy.santroller.com</legacyLink>."
-      },
-      "seller": {
-        "tipTitle": "Bought it from a seller?",
-        "tip": "Then it's already set up and mapped, and you can skip this guide. Just plug it in and play. You only need to connect it here if you want to change something.",
-        "connectedTitle": "This controller is ready to go",
-        "connected": "It was set up by a seller, so everything is already configured and mapped. There's nothing you need to do in this guide; the steps are here if you want to change something.",
-        "connectedNamed": "It was set up by {{name}}, so everything is already configured and mapped. There's nothing you need to do in this guide; the steps are here if you want to change something.",
-        "goToMain": "Go to the main page"
-      },
-      "tour": {
-        "title": "New to Santroller 2?",
-        "body": "The Using Santroller 2 guide shows where everything is, what devices and profiles are, and how a profile gets picked. It's a few minutes of reading, and works without a controller.",
-        "button": "Open Using Santroller 2"
-      },
-      "extras": {
-        "intro": "These are all optional, and each has its own guide. Open any you want, then come back here to carry on.",
-        "opened": "Opened",
-        "wireless": {
-          "title": "Bluetooth & battery",
-          "body": "Play wirelessly over Bluetooth from a Pico W, or a Pico with a USB Bluetooth adapter, with a LiPo battery if you want one."
-        },
-        "rgb-leds": {
-          "title": "RGB LEDs",
-          "body": "Light up the frets, pads or anything else with addressable WS2812B or APA102 LEDs."
-        },
-        "console-output": {
-          "title": "Play on a Wii or PS2",
-          "body": "Plug the controller into a Wii Remote or a PS2 controller port, as well as over USB."
-        },
-        "console-auth": {
-          "title": "Console authentication",
-          "body": "Adds a USB host port for a real controller or auth dongle, which PS4, PS5, Xbox One and Series consoles need to accept the controller.",
-          "bodyUsbHost": "Uses your USB host port for a real controller or auth dongle, which PS4, PS5, Xbox One and Series consoles need to accept the controller."
-        },
-        "xbox-auth-chip": {
-          "title": "Xbox One auth chip",
-          "body": "Wires in the auth chip from an Xbox One controller, so Xbox One and Series consoles accept yours with nothing plugged in. Harder than plugging in a controller."
-        }
       }
     },
     "finish": {
@@ -5904,12 +5687,17 @@
         "games": {
           "title": "What will you play?",
           "shortTitle": "Games",
-          "description": "Fortnite Festival needs a little extra setup, so it's done here."
+          "description": "Some games need a little extra setup, so it's done here."
         },
         "test": {
           "title": "Test your controller",
           "shortTitle": "Test",
           "description": "Press everything, and check it all does what it should."
+        },
+        "extras": {
+          "title": "Add anything else?",
+          "shortTitle": "Extras",
+          "description": "Bluetooth, LEDs and other parts that go on top of your build."
         }
       },
       "hostDevices": {
@@ -5949,16 +5737,16 @@
         }
       },
       "games": {
-        "intro": "Your guitar already works with Clone Hero, YARG, Rock Band and Guitar Hero. Fortnite Festival needs a bit more, so tick where you'll play it and it's set up for you.",
-        "introDrums": "Your drums already work with Clone Hero, YARG, Rock Band and Guitar Hero. Fortnite Festival needs a bit more, so tick where you'll play it and it's set up for you.",
+        "intro": "Your guitar already works with Clone Hero, YARG, Rock Band and Guitar Hero. Some other games need a bit more, so tick any you'll play and it's set up for you.",
+        "introDrums": "Your drums already work with Clone Hero, YARG, Rock Band and Guitar Hero. Some other games need a bit more, so tick any you'll play and it's set up for you.",
         "profileName": "{{name}} (Festival {{part}})",
-        "introAll": "Your guitars and drums already work with Clone Hero, YARG, Rock Band and Guitar Hero. Fortnite Festival needs a bit more, so tick where you'll play it for each one and it's set up for you.",
-        "noInstruments": "None of your profiles are a guitar or drum kit, so there's nothing to set up for Fortnite Festival.",
+        "introAll": "Your guitars and drums already work with Clone Hero, YARG, Rock Band and Guitar Hero. Some other games need a bit more, so tick any you'll play on each one and it's set up for you.",
+        "noInstruments": "None of your profiles are a guitar or drum kit, so there's nothing to set up here.",
         "noFrets": "The guitar profile has no frets mapped yet. Go back through the build guide's fret step first.",
         "noButtons": "Drum pads can't be held while plugging in, so this needs a button like Start, Select or a kick pedal that's a switch. Map one in your drum profile first.",
-        "clash": "Pick a different button for each, so the controller can tell which one you want.",
-        "convertFailed": "None of the buttons in <strong>{{name}}</strong> have a Fortnite Festival key, so no Festival profile was added. Check its frets or pads are mapped, then try again.",
-        "apply": "Set up Fortnite Festival",
+        "clash": "Pick a different button for each game, including any you've already set up, so the controller can tell which one you want.",
+        "convertFailed": "None of the buttons in <strong>{{name}}</strong> have a key in this game, so no keyboard profile was added. Check its frets or pads are mapped, then try again.",
+        "apply": "Set up these games",
         "console": {
           "title": "Fortnite Festival on PlayStation or Xbox",
           "body": "Adds a keyboard profile, as consoles only let keyboards skip authentication. Hold a button while plugging in to use it.",
@@ -5969,25 +5757,39 @@
         "pc": {
           "title": "Fortnite Festival on PC",
           "holdDesc": "Hold this while plugging in to play Festival on PC. Plug in normally for everything else.",
-          "holdLabel": "Button to hold for PC"
+          "holdLabel": "Button to hold for Festival on PC"
         },
         "guitar": {
           "pcBody": "Adds an Xbox One rule to your guitar profile, as that's how Festival on PC recognises a guitar. Hold a button while plugging in to use it.",
           "consoleDone": "Added a <strong>{{profile}}</strong> keyboard profile, above the guitar's. Hold <strong>{{button}}</strong> while plugging in to use it.",
           "pcDone": "Added a rule to your guitar profile: hold <strong>{{button}}</strong> while plugging in and it shows up as an Xbox One guitar.",
-          "copyNote": "Their keys are copied from your guitar's buttons. If you remap the guitar later, load the Fortnite Festival preset on each Festival profile again."
+          "copyNote": "Their keys are copied from your guitar's buttons. If you remap the guitar later, load the Fortnite Festival preset on each Festival profile again.",
+          "ps2Done": "Added a rule to your guitar profile: hold <strong>{{button}}</strong> while plugging into a PS3 and PS2 games see a PS2 guitar."
         },
         "drums": {
           "pcBody": "Adds an Xbox One rule to your drum profile, as that's how Festival on PC recognises a drum kit. Hold a button while plugging in to use it.",
           "consoleDone": "Added a <strong>{{profile}}</strong> keyboard profile, above the drums'. Hold <strong>{{button}}</strong> while plugging in to use it.",
           "pcDone": "Added a rule to your drum profile: hold <strong>{{button}}</strong> while plugging in and it shows up as an Xbox One drum kit.",
-          "copyNote": "Their keys are copied from your drums' pads. If you remap them later, load the Fortnite Festival preset on each Festival profile again."
+          "copyNote": "Their keys are copied from your drums' pads. If you remap them later, load the game's preset on each keyboard profile again."
         },
         "partShort": {
           "festival_pro_guitar": "Pro",
           "festival_guitar": "Lead",
           "festival_pro_drums": "Pro Drums",
           "festival_drums": "Drums"
+        },
+        "stageTour": {
+          "title": "Stage Tour with keyboard keys",
+          "body": "Adds a keyboard profile that plays the drums with Stage Tour's default keys. Hold a button while plugging in to use it.",
+          "holdLabel": "Button to hold for Stage Tour",
+          "holdDesc": "Hold this while plugging in to play Stage Tour. Plug in normally for everything else.",
+          "profileName": "{{name}} (Stage Tour)"
+        },
+        "ps2": {
+          "title": "PS2 Guitar Hero games on PlayStation 3",
+          "body": "Adds a rule to your Guitar Hero guitar's profile, so that PS2 games see a PS2 guitar. Hold a button while plugging in to use it.",
+          "holdLabel": "Button to hold for PS2 games on PS3",
+          "holdDesc": "Hold this while plugging in to play PS2 games on a PS3. Plug in normally for everything else."
         }
       },
       "test": {
@@ -5997,6 +5799,31 @@
         "noProfiles": "There are no profiles to test yet. Go back and set one up first.",
         "noInputs": "None of this profile's inputs are set up yet.",
         "saved": "Everything's saved to the controller."
+      },
+      "extras": {
+        "intro": "These are all optional, and each has its own guide that leads back here.",
+        "wireless": {
+          "title": "Bluetooth & battery",
+          "body": "Play wirelessly over Bluetooth from a Pico W, or a Pico with a USB Bluetooth adapter, with a LiPo battery if you want one."
+        },
+        "rgb-leds": {
+          "title": "RGB LEDs",
+          "body": "Light up the frets, pads or anything else with addressable WS2812B or APA102 LEDs."
+        },
+        "console-output": {
+          "title": "Play on a Wii or PS2",
+          "body": "Plug the controller into a Wii Remote or a PS2 controller port, as well as over USB."
+        },
+        "console-auth": {
+          "title": "Console authentication",
+          "body": "Adds a USB host port for a real controller or auth dongle, which PS4, PS5, Xbox One and Series consoles need to accept the controller.",
+          "bodyUsbHost": "Uses your USB host port for a real controller or auth dongle, which PS4, PS5, Xbox One and Series consoles need to accept the controller."
+        },
+        "xbox-auth-chip": {
+          "title": "Xbox One auth chip",
+          "body": "Wires in the auth chip from an Xbox One controller, so Xbox One and Series consoles accept yours with nothing plugged in. Harder than plugging in a controller."
+        },
+        "using": "You can also see <profiles>how your profiles get picked</profiles>, or <standby>set up what the controller does on standby</standby>."
       }
     },
     "live": {
@@ -6030,7 +5857,8 @@
         "max1704x": "Fuel gauge settings"
       }
     },
-    "connectPico": "Connect Pico"
+    "connectPico": "Connect Pico",
+    "backToBuild": "Back to {{build}}"
   },
   "supportedHardware": {
     "title": "Supported Hardware",

@@ -13,7 +13,6 @@ import { PinTable } from '../components/PinTable';
 import { SignalLabel } from '../components/SignalLabel';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDeviceStatus, findDriver } from '../guideConfig';
-import { GuideStepProps } from '../types';
 import { USB_HOST_DRIVER, usbHostPins } from '../usb/usbHostUtils';
 import {
   gpPin,
@@ -113,7 +112,7 @@ function ModulePhoto({ model }: { model: Xbox360RfModel }) {
 }
 
 // Model Selection & Supplies Overview
-export function Xbox360RfIntroStep(props: GuideStepProps) {
+export function Xbox360RfIntroStep() {
   const { t } = useTranslation();
   const S = `${P}.rf-intro`;
   const [model] = useRfModel();
@@ -135,17 +134,7 @@ export function Xbox360RfIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Where each of the module's pins goes
@@ -246,7 +235,7 @@ function RfDriver({ model }: { model: Xbox360RfModel }) {
 }
 
 // Wiring, for whichever module was picked
-export function Xbox360RfWiringStep(props: GuideStepProps) {
+export function Xbox360RfWiringStep() {
   const { t } = useTranslation();
   const S = `${P}.rf-wiring`;
   const [model] = useRfModel();
@@ -290,22 +279,11 @@ export function Xbox360RfWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Syncing controllers to the module. Their profiles are made in the next step.
-export function Xbox360RfSyncStep(props: GuideStepProps) {
+export function Xbox360RfSyncStep() {
   const { t } = useTranslation();
   const S = `${P}.rf-sync`;
   const live = useGuideLive();
@@ -344,18 +322,7 @@ export function Xbox360RfSyncStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // Whether the module and its receiver are set up, and how many controllers are connected through it,

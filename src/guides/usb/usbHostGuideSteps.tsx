@@ -11,13 +11,12 @@ import { MoreDetail } from '../components/MoreDetail';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { SaveAction } from '../finish/testStep';
 import { findDeviceStatus, findDriver } from '../guideConfig';
-import { GuideStepProps } from '../types';
 import { gpPin, IMAGE_ALT } from '../wiringText';
 import { ensureUsbHostDevice, USB_HOST_DRIVER, usbHostPins } from './usbHostUtils';
 import { UsbPortWires } from './UsbPortWires';
 
 // Supplies
-export function UsbHostIntroStep(props: GuideStepProps) {
+export function UsbHostIntroStep() {
   const { t } = useTranslation();
   const S = 'guides.usb-host.steps.usb-intro';
   const guideContent = (
@@ -46,21 +45,11 @@ export function UsbHostIntroStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} />;
 }
 
 // Wiring the port and turning its driver on
-export function UsbHostWiringStep(props: GuideStepProps) {
+export function UsbHostWiringStep() {
   const { t } = useTranslation();
   const S = 'guides.usb-host.steps.usb-wiring';
   const usbHost = useConfigStore((state) => findDriver(state, USB_HOST_DRIVER))?.device.usbHost;
@@ -99,22 +88,11 @@ export function UsbHostWiringStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // What to plug in so a console accepts the controller
-export function UsbHostAuthStep(props: GuideStepProps) {
+export function UsbHostAuthStep() {
   const { t } = useTranslation();
   const S = 'guides.usb-host.steps.usb-auth';
   const hasPort = useConfigStore((state) => !!findDriver(state, USB_HOST_DRIVER));
@@ -167,18 +145,7 @@ export function UsbHostAuthStep(props: GuideStepProps) {
     </Stack>
   );
 
-  return (
-    <StepWorkbench
-      title={t(`${S}.title`)}
-      description={t(`${S}.description`)}
-      guideContent={guideContent}
-      live
-      isFirstStep={props.isFirstStep}
-      isLastStep={props.isLastStep}
-      onNext={props.onNext}
-      onPrevious={props.onPrevious}
-    />
-  );
+  return <StepWorkbench guideContent={guideContent} live />;
 }
 
 // What the Pico sees plugged into its USB port
