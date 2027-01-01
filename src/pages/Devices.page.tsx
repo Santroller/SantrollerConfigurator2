@@ -1,5 +1,12 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { IconBluetooth, IconCpu, IconPlus, IconPower, IconTrash } from '@tabler/icons-react';
+import {
+  IconBluetooth,
+  IconCpu,
+  IconPlus,
+  IconPower,
+  IconSearch,
+  IconTrash,
+} from '@tabler/icons-react';
 import {
   Accordion,
   ActionIcon,
@@ -51,6 +58,7 @@ import '@/i18n/config';
 
 import { t } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { AddDevicePicker } from '@/components/Devices/AddDevicePicker';
 import { BusType, deviceBusConflicts, i2cBusClock } from '@/components/Devices/busConflicts';
@@ -3450,6 +3458,28 @@ function EncoderDevice({ id }: { id: string }) {
     </DeviceCard>
   );
 }
+// Opens the scanner that finds a matrix or switch network's pins from its buttons. It can only scan this
+// pico's own pins, not a secondary pico's.
+function ScanWiringButton({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const ownPins = useConfigStore((state) => !state.simpleMode && !state.deviceStatus[id].parentId);
+  return ownPins ? (
+    <Stack gap={4} mt="sm" align="flex-start">
+      <Button
+        component={Link}
+        to={`/matrix-scanner?device=${id}`}
+        variant="light"
+        leftSection={<IconSearch size={16} />}
+      >
+        {t('matrixScanner.open')}
+      </Button>
+      <Text size="xs" c="dimmed">
+        {t('matrixScanner.openHint')}
+      </Text>
+    </Stack>
+  ) : null;
+}
+
 function SwitchNetworkDevice({ id }: { id: string }) {
   const status = useConfigStore((state) => state.deviceStatus[id]);
   const gpioCount = useConfigStore((state) => state.gpioCount);
@@ -3497,6 +3527,7 @@ function SwitchNetworkDevice({ id }: { id: string }) {
           )
         }
       />
+      <ScanWiringButton id={id} />
       <Stack mt="md">
         <Text fw={500}>{t('switchNetwork.buttons')}</Text>
         {buttons.map((button, index) => (
@@ -3567,19 +3598,6 @@ function MatrixDevice({ id }: { id: string }) {
       image="covers/devices/matrix.svg"
       deleteDevice={() => deleteDevice(id)}
     >
-      <Switch
-        label={t('matrix.active_low')}
-        checked={matrix.activeLow ?? false}
-        onChange={(event) =>
-          updateDevice(
-            {
-              deviceid: parseInt(id, 10),
-              matrix: { ...matrix, activeLow: event.currentTarget.checked },
-            },
-            id
-          )
-        }
-      />
       <MultiSelect
         label={t('matrix.output_pins')}
         value={matrixPins(matrix, 'out').map((x) => x.toString())}
@@ -3631,6 +3649,21 @@ function MatrixDevice({ id }: { id: string }) {
           )
         }
         searchable
+      />
+      <ScanWiringButton id={id} />
+      <Switch
+        mt="md"
+        label={t('matrix.active_low')}
+        checked={matrix.activeLow ?? false}
+        onChange={(event) =>
+          updateDevice(
+            {
+              deviceid: parseInt(id, 10),
+              matrix: { ...matrix, activeLow: event.currentTarget.checked },
+            },
+            id
+          )
+        }
       />
     </DeviceCard>
   );

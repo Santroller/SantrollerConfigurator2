@@ -15,7 +15,6 @@ import {
   IconDeviceGamepad2,
   IconDeviceGamepad3,
   IconDotsVertical,
-  IconGridDots,
   IconGuitarPick,
   IconMoon,
   IconPiano,
@@ -572,6 +571,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       pollInputs(false);
                       nav('/devices');
                     }}
+                    // The matrix scanner is opened from a matrix's card
+                    active={
+                      location.pathname === '/devices' || location.pathname === '/matrix-scanner'
+                    }
                     label={t('nav.devices', 'Devices')}
                     leftSection={<IconSettings size={16} stroke={1.5} />}
                   />
@@ -641,19 +644,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     }}
                     label={t('nav.debug', 'Debug')}
                     leftSection={<IconPiano size={16} stroke={1.5} />}
-                  />
-                )}
-                {!simpleMode && (
-                  <NavLink
-                    disabled={updating || hung}
-                    component={RouterNavLink}
-                    to="/matrix-scanner"
-                    onClick={() => {
-                      pollInputs(false);
-                      nav('/matrix-scanner');
-                    }}
-                    label={t('nav.matrixScanner', 'Matrix Scanner')}
-                    leftSection={<IconGridDots size={16} stroke={1.5} />}
                   />
                 )}
                 <NavLink

@@ -278,7 +278,6 @@
     "controller": "Controller Settings",
     "pinLabels": "Pin Labels",
     "debug": "Debug",
-    "matrixScanner": "Matrix Scanner",
     "profiles": "Profiles",
     "addProfile": "Add profile",
     "addStandbyLighting": "Add standby profile",
@@ -3431,7 +3430,10 @@
     }
   },
   "matrixScanner": {
-    "title": "Matrix Scanner",
+    "open": "Find the wiring",
+    "openHint": "Don't know which pins are which? Press each button and they're filled in for you.",
+    "back": "Back to Devices",
+    "title": "Find the Wiring",
     "intro": "Work out how the buttons on an unknown board are wired. Wire the board's pads to free pins, start scanning, then press each button on its own. Every pair of pins a button connects is listed, along with what kind of matrix the pairs add up to.",
     "pins": "Pins to scan",
     "pinsHint": "Pins already used by a device are left alone.",
@@ -3446,11 +3448,11 @@
       "diodeMatrix": "A matrix with diodes: drive {{drive}}, read {{sense}}.",
       "matrix": "A matrix: {{drive}} on one side, {{sense}} on the other. Without diodes either side can be driven, so drive the smaller one.",
       "network": "Some pins pair with pins on both sides, so this isn't a plain matrix. Set it up as a switch network.",
-      "matrixHint": "Set it up as a matrix device with those drive and read pins."
+      "matrixHint": "Set it up as a matrix with those drive and read pins."
     },
     "create": {
-      "matrix": "Create matrix device",
-      "switchNetwork": "Create switch network device",
+      "matrix": "Add as a matrix",
+      "switchNetwork": "Add as a switch network",
       "tooMany": "A switch network holds up to {{max}} buttons. Use a matrix device, or clear and scan fewer buttons."
     },
     "table": {
@@ -3460,6 +3462,15 @@
       "bothWays": "Both ways",
       "oneWay": "{{from}} → {{to}} only",
       "pressed": "Pressed"
+    },
+    "hasPins": {
+      "title": "This one already has pins",
+      "matrix": "{{pins}} are left out of the scan, as this matrix uses them. To find them again, clear its pins on the Devices page first. Using what's found here replaces them.",
+      "switchNetwork": "{{pins}} are left out of the scan, as this switch network uses them. To find them again, clear its pins on the Devices page first. Using what's found here replaces its pins and buttons."
+    },
+    "use": {
+      "matrix": "Use these pins",
+      "switchNetwork": "Use these buttons"
     }
   },
   "debug": {
@@ -6728,7 +6739,8 @@
         "details": [
           "Any GPIOs as rows / columns; use diodes to prevent ghosting",
           "Switch networks, where each button joins two pins (like toy guitar or keypad membranes), scanned pin against pin",
-          "Useful for arcade panels, dance pads and keyboards"
+          "Useful for arcade panels, dance pads and keyboards",
+          "Not sure how a board is wired? Add a Matrix Input on the Devices page and click Find the wiring, then press each button"
         ],
         "connects": "Row / column GPIO"
       },
