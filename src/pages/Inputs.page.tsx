@@ -45,7 +45,7 @@ import {
   IconWorld,
 } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -10869,6 +10869,14 @@ function ProfileSettings({
       </Modal>
       {!simpleMode && (
         <>
+          {!standby && !isGlobal && !mic && (
+            <Text size="sm" c="dimmed" mb="md">
+              <Trans
+                i18nKey="main.controllerSettingsLink"
+                components={{ settings: <Anchor component={Link} to="/controller" inherit /> }}
+              />
+            </Text>
+          )}
           <TextInput
             value={profile.opts.name}
             onChange={(e) =>

@@ -449,7 +449,8 @@
     "move_profile_down": "Move down (profiles are checked in order)",
     "profile_active": "Active",
     "profile_never_matches": "Never used: \"{{name}}\" above always wins. Open it to fix.",
-    "profile_ghost_controller": "Always active: unlike your other profiles, this one doesn't wait for a controller to be connected, so consoles see it as an extra controller that does nothing. Add the controller it's for to its rule."
+    "profile_ghost_controller": "Always active: unlike your other profiles, this one doesn't wait for a controller to be connected, so consoles see it as an extra controller that does nothing. Add the controller it's for to its rule.",
+    "controllerSettingsLink": "Settings that affect every profile, such as device name, sleep timers or WLA for Xbox One are in <settings>Controller Settings</settings>."
   },
   "held": {
     "time": "Time (ms)"
