@@ -515,6 +515,8 @@ const defaultMappingDeviceKinds = new Set<DeviceKind>([
   'crkdNeck',
   'wii',
   'psx',
+  'snes',
+  'joybus',
   'gh5Neck',
   'crazyGuitarNeck',
   'djhTurntable',

@@ -6,18 +6,23 @@ vi.hoisted(() => {
 });
 
 await import('@/i18n/config');
+const { getProfileSlots } = await import('@/components/Inputs/inputRegistry');
 const { DeviceStatus, initialConfig, useConfigStore } =
   await import('@/components/SettingsContext/SettingsContext');
 const {
+  addEmptyProfile,
   addGamepadNavigation,
   addHostDeviceProfiles,
   BT_DEVICES,
   devicesWithProfiles,
+  hostDeviceGroups,
   MIDI_DEVICES,
   midiDrumsProfile,
+  profileOutputs,
   USB_DEVICES,
   PS2_DEVICES,
   WII_DEVICES,
+  wiredProfileCount,
 } = await import('./hostDevicesSetup');
 
 const AUTO: proto.IProfileAssignmentInfo = {
@@ -185,5 +190,118 @@ describe('profiles for plugged in controllers', () => {
       true
     );
     expect(devicesWithProfiles(profiles()).has('bt-GuitarHeroGuitar')).toBe(true);
+  });
+
+  it('offers what the devices that are set up can read, and always the board itself', () => {
+    const keys = (types: string[]) => hostDeviceGroups(types).map((group) => group.key);
+    expect(keys([])).toEqual(['wired']);
+    expect(keys(['wii', 'bt'])).toEqual(['wii', 'bluetooth', 'wired']);
+    // MIDI over either is one group, as a kit gets one profile
+    expect(keys(['usbHost', 'midiSerial'])).toEqual(['usb', 'usbAudio', 'midi', 'wired']);
+    expect(profileOutputs([])).toEqual(['usb']);
+    expect(profileOutputs(['bt', 'psxEmulation'])).toEqual(['usb', 'bluetooth', 'wiimote', 'ps2']);
+  });
+
+  it.each(['wiimote', 'wii'] as const)('only offers what the Wii has for %s', (output) => {
+    const groups = hostDeviceGroups(['usbHost', 'psx', 'snes'], output);
+    // Nothing a microphone could be, so its group goes
+    expect(groups.map((group) => group.key)).toEqual([
+      'usb',
+      'midiOverUsb',
+      'ps2',
+      'snes',
+      'wired',
+    ]);
+    expect(groups[0].devices.map((device) => proto.SubType[device.type])).toEqual([
+      'GuitarHeroGuitar',
+      'GuitarHeroDrums',
+      'DjHeroTurntable',
+      'Gamepad',
+    ]);
+    expect(groups[1].devices.map((device) => device.key)).toEqual(['midi-drums']);
+  });
+
+  it('only leaves kinds unmapped that are passed straight through', () => {
+    const passedOn = ['Microphone', 'Skylanders', 'DisneyInfinity', 'LegoDimensions'];
+    for (const group of hostDeviceGroups([
+      'usbHost',
+      'midiSerial',
+      'wii',
+      'psx',
+      'snes',
+      'joybus',
+      'bt',
+    ])) {
+      for (const device of group.devices) {
+        useConfigStore.setState({ config: proto.Config.create({ devices: [usbHost] }) });
+        addHostDeviceProfiles([device]);
+        const added = profiles()[0];
+        expect(added.opts.deviceToEmulate, device.key).toBe(device.type);
+        expect(devicesWithProfiles([added]).has(device.key), device.key).toBe(
+          device.defaults !== 'gpio'
+        );
+        expect(!added.mappings?.length, device.key).toBe(
+          passedOn.includes(proto.SubType[device.type])
+        );
+      }
+    }
+  });
+
+  it('adds a wired profile that claims the pins', () => {
+    const wired = hostDeviceGroups([]).at(-1)!.devices[0];
+    expect(wiredProfileCount(profiles(), 'usb')).toBe(0);
+    const idx = addHostDeviceProfiles([wired], 'usb');
+    expect(idx).toBe(2);
+    expect(profiles()[idx].assignments).toEqual([{ assignments: [AUTO, { localInputs: {} }] }]);
+    expect(wiredProfileCount(profiles(), 'usb')).toBe(1);
+    expect(wiredProfileCount(profiles(), 'bluetooth')).toBe(0);
+  });
+
+  it('gives a controller a profile for each output', () => {
+    expect(devicesWithProfiles(profiles(), 'usb').has('usb-Gamepad')).toBe(true);
+    expect(devicesWithProfiles(profiles(), 'bluetooth').has('usb-Gamepad')).toBe(false);
+    const idx = addHostDeviceProfiles([device('usb-Gamepad')], 'bluetooth');
+    expect(profiles()[idx].opts.name).toBe('Gamepad (Bluetooth)');
+    expect(profiles()[idx].assignments?.[0].assignments).toEqual([
+      { bluetooth: proto.BluetoothMode.BTStandard },
+      GAMEPAD,
+    ]);
+    expect(devicesWithProfiles(profiles(), 'bluetooth').has('usb-Gamepad')).toBe(true);
+    // A Wii Remote is separate from a Bluetooth gamepad
+    expect(devicesWithProfiles(profiles(), 'wiimote').has('usb-Gamepad')).toBe(false);
+    const wiimote = addHostDeviceProfiles([device('usb-Gamepad')], 'wiimote');
+    expect(profiles()[wiimote].opts.name).toBe('Gamepad (Wii Remote)');
+    expect(profiles()[wiimote].assignments?.[0].assignments).toEqual([
+      { bluetooth: proto.BluetoothMode.BTWiimote },
+      GAMEPAD,
+    ]);
+    expect(devicesWithProfiles(profiles(), 'wiimote').has('usb-Gamepad')).toBe(true);
+  });
+
+  it('adds an empty profile for an output', () => {
+    const idx = addEmptyProfile('ps2');
+    expect(profiles()[idx].mappings).toEqual([]);
+    expect(profiles()[idx].assignments).toEqual([{ assignments: [{ ps2Emulation: {} }] }]);
+  });
+
+  it("loads a slot's defaults for its own controller, whatever is plugged in", () => {
+    const joybus: proto.IDevice = {
+      deviceid: 1,
+      joybus: { dataPin: 3, mappingMode: proto.MappingMode.PerInput },
+    };
+    const status = new DeviceStatus('1', 'joybus', joybus);
+    status.joybusCntType = proto.JoybusControllerType.JoybusControllerGameCube;
+    const n64 = { joybusCnt: proto.JoybusControllerType.JoybusControllerN64 };
+    useConfigStore.setState({
+      config: proto.Config.create({
+        profiles: [profile('N64', proto.SubType.Gamepad, [AUTO, n64])],
+        devices: [joybus],
+      }),
+      deviceStatus: { 1: status },
+    });
+    useConfigStore.getState().loadDefaults(getProfileSlots(profiles()[0])[0]);
+    const buttons = profiles()[0].mappings!.map((m) => m.input.joybusButton?.button);
+    expect(buttons).toContain(proto.JoybusButtonType.JoybusButtonZ);
+    expect(buttons).not.toContain(proto.JoybusButtonType.JoybusButtonX);
   });
 });

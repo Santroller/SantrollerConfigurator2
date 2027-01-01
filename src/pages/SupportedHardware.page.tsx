@@ -34,7 +34,6 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core';
-import { Layout } from '@/components/Layout/Layout';
 
 export type HardwareCategory =
   | 'all'
@@ -222,246 +221,239 @@ export function SupportedHardwarePage() {
   }, [catalog, selectedCategory, search]);
 
   return (
-    <Layout>
-      <Container size="xl" px="md" pb="xl">
-        {/* Page Header */}
-        <Stack gap="xs" mb="lg">
-          <Group justify="space-between" align="flex-start" wrap="wrap">
-            <div>
-              <Title order={1} size="h2" fw={700}>
-                {t('supportedHardware.title')}
-              </Title>
-              <Text size="sm" c="dimmed">
-                {t('supportedHardware.subtitle')}
-              </Text>
-            </div>
+    <Container size="xl" px="md" pb="xl">
+      {/* Page Header */}
+      <Stack gap="xs" mb="lg">
+        <Group justify="space-between" align="flex-start" wrap="wrap">
+          <div>
+            <Title order={1} size="h2" fw={700}>
+              {t('supportedHardware.title')}
+            </Title>
+            <Text size="sm" c="dimmed">
+              {t('supportedHardware.subtitle')}
+            </Text>
+          </div>
 
-            <Group gap="xs">
-              <Button
-                variant="light"
-                size="xs"
-                color="teal"
-                component={Link}
-                to="/differences"
-                leftSection={<IconArrowsExchange size={14} />}
-              >
-                {t('nav.differences', 'Firmware Differences')}
-              </Button>
-              <Button
-                variant="light"
-                size="xs"
-                color="blue"
-                component={Link}
-                to="/compatibility"
-                leftSection={<IconDeviceGamepad size={14} />}
-              >
-                {t('nav.compatibility')}
-              </Button>
-              <Button
-                variant="subtle"
-                size="xs"
-                component={Link}
-                to="/guides"
-                leftSection={<IconPlug size={14} />}
-              >
-                {t('guides.catalogTitle')}
-              </Button>
-            </Group>
-          </Group>
-        </Stack>
-
-        {/* Quick Highlights Alert */}
-        <Alert
-          icon={<IconInfoCircle size={18} />}
-          title={t('supportedHardware.alertTitle')}
-          color="blue"
-          radius="md"
-          mb="sm"
-        >
-          <Text size="xs">{t('supportedHardware.alertBody')}</Text>
-        </Alert>
-
-        {/* Clone Warning Alert */}
-        <Alert
-          icon={<IconAlertTriangle size={18} />}
-          title={t('supportedHardware.cloneWarningTitle')}
-          color="red"
-          radius="md"
-          mb="lg"
-        >
-          <Text size="xs">
-            <Trans i18nKey="supportedHardware.cloneWarningBody" />
-          </Text>
-        </Alert>
-
-        {/* Filter and Search */}
-        <Group justify="space-between" align="center" mb="lg" gap="sm">
-          <SegmentedControl
-            size="xs"
-            value={selectedCategory}
-            onChange={(val) => setSelectedCategory(val as HardwareCategory)}
-            data={[
-              { label: t('supportedHardware.catAll'), value: 'all' },
-              { label: t('supportedHardware.catMcu'), value: 'mcu' },
-              { label: t('supportedHardware.catUsb'), value: 'usb_host' },
-              {
-                label: t('supportedHardware.catPeriph'),
-                value: 'peripherals',
-              },
-              { label: t('supportedHardware.catSensors'), value: 'sensors' },
-              {
-                label: t('supportedHardware.catExpansion'),
-                value: 'expansion',
-              },
-              { label: t('supportedHardware.catLighting'), value: 'lighting' },
-              { label: t('supportedHardware.catBus'), value: 'bus' },
-              { label: t('supportedHardware.catPower'), value: 'power' },
-            ]}
-            style={{ overflowX: 'auto', maxWidth: '100%' }}
-          />
-
-          <TextInput
-            size="xs"
-            placeholder={t('supportedHardware.searchPlaceholder')}
-            leftSection={<IconSearch size={14} />}
-            value={search}
-            onChange={(e) => setSearch(e.currentTarget.value)}
-            style={{ width: 220 }}
-          />
-        </Group>
-
-        {/* Hardware Grid */}
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
-          {filteredHardware.map((item) => (
-            <Card
-              key={item.id}
-              withBorder
-              radius="md"
-              p="md"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
+          <Group gap="xs">
+            <Button
+              variant="light"
+              size="xs"
+              color="teal"
+              component={Link}
+              to="/differences"
+              leftSection={<IconArrowsExchange size={14} />}
             >
-              <Stack gap="xs">
-                <Group justify="space-between" align="flex-start" wrap="nowrap">
-                  <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
-                    <ThemeIcon
-                      variant="light"
-                      color={item.badgeColor}
-                      size="md"
-                      radius="md"
-                      style={{ flexShrink: 0 }}
-                    >
-                      {item.category === 'mcu' && <IconCpu size={16} />}
-                      {item.category === 'usb_host' && <IconPlug size={16} />}
-                      {item.category === 'peripherals' && <IconFlame size={16} />}
-                      {item.category === 'sensors' && <IconTopologyStarRing3 size={16} />}
-                      {item.category === 'expansion' && <IconDevices size={16} />}
-                      {item.category === 'lighting' && <IconLamp size={16} />}
-                      {item.category === 'bus' && <IconDeviceGamepad2 size={16} />}
-                      {item.category === 'power' && <IconBatteryCharging size={16} />}
-                    </ThemeIcon>
-                    <div style={{ minWidth: 0 }}>
-                      <Title order={3} size="h5" fw={600} lineClamp={1}>
-                        {item.name}
-                      </Title>
-                      <Text size="xs" c="dimmed">
-                        {item.interfaceType}
-                      </Text>
-                    </div>
-                  </Group>
+              {t('nav.differences', 'Firmware Differences')}
+            </Button>
+            <Button
+              variant="light"
+              size="xs"
+              color="blue"
+              component={Link}
+              to="/compatibility"
+              leftSection={<IconDeviceGamepad size={14} />}
+            >
+              {t('nav.compatibility')}
+            </Button>
+            <Button
+              variant="subtle"
+              size="xs"
+              component={Link}
+              to="/guides"
+              leftSection={<IconPlug size={14} />}
+            >
+              {t('guides.catalogTitle')}
+            </Button>
+          </Group>
+        </Group>
+      </Stack>
 
-                  <Badge
+      {/* Quick Highlights Alert */}
+      <Alert
+        icon={<IconInfoCircle size={18} />}
+        title={t('supportedHardware.alertTitle')}
+        color="blue"
+        radius="md"
+        mb="sm"
+      >
+        <Text size="xs">{t('supportedHardware.alertBody')}</Text>
+      </Alert>
+
+      {/* Clone Warning Alert */}
+      <Alert
+        icon={<IconAlertTriangle size={18} />}
+        title={t('supportedHardware.cloneWarningTitle')}
+        color="red"
+        radius="md"
+        mb="lg"
+      >
+        <Text size="xs">
+          <Trans i18nKey="supportedHardware.cloneWarningBody" />
+        </Text>
+      </Alert>
+
+      {/* Filter and Search */}
+      <Group justify="space-between" align="center" mb="lg" gap="sm">
+        <SegmentedControl
+          size="xs"
+          value={selectedCategory}
+          onChange={(val) => setSelectedCategory(val as HardwareCategory)}
+          data={[
+            { label: t('supportedHardware.catAll'), value: 'all' },
+            { label: t('supportedHardware.catMcu'), value: 'mcu' },
+            { label: t('supportedHardware.catUsb'), value: 'usb_host' },
+            {
+              label: t('supportedHardware.catPeriph'),
+              value: 'peripherals',
+            },
+            { label: t('supportedHardware.catSensors'), value: 'sensors' },
+            {
+              label: t('supportedHardware.catExpansion'),
+              value: 'expansion',
+            },
+            { label: t('supportedHardware.catLighting'), value: 'lighting' },
+            { label: t('supportedHardware.catBus'), value: 'bus' },
+            { label: t('supportedHardware.catPower'), value: 'power' },
+          ]}
+          style={{ overflowX: 'auto', maxWidth: '100%' }}
+        />
+
+        <TextInput
+          size="xs"
+          placeholder={t('supportedHardware.searchPlaceholder')}
+          leftSection={<IconSearch size={14} />}
+          value={search}
+          onChange={(e) => setSearch(e.currentTarget.value)}
+          style={{ width: 220 }}
+        />
+      </Group>
+
+      {/* Hardware Grid */}
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+        {filteredHardware.map((item) => (
+          <Card
+            key={item.id}
+            withBorder
+            radius="md"
+            p="md"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Stack gap="xs">
+              <Group justify="space-between" align="flex-start" wrap="nowrap">
+                <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+                  <ThemeIcon
                     variant="light"
                     color={item.badgeColor}
-                    size="xs"
+                    size="md"
+                    radius="md"
                     style={{ flexShrink: 0 }}
                   >
-                    {item.badge}
-                  </Badge>
+                    {item.category === 'mcu' && <IconCpu size={16} />}
+                    {item.category === 'usb_host' && <IconPlug size={16} />}
+                    {item.category === 'peripherals' && <IconFlame size={16} />}
+                    {item.category === 'sensors' && <IconTopologyStarRing3 size={16} />}
+                    {item.category === 'expansion' && <IconDevices size={16} />}
+                    {item.category === 'lighting' && <IconLamp size={16} />}
+                    {item.category === 'bus' && <IconDeviceGamepad2 size={16} />}
+                    {item.category === 'power' && <IconBatteryCharging size={16} />}
+                  </ThemeIcon>
+                  <div style={{ minWidth: 0 }}>
+                    <Title order={3} size="h5" fw={600} lineClamp={1}>
+                      {item.name}
+                    </Title>
+                    <Text size="xs" c="dimmed">
+                      {item.interfaceType}
+                    </Text>
+                  </div>
                 </Group>
 
-                <Text size="xs" c="dimmed" mt={4}>
-                  {item.description}
-                </Text>
+                <Badge variant="light" color={item.badgeColor} size="xs" style={{ flexShrink: 0 }}>
+                  {item.badge}
+                </Badge>
+              </Group>
 
-                <Stack gap={4} mt={6}>
-                  {item.details.map((detail, idx) => (
-                    <Group key={idx} gap={6} align="flex-start" wrap="nowrap">
-                      <ThemeIcon variant="transparent" color={item.badgeColor} size="xs" mt={2}>
-                        <IconCheck size={12} stroke={2.5} />
-                      </ThemeIcon>
-                      <Text size="xs" style={{ flex: 1 }}>
-                        {detail}
-                      </Text>
-                    </Group>
-                  ))}
-                </Stack>
+              <Text size="xs" c="dimmed" mt={4}>
+                {item.description}
+              </Text>
 
-                {item.warning && (
-                  <Alert
-                    variant="light"
-                    color="yellow"
-                    radius="sm"
-                    p="xs"
-                    mt={6}
-                    icon={<IconAlertTriangle size={16} />}
-                  >
-                    <Text size="xs">{item.warning}</Text>
-                  </Alert>
-                )}
+              <Stack gap={4} mt={6}>
+                {item.details.map((detail, idx) => (
+                  <Group key={idx} gap={6} align="flex-start" wrap="nowrap">
+                    <ThemeIcon variant="transparent" color={item.badgeColor} size="xs" mt={2}>
+                      <IconCheck size={12} stroke={2.5} />
+                    </ThemeIcon>
+                    <Text size="xs" style={{ flex: 1 }}>
+                      {detail}
+                    </Text>
+                  </Group>
+                ))}
               </Stack>
 
-              {item.guideLink && (
-                <Group
-                  justify="flex-end"
-                  mt="md"
-                  pt="sm"
-                  style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+              {item.warning && (
+                <Alert
+                  variant="light"
+                  color="yellow"
+                  radius="sm"
+                  p="xs"
+                  mt={6}
+                  icon={<IconAlertTriangle size={16} />}
                 >
-                  {item.guideLink.startsWith('http') ? (
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      color="blue"
-                      rightSection={<IconExternalLink size={14} />}
-                      component="a"
-                      href={item.guideLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      px={6}
-                    >
-                      {item.guideLabel ?? t('supportedHardware.openGuide')}
-                    </Button>
-                  ) : (
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      color="blue"
-                      rightSection={<IconArrowRight size={14} />}
-                      component={Link}
-                      to={item.guideLink}
-                      px={6}
-                    >
-                      {item.guideLabel ?? t('supportedHardware.openGuide')}
-                    </Button>
-                  )}
-                </Group>
+                  <Text size="xs">{item.warning}</Text>
+                </Alert>
               )}
-            </Card>
-          ))}
-        </SimpleGrid>
+            </Stack>
 
-        {filteredHardware.length === 0 && (
-          <Card withBorder radius="md" p="xl" ta="center">
-            <Text c="dimmed" size="sm">
-              {t('supportedHardware.noneFound', { query: search })}
-            </Text>
+            {item.guideLink && (
+              <Group
+                justify="flex-end"
+                mt="md"
+                pt="sm"
+                style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+              >
+                {item.guideLink.startsWith('http') ? (
+                  <Button
+                    size="xs"
+                    variant="subtle"
+                    color="blue"
+                    rightSection={<IconExternalLink size={14} />}
+                    component="a"
+                    href={item.guideLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    px={6}
+                  >
+                    {item.guideLabel ?? t('supportedHardware.openGuide')}
+                  </Button>
+                ) : (
+                  <Button
+                    size="xs"
+                    variant="subtle"
+                    color="blue"
+                    rightSection={<IconArrowRight size={14} />}
+                    component={Link}
+                    to={item.guideLink}
+                    px={6}
+                  >
+                    {item.guideLabel ?? t('supportedHardware.openGuide')}
+                  </Button>
+                )}
+              </Group>
+            )}
           </Card>
-        )}
-      </Container>
-    </Layout>
+        ))}
+      </SimpleGrid>
+
+      {filteredHardware.length === 0 && (
+        <Card withBorder radius="md" p="xl" ta="center">
+          <Text c="dimmed" size="sm">
+            {t('supportedHardware.noneFound', { query: search })}
+          </Text>
+        </Card>
+      )}
+    </Container>
   );
 }

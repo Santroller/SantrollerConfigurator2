@@ -112,7 +112,7 @@ function OpenProfilesButton() {
         variant="light"
         size="xs"
         component={Link}
-        to="/profiles"
+        to="/profiles?tab=assignments"
         leftSection={<IconSettings size={14} />}
       >
         {t('assignmentsGuide.openProfiles')}

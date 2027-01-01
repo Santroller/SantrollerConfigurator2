@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  IconAdjustments,
   IconAlertCircle,
   IconAlertTriangle,
   IconArrowBackUp,
@@ -35,6 +36,7 @@ import {
   useLocation,
   useMatch,
   useNavigate,
+  useNavigationType,
 } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -46,7 +48,6 @@ import {
   Burger,
   Button,
   Flex,
-  Grid,
   Group,
   Image,
   Menu,
@@ -95,7 +96,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // Profiles that show up as an extra controller that does nothing on an adapter
   const ghosts = useMemo(() => profiles.map((_, i) => isGhostProfile(profiles, i)), [profiles]);
   const setActiveProfile = useConfigStore((state) => state.setActiveProfile);
-  const addProfile = useConfigStore((state) => state.addProfile);
   const addStandbyProfile = useConfigStore((state) => state.addStandbyProfile);
   const addGlobalProfile = useConfigStore((state) => state.addGlobalProfile);
   const cloneProfile = useConfigStore((state) => state.cloneProfile);
@@ -124,6 +124,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const nav = useNavigate();
   const location = useLocation();
   const profilePage = useMatch('/profiles');
+  // Switching between profiles keeps the tab that's open
+  const profileLink = profilePage ? `/profiles${location.search}` : '/profiles';
   const seller = useConfigStore((state) => state.seller);
   const commitConfig = useConfigStore((state) => state.commitConfig);
   const discardChanges = useConfigStore((state) => state.discardChanges);
@@ -280,6 +282,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     closeNavbar();
   }, [location.pathname, location.search, activeProfile, currentProfileInstance, closeNavbar]);
+
+  // A page opened from a scrolled one would otherwise start partway down. Going back or forward is left
+  // to the browser, which restores where the page was. Runs before the page's own effects, so the pages
+  // that scroll to something on opening still do.
+  const navigationType = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP') {
+      window.scrollTo(0, 0);
+    }
+    // Only when the page changes: the type also changes with the query, eg between a guide's steps
+  }, [location.pathname]);
 
   useEffect(() => {
     return () => {
@@ -439,15 +452,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
         transitionDuration={isResizing ? 0 : 200}
       >
         <AppShell.Header>
-          <Grid align="center">
-            <Grid.Col span="auto">
+          <Flex h="100%" px="md" align="center" gap="sm" wrap="nowrap">
+            <Box flex="1 1 0">
               <Burger opened={opened} h={40} onClick={toggle} hiddenFrom="sm" size="sm" />
-            </Grid.Col>
-            <Grid.Col span={0}>
+            </Box>
+            {/* No room for it beside the save buttons on a phone */}
+            <Box flex="0 1 auto" miw={0} visibleFrom={showSave ? 'sm' : undefined}>
               <Flex direction="column" align="center" gap={4}>
                 {/* Not the Santroller logo while a seller's is on its way */}
                 {brandingPending ? (
-                  <Box h={40} />
+                  <Box h={34} />
                 ) : (
                   <Image
                     src={
@@ -457,14 +471,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           )
                         : '/Icons/logoSide.png'
                     }
-                    height={40}
+                    h={34}
+                    w="auto"
+                    maw="100%"
                     fit="scale-down"
                     alt="santroller"
                   />
                 )}
               </Flex>
-            </Grid.Col>
-            <Grid.Col span="auto">
+            </Box>
+            <Box flex="1 1 0">
               <Flex justify="flex-end" align="center" direction="row" gap="xs" wrap="nowrap">
                 {showSave && (
                   <Group gap="xs" wrap="nowrap">
@@ -532,8 +548,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {colorScheme === 'auto' && <IconMoon />}
                 </ActionIcon>
               </Flex>
-            </Grid.Col>
-          </Grid>
+            </Box>
+          </Flex>
         </AppShell.Header>
         <AppShell.Navbar p={0} style={{ overflow: 'visible' }}>
           <Box p="md" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', height: '100%' }}>
@@ -571,6 +587,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     }}
                     label={t('nav.devices', 'Devices')}
                     leftSection={<IconSettings size={16} stroke={1.5} />}
+                  />
+                )}
+                {!simpleMode && (
+                  <NavLink
+                    disabled={updating}
+                    component={RouterNavLink}
+                    to="/controller"
+                    onClick={() => {
+                      pollInputs(false);
+                      nav('/controller');
+                    }}
+                    label={t('nav.controller')}
+                    leftSection={<IconAdjustments size={16} stroke={1.5} />}
                   />
                 )}
                 {!simpleMode && peripheralDevices.length > 0 && (
@@ -703,7 +732,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           disabled={updating}
                           key={x.opts.uid}
                           component={RouterLink}
-                          to="/profiles"
+                          to={profileLink}
                           onClick={() => setActiveProfile(i.toString(), 0)}
                           active={
                             profilePage != null &&
@@ -749,7 +778,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           disabled={updating}
                           key={`${x.opts.uid}-instance-${instanceIdx}`}
                           component={RouterLink}
-                          to="/profiles"
+                          to={profileLink}
                           onClick={() => setActiveProfile(i.toString(), instanceIdx)}
                           active={
                             profilePage != null &&
@@ -765,9 +794,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {!simpleMode && (
                     <NavLink
                       disabled={updating}
-                      href="#add-profile"
+                      component={RouterNavLink}
+                      to="/profiles/new"
                       label={t('nav.addProfile', 'Add profile')}
-                      onClick={addProfile}
+                      onClick={() => pollInputs(false)}
                       leftSection={<IconPlus size={16} stroke={1.5} />}
                     />
                   )}

@@ -4,7 +4,7 @@ import { getHostSourceType } from '@/components/Inputs/inputRegistry';
 import { proto } from '@/components/SettingsContext/config';
 import { truncateProfileName } from '@/components/SettingsContext/profileName';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
-import { wiredGpio } from '../wiredInputs';
+import { wiredGpio, wiredInput } from '../wiredInputs';
 
 const INSTRUMENT_TYPES = {
   guitar: [proto.SubType.GuitarHeroGuitar, proto.SubType.RockBandGuitar],
@@ -42,12 +42,30 @@ export const FESTIVAL_PARTS: Record<Instrument, FestivalPart[]> = {
 // The keyboard profile a part gets, named after the profile it's made from, so each guitar or drum
 // kit, and each part, can have its own
 export function festivalProfileName(name: string | null | undefined, part: FestivalPart) {
-  return truncateProfileName(
+  const full = (instrument: string) =>
     i18next.t('guides.finish.games.profileName', {
-      name,
+      name: instrument,
       part: i18next.t(`guides.finish.games.partShort.${part}`),
-    })
-  );
+    });
+  // Names are short, so the instrument's is cut to fit, as the parts are told apart by what's after it
+  const chars = [...(name ?? '')];
+  while (chars.length > 0 && truncateProfileName(full(chars.join(''))) !== full(chars.join(''))) {
+    chars.pop();
+  }
+  return truncateProfileName(full(chars.join('').trimEnd()));
+}
+
+// The name those profiles had when the end was cut off instead, unless that made the parts the same
+function oldFestivalProfileName(instrument: proto.IProfile, part: FestivalPart) {
+  const old = (each: FestivalPart) =>
+    truncateProfileName(
+      i18next.t('guides.finish.games.profileName', {
+        name: instrument.opts?.name,
+        part: i18next.t(`guides.finish.games.partShort.${each}`),
+      })
+    );
+  const parts = FESTIVAL_PARTS[instrumentOf(instrument) ?? 'guitar'];
+  return parts.some((each) => each !== part && old(each) === old(part)) ? undefined : old(part);
 }
 
 /**
@@ -108,16 +126,18 @@ const FRET_NAME = /_(Green|Red|Yellow|Blue|Orange)$/;
 
 // The profile's buttons that can be held at startup to pick a Fortnite Festival setup: a guitar's
 // frets, a kick pedal that's a switch, then buttons like Start and Select. Drum pads only send a
-// hit, so they can't be held.
+// hit, so they can't be held, and nor can anything whose pin hasn't been picked.
 export function holdButtons(profile: proto.IProfile | undefined) {
   const seen = new Set<string>();
   const found = (profile?.mappings ?? []).flatMap((mapping) => {
     const out = mapping.mapping;
+    const pin = wiredInput(useConfigStore.getState(), mapping.input)?.gpio?.pin;
     // Analog inputs only count as pressed past a point, so they're left out
     if (
       !out ||
       !mapping.input ||
       mapping.input.digitalTrigger != null ||
+      (pin != null && pin < 0) ||
       wiredGpio(useConfigStore.getState(), mapping.input)?.analog
     ) {
       return [];
@@ -204,6 +224,79 @@ export function addPcFestivalRule(profileIdx: number, button: proto.IInput) {
   );
 }
 
+// The profile's inputs as the keys Festival uses for a part. Empty when none of them have one.
+function festivalKeys(profile: proto.IProfile | undefined, part: FestivalPart) {
+  const preset = MAPPING_PRESETS.find((p) => p.id === part);
+  const seen = new Set<string>();
+  return (preset ? (profile?.mappings ?? []) : [])
+    .filter((mapping) => !mapping.disabled)
+    .flatMap((mapping) => preset!.convert(mapping))
+    .filter((mapping) => {
+      const key = JSON.stringify(mapping);
+      return !seen.has(key) && !!seen.add(key);
+    });
+}
+
+// Where the keyboard profile made from an instrument's for a part is, or -1. Two instruments can have
+// the same name, eg one on USB and one direct-wired, so then it has to read the same controller too.
+function festivalProfileIndex(
+  profiles: proto.IProfile[],
+  instrument: proto.IProfile,
+  part: FestivalPart
+) {
+  const name = festivalProfileName(instrument.opts?.name, part);
+  const names = [name, oldFestivalProfileName(instrument, part)];
+  const shared =
+    profiles.filter((p) => instrumentOf(p) && festivalProfileName(p.opts?.name, part) === name)
+      .length > 1;
+  const source = JSON.stringify(inputParts(instrument));
+  return profiles.findIndex(
+    (p) =>
+      names.includes(p.opts?.name ?? undefined) &&
+      p.opts?.deviceToEmulate === proto.SubType.KeyboardMouse &&
+      (!shared || JSON.stringify(inputParts(p)) === source)
+  );
+}
+
+// Whether Festival has been set up from a guitar or drum profile, for consoles or PC
+export function hasFestival(profiles: proto.IProfile[], instrument: proto.IProfile) {
+  const type = instrumentOf(instrument);
+  return (
+    (instrument.assignments ?? []).some(isPcRule) ||
+    (!!type &&
+      FESTIVAL_PARTS[type].some((part) => festivalProfileIndex(profiles, instrument, part) !== -1))
+  );
+}
+
+// Whether every part picked for consoles has something to press
+export function festivalConverts(profile: proto.IProfile | undefined, choice: FestivalChoice) {
+  const { wantConsole, parts } = festivalPlan(profile, choice);
+  return !wantConsole || parts.every((part) => festivalKeys(profile, part).length > 0);
+}
+
+/**
+ * Sets up what's been picked for the guitar or drum profile with this uid. Returns false if a
+ * keyboard profile couldn't be made. Profiles are found by uid as the keyboard ones go above,
+ * moving the rest down.
+ */
+export function applyFestival(uid: number, choice: FestivalChoice) {
+  const idx = () =>
+    (useConfigStore.getState().config.profiles ?? []).findIndex((p) => p.opts?.uid === uid);
+  const plan = festivalPlan(useConfigStore.getState().config.profiles?.[idx()], choice);
+  const pcInput = plan.inputFor(plan.pcChoice);
+  if (plan.wantPc && pcInput) {
+    addPcFestivalRule(idx(), pcInput);
+  }
+  let converted = true;
+  for (const part of plan.wantConsole ? plan.parts : []) {
+    const input = plan.inputFor(plan.partChoice(part));
+    if (input) {
+      converted &&= addConsoleFestivalProfile(idx(), part, input);
+    }
+  }
+  return converted;
+}
+
 // Festival on consoles needs a keyboard, as consoles only let keyboards skip authentication. This
 // adds (or redoes) a keyboard profile for a part above the guitar one, with the guitar's buttons converted to
 // Festival's keys, used while a button is held at startup. Returns false, adding nothing, when none
@@ -215,19 +308,11 @@ export function addConsoleFestivalProfile(
 ) {
   const store = useConfigStore.getState();
   const guitar = store.config.profiles?.[guitarIdx];
-  const preset = MAPPING_PRESETS.find((p) => p.id === part);
-  if (!guitar || !preset) {
+  if (!guitar) {
     return false;
   }
   const name = festivalProfileName(guitar.opts?.name, part);
-  const seen = new Set<string>();
-  const mappings = (guitar.mappings ?? [])
-    .filter((mapping) => !mapping.disabled)
-    .flatMap(preset.convert)
-    .filter((mapping) => {
-      const key = JSON.stringify(mapping);
-      return !seen.has(key) && !!seen.add(key);
-    });
+  const mappings = festivalKeys(guitar, part);
   if (mappings.length === 0) {
     return false;
   }
@@ -247,9 +332,7 @@ export function addConsoleFestivalProfile(
   });
 
   // Running it again redoes the Festival profile instead of adding a second one
-  const existing = (store.config.profiles ?? []).findIndex(
-    (p) => p.opts?.name === name && p.opts?.deviceToEmulate === proto.SubType.KeyboardMouse
-  );
+  const existing = festivalProfileIndex(store.config.profiles ?? [], guitar, part);
   const update = (idx: number) =>
     store.updateProfile(festival(useConfigStore.getState().config.profiles![idx]), idx);
   if (existing !== -1) {

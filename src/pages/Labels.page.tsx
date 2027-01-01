@@ -24,7 +24,6 @@ import {
   useCombobox,
 } from '@mantine/core';
 import { useDisclosure, useMounted } from '@mantine/hooks';
-import { Layout } from '@/components/Layout/Layout';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
 import { DeviceStatus, proto, useConfigStore } from '../components/SettingsContext/SettingsContext';
 
@@ -1215,65 +1214,55 @@ export function LabelsPage() {
   const selected = selection.filter((id) => labels[parseInt(id, 10)]);
 
   return (
-    <>
-      <Layout>
-        <RequireDevice>
-          <BulkLabelActions
-            ids={Object.keys(labels)}
-            selected={selected}
-            setSelected={setSelection}
+    <RequireDevice>
+      <BulkLabelActions ids={Object.keys(labels)} selected={selected} setSelected={setSelection} />
+      <SimpleGrid cols={3}>
+        {Object.entries(labels).map(([id, label]) => (
+          <RegisteredLabelEditor
+            key={id}
+            id={id}
+            label={label}
+            deleteLabel={() => deleteLabel(parseInt(id, 10))}
+            selected={selected.includes(id)}
+            onSelect={(checked) =>
+              setSelection(checked ? [...selected, id] : selected.filter((other) => other !== id))
+            }
           />
-          <SimpleGrid cols={3}>
-            {Object.entries(labels).map(([id, label]) => (
-              <RegisteredLabelEditor
-                key={id}
-                id={id}
-                label={label}
-                deleteLabel={() => deleteLabel(parseInt(id, 10))}
-                selected={selected.includes(id)}
-                onSelect={(checked) =>
-                  setSelection(
-                    checked ? [...selected, id] : selected.filter((other) => other !== id)
-                  )
-                }
-              />
-            ))}
-          </SimpleGrid>
-          <Affix position={{ bottom: 40, right: 40 }}>
-            <Menu trigger="click-hover" shadow="md" width={150}>
-              <Menu.Target>
-                <ActionIcon color="blue" radius="xl" size={60}>
-                  <IconPlus stroke={1.5} size={30} />
-                </ActionIcon>
-              </Menu.Target>
+        ))}
+      </SimpleGrid>
+      <Affix position={{ bottom: 40, right: 40 }}>
+        <Menu trigger="click-hover" shadow="md" width={150}>
+          <Menu.Target>
+            <ActionIcon color="blue" radius="xl" size={60}>
+              <IconPlus stroke={1.5} size={30} />
+            </ActionIcon>
+          </Menu.Target>
 
-              <Menu.Dropdown>
-                <Menu.Item leftSection={<IconPlus size={14} />} onClick={addLabel}>
-                  {t('labels.add')}
-                </Menu.Item>
-                <Menu.Item leftSection={<IconPlus size={14} />} onClick={addLedLabel}>
-                  {t('labels.addLed')}
-                </Menu.Item>
-                <Menu.Item leftSection={<IconPlus size={14} />} onClick={addMatrixLabel}>
-                  {t('labels.addMatrix')}
-                </Menu.Item>
-                <Menu.Item leftSection={<IconPlus size={14} />} onClick={addSwitchNetworkLabel}>
-                  {t('labels.addSwitchNetwork')}
-                </Menu.Item>
-                <Menu.Item leftSection={<IconPlus size={14} />} onClick={addKeyboardKeyLabel}>
-                  {t('labels.addKeyboardKey')}
-                </Menu.Item>
-                <Menu.Item leftSection={<IconPlus size={14} />} onClick={addCycleSlotLabel}>
-                  {t('labels.addCycleSlot')}
-                </Menu.Item>
-                <Menu.Item leftSection={<IconPlus size={14} />} onClick={addMultiplexerLabel}>
-                  {t('labels.addMultiplexer')}
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Affix>
-        </RequireDevice>
-      </Layout>
-    </>
+          <Menu.Dropdown>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={addLabel}>
+              {t('labels.add')}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={addLedLabel}>
+              {t('labels.addLed')}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={addMatrixLabel}>
+              {t('labels.addMatrix')}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={addSwitchNetworkLabel}>
+              {t('labels.addSwitchNetwork')}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={addKeyboardKeyLabel}>
+              {t('labels.addKeyboardKey')}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={addCycleSlotLabel}>
+              {t('labels.addCycleSlot')}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={addMultiplexerLabel}>
+              {t('labels.addMultiplexer')}
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Affix>
+    </RequireDevice>
   );
 }

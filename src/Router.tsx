@@ -1,8 +1,11 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router-dom';
+import { Layout } from './components/Layout/Layout';
+import { AddProfilePage } from './pages/AddProfile.page';
 import { AuthPage } from './pages/Auth.page';
 import { CommercialToolPage } from './pages/Commercial';
 import { CompatibilityPage } from './pages/Compatibility.page';
 import { ConnectPage } from './pages/Connect.page';
+import { ControllerPage } from './pages/Controller.page';
 import { DebugPage } from './pages/Debug.page';
 import { DevicesPage } from './pages/Devices.page';
 import { FirmwareDifferencesPage } from './pages/FirmwareDifferences.page';
@@ -17,95 +20,113 @@ import { SupportedHardwarePage } from './pages/SupportedHardware.page';
 
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: <ConnectPage />,
-  },
-  {
-    // Getting Started now lives on the setup page; keep old links working
-    path: '/getting-started',
-    element: <Navigate to="/setup" replace />,
-  },
-  {
-    path: '/guides',
-    element: <GuideCatalogPage />,
-  },
-  {
-    path: '/guides/:guideId',
-    element: <GuidePage />,
-  },
-  {
-    path: '/guide',
-    element: <GuideCatalogPage />,
-  },
-  {
-    path: '/supported-hardware',
-    element: <SupportedHardwarePage />,
-  },
-  {
-    path: '/hardware',
-    element: <SupportedHardwarePage />,
-  },
-  {
-    path: '/compatibility',
-    element: <CompatibilityPage />,
-  },
-  {
-    path: '/emulation-modes',
-    element: <CompatibilityPage />,
-  },
-  {
-    path: '/differences',
-    element: <FirmwareDifferencesPage />,
-  },
-  {
-    path: '/firmware-differences',
-    element: <FirmwareDifferencesPage />,
-  },
-  {
-    // How profiles work is now a step of the Using Santroller 2 guide
-    path: '/profiles-explained',
-    element: <Navigate to="/guides/using-santroller?step=order" replace />,
-  },
-  {
-    // How Assignments Work is now a step of the Using Santroller 2 guide
-    path: '/assignments',
-    element: <Navigate to="/guides/using-santroller?step=assignments" replace />,
-  },
-  {
-    path: '/devices',
-    element: <DevicesPage />,
-  },
-  {
-    path: '/peripherals',
-    element: <PeripheralsPage />,
-  },
-  {
-    path: '/profiles',
-    element: <InputsPage />,
-  },
-  {
-    path: '/debug',
-    element: <DebugPage />,
-  },
-  {
-    path: '/matrix-scanner',
-    element: <MatrixScannerPage />,
-  },
-  {
-    path: '/labels',
-    element: <LabelsPage />,
-  },
-  {
-    path: '/setup',
-    element: <SetupPage />,
-  },
-  {
-    path: '/commercial-tool',
-    element: <CommercialToolPage />,
-  },
-  {
-    path: '/github-oauth-callback',
-    element: <AuthPage />,
+    // Shared by every page, so the header and sidebar stay put when moving between them
+    element: (
+      <Layout>
+        <Outlet />
+      </Layout>
+    ),
+    children: [
+      {
+        path: '/',
+        element: <ConnectPage />,
+      },
+      {
+        // Getting Started now lives on the setup page; keep old links working
+        path: '/getting-started',
+        element: <Navigate to="/setup" replace />,
+      },
+      {
+        path: '/guides',
+        element: <GuideCatalogPage />,
+      },
+      {
+        path: '/guides/:guideId',
+        element: <GuidePage />,
+      },
+      {
+        path: '/guide',
+        element: <GuideCatalogPage />,
+      },
+      {
+        path: '/supported-hardware',
+        element: <SupportedHardwarePage />,
+      },
+      {
+        path: '/hardware',
+        element: <SupportedHardwarePage />,
+      },
+      {
+        path: '/compatibility',
+        element: <CompatibilityPage />,
+      },
+      {
+        path: '/emulation-modes',
+        element: <CompatibilityPage />,
+      },
+      {
+        path: '/differences',
+        element: <FirmwareDifferencesPage />,
+      },
+      {
+        path: '/firmware-differences',
+        element: <FirmwareDifferencesPage />,
+      },
+      {
+        // How profiles work is now a step of the Using Santroller 2 guide
+        path: '/profiles-explained',
+        element: <Navigate to="/guides/using-santroller?step=order" replace />,
+      },
+      {
+        // How Assignments Work is now a step of the Using Santroller 2 guide
+        path: '/assignments',
+        element: <Navigate to="/guides/using-santroller?step=assignments" replace />,
+      },
+      {
+        path: '/devices',
+        element: <DevicesPage />,
+      },
+      {
+        path: '/controller',
+        element: <ControllerPage />,
+      },
+      {
+        path: '/peripherals',
+        element: <PeripheralsPage />,
+      },
+      {
+        path: '/profiles',
+        element: <InputsPage />,
+      },
+      {
+        path: '/profiles/new',
+        element: <AddProfilePage />,
+      },
+      {
+        path: '/debug',
+        element: <DebugPage />,
+      },
+      {
+        path: '/matrix-scanner',
+        element: <MatrixScannerPage />,
+      },
+      {
+        path: '/labels',
+        element: <LabelsPage />,
+      },
+      {
+        path: '/setup',
+        element: <SetupPage />,
+      },
+      {
+        path: '/commercial-tool',
+        element: <CommercialToolPage />,
+      },
+      {
+        path: '/github-oauth-callback',
+        element: <AuthPage />,
+      },
+    ],
   },
 ]);
 

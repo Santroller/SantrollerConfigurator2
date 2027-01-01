@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Button, Group, List, Loader, Space, Text, TextInput } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { DeviceIdentitySettings } from '@/components/Inputs/DeviceNameSetting';
-import { Layout } from '@/components/Layout/Layout';
 import { LegacySellerImportModal } from '@/components/Legacy/LegacySellerImportModal';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
 import { SellerImageUpload } from '@/components/SettingsContext/SellerImageUpload';
@@ -50,16 +49,14 @@ export function CommercialToolPage() {
   if (!seller) {
     if (loggedIn && !sellerCheck && !loggingIn) {
       return (
-        <Layout>
-          <Group gap="sm">
-            <Loader size="sm" />
-            <Text size="sm">{t('commercial.checkingLogin')}</Text>
-          </Group>
-        </Layout>
+        <Group gap="sm">
+          <Loader size="sm" />
+          <Text size="sm">{t('commercial.checkingLogin')}</Text>
+        </Group>
       );
     }
     return (
-      <Layout>
+      <>
         <Alert
           variant="light"
           color="red"
@@ -100,119 +97,117 @@ export function CommercialToolPage() {
             </Text>
           </>
         )}
-      </Layout>
+      </>
     );
   }
   return (
     <>
-      <Layout>
-        {!connected && (
-          <Alert
-            variant="light"
-            color="red"
-            title={t('commercial.requiredDevice.title')}
-            icon={<IconExclamationCircle />}
+      {!connected && (
+        <Alert
+          variant="light"
+          color="red"
+          title={t('commercial.requiredDevice.title')}
+          icon={<IconExclamationCircle />}
+        >
+          {t('commercial.requiredDevice.description')}
+        </Alert>
+      )}
+      {(webHidUsable() || WebUsbConfigDevice.isSupported()) && !connected && (
+        <>
+          <Space h="md" />
+          <Button disabled={updating} onClick={connect}>
+            {t('connect.connect')}
+          </Button>
+        </>
+      )}
+      {connected && (
+        <>
+          <Space h="md" />
+          {simpleMode ? (
+            <Button onClick={() => setSimpleMode(false)}>{t('commercial.showFull')}</Button>
+          ) : (
+            <Button onClick={() => setSimpleMode(true)}>{t('commercial.showCustomer')}</Button>
+          )}
+          <Space h="md" />
+          <Button disabled={updating} onClick={() => onBuildUf2(false)}>
+            {t('commercial.buildUf2Pico')}
+          </Button>
+          <Space h="md" />
+          <Button disabled={updating} onClick={() => onBuildUf2(true)}>
+            {t('commercial.buildUf2Pico2')}
+          </Button>
+          <Space h="md" />
+          <Button
+            disabled={updating || noConfig}
+            leftSection={<IconUpload size={16} />}
+            onClick={openImportModal}
           >
-            {t('commercial.requiredDevice.description')}
-          </Alert>
-        )}
-        {(webHidUsable() || WebUsbConfigDevice.isSupported()) && !connected && (
-          <>
-            <Space h="md" />
-            <Button disabled={updating} onClick={connect}>
-              {t('connect.connect')}
-            </Button>
-          </>
-        )}
-        {connected && (
-          <>
-            <Space h="md" />
-            {simpleMode ? (
-              <Button onClick={() => setSimpleMode(false)}>{t('commercial.showFull')}</Button>
-            ) : (
-              <Button onClick={() => setSimpleMode(true)}>{t('commercial.showCustomer')}</Button>
-            )}
-            <Space h="md" />
-            <Button disabled={updating} onClick={() => onBuildUf2(false)}>
-              {t('commercial.buildUf2Pico')}
-            </Button>
-            <Space h="md" />
-            <Button disabled={updating} onClick={() => onBuildUf2(true)}>
-              {t('commercial.buildUf2Pico2')}
-            </Button>
-            <Space h="md" />
-            <Button
-              disabled={updating || noConfig}
-              leftSection={<IconUpload size={16} />}
-              onClick={openImportModal}
-            >
-              {t('commercial.importBuilder.button')}
-            </Button>
-            <LegacySellerImportModal opened={importModalOpened} onClose={closeImportModal} />
-            {legacyImportWarnings.length > 0 && (
-              <>
-                <Space h="md" />
-                <Alert
-                  variant="light"
-                  color="yellow"
-                  title={t('connect.legacyImportTitle')}
-                  icon={<IconExclamationCircle />}
-                  withCloseButton
-                  closeButtonLabel={t('connect.legacyImportDismiss')}
-                  onClose={clearLegacyImportWarnings}
-                >
-                  <List size="sm">
-                    {legacyImportWarnings
-                      .map((warning) => translateLegacyWarning(t, warning))
-                      .map((warning) => (
-                        <List.Item key={warning}>{warning}</List.Item>
-                      ))}
-                  </List>
-                </Alert>
-              </>
-            )}
-            {uf2Error && (
-              <>
-                <Space h="md" />
-                <Alert
-                  variant="light"
-                  color="red"
-                  title={t('commercial.buildUf2Error.title')}
-                  icon={<IconExclamationCircle />}
-                >
-                  {t(`commercial.buildUf2Error.${uf2Error}`)}
-                </Alert>
-              </>
-            )}
-            <Space h="md" />
-            <DeviceIdentitySettings commercial />
-            <Space h="md" />
-            <TextInput
-              label={t('commercial.toolName')}
-              value={toolInfo?.name ?? ''}
-              onChange={(event) => setSellerToolName(event.currentTarget.value)}
-            />
-            <Space h="md" />
-            <SellerImageUpload
-              disabled={updating}
-              image={toolInfo?.logo}
-              label={t('commercial.toolLogo')}
-              errorTitle={t('commercial.toolLogoError')}
-              previewWidth={200}
-              onUpload={setSellerToolLogo}
-            />
-            <Space h="md" />
-            <SellerImageUpload
-              disabled={updating}
-              image={toolInfo?.favicon}
-              label={t('commercial.toolFavicon')}
-              errorTitle={t('commercial.toolFaviconError')}
-              previewWidth={32}
-              onUpload={setSellerToolFavicon}
-            />
-          </>
-        )}
-      </Layout>
+            {t('commercial.importBuilder.button')}
+          </Button>
+          <LegacySellerImportModal opened={importModalOpened} onClose={closeImportModal} />
+          {legacyImportWarnings.length > 0 && (
+            <>
+              <Space h="md" />
+              <Alert
+                variant="light"
+                color="yellow"
+                title={t('connect.legacyImportTitle')}
+                icon={<IconExclamationCircle />}
+                withCloseButton
+                closeButtonLabel={t('connect.legacyImportDismiss')}
+                onClose={clearLegacyImportWarnings}
+              >
+                <List size="sm">
+                  {legacyImportWarnings
+                    .map((warning) => translateLegacyWarning(t, warning))
+                    .map((warning) => (
+                      <List.Item key={warning}>{warning}</List.Item>
+                    ))}
+                </List>
+              </Alert>
+            </>
+          )}
+          {uf2Error && (
+            <>
+              <Space h="md" />
+              <Alert
+                variant="light"
+                color="red"
+                title={t('commercial.buildUf2Error.title')}
+                icon={<IconExclamationCircle />}
+              >
+                {t(`commercial.buildUf2Error.${uf2Error}`)}
+              </Alert>
+            </>
+          )}
+          <Space h="md" />
+          <DeviceIdentitySettings commercial />
+          <Space h="md" />
+          <TextInput
+            label={t('commercial.toolName')}
+            value={toolInfo?.name ?? ''}
+            onChange={(event) => setSellerToolName(event.currentTarget.value)}
+          />
+          <Space h="md" />
+          <SellerImageUpload
+            disabled={updating}
+            image={toolInfo?.logo}
+            label={t('commercial.toolLogo')}
+            errorTitle={t('commercial.toolLogoError')}
+            previewWidth={200}
+            onUpload={setSellerToolLogo}
+          />
+          <Space h="md" />
+          <SellerImageUpload
+            disabled={updating}
+            image={toolInfo?.favicon}
+            label={t('commercial.toolFavicon')}
+            errorTitle={t('commercial.toolFaviconError')}
+            previewWidth={32}
+            onUpload={setSellerToolFavicon}
+          />
+        </>
+      )}
     </>
   );
 }

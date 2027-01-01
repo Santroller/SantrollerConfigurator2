@@ -25,15 +25,15 @@ import {
 import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
-  IconAdjustmentsHorizontal,
+  IconAdjustmentsShare,
+  IconAlertTriangle,
   IconBluetooth,
-  IconCheck,
+  IconBulb,
   IconChevronDown,
   IconCopy,
   IconDeviceGamepad,
   IconExclamationCircle,
   IconGripVertical,
-  IconLayoutList,
   IconMoon,
   IconPencil,
   IconPlayerPause,
@@ -46,7 +46,7 @@ import {
 } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import {
   Accordion,
@@ -84,27 +84,18 @@ import {
   Tabs,
   Text,
   TextInput,
-  ThemeIcon,
   Title,
   Tooltip,
   useCombobox,
 } from '@mantine/core';
-import { useDisclosure, useLocalStorage, useTimeout } from '@mantine/hooks';
+import { useDisclosure, useMediaQuery, useTimeout } from '@mantine/hooks';
 import {
   BLUETOOTH_HOST_SUBTYPES,
-  DeviceStatusLike,
-  getAssignmentHostType,
-  getDefaultMappings,
   getOutputSubType,
-  isToyPortal,
   USB_HOST_INPUT_SUBTYPES,
   USB_HOST_SUBTYPES,
 } from '@/components/Defaults/defaultMappings';
-import {
-  getPresetKeyLabels,
-  getPresetMappings,
-  presetsFor,
-} from '@/components/Defaults/mappingPresets';
+import { presetsFor } from '@/components/Defaults/mappingPresets';
 import { hasDefaultMappings, isInputDeviceKind } from '@/components/Devices/deviceRegistry';
 import { DRUM_PAD_TYPES, drumLanes, layoutFromKit, padLabel } from '@/components/Devices/drumKit';
 import { matrixHasPin } from '@/components/Devices/matrixPins';
@@ -128,8 +119,18 @@ import {
   getActionOptions,
   isActionOutput,
 } from '@/components/Inputs/actionOutputs';
+import {
+  crkdDrumMappings,
+  isAxisOutput,
+  isButtonOutput,
+  isStrumOutput,
+  mappingDebounce100us,
+  outputEnumName,
+  settingGroups,
+  withStrumDebounce,
+} from '@/components/Inputs/copySettings';
+import { CopySettingsModal } from '@/components/Inputs/CopySettingsModal';
 import { CopyToProfileModal } from '@/components/Inputs/CopyToProfileModal';
-import { DeviceIdentitySettings } from '@/components/Inputs/DeviceNameSetting';
 import { DeviceSettingsLink } from '@/components/Inputs/DeviceSettingsLink';
 import {
   DisplayElementEditor,
@@ -138,15 +139,13 @@ import {
 } from '@/components/Inputs/DisplayElementEditor';
 import { DropdownBox, StandardEnum } from '@/components/Inputs/DropdownBox';
 import {
-  forcedModeHidesTool,
   forcedModeLocksOutTool,
   hiddenForcedModes,
   profileForcesMode,
 } from '@/components/Inputs/forcedModeLockout';
-import { isGhostRule } from '@/components/Inputs/ghostProfile';
+import { isGhostProfile, isGhostRule } from '@/components/Inputs/ghostProfile';
 import { GuidedAxisCalibration } from '@/components/Inputs/GuidedAxisCalibration';
 import { HidKeyPicker } from '@/components/Inputs/HidKeyPicker';
-import { InactivitySettings } from '@/components/Inputs/InactivitySettings';
 import {
   DetectInputRequest,
   detectInputRequest,
@@ -165,7 +164,6 @@ import {
   getProfileSlotIds,
   getProfileSlotLabel,
   getProfileSlots,
-  getProfileWideSlotIds,
   getPS2InputFilters,
   getRuleSummaryParts,
   getSelectedInput,
@@ -174,9 +172,7 @@ import {
   isAnalogInput,
   isDrumInput,
   midiInputSourceType,
-  moveWiiDrumNotesToMidiSlot,
   ProfileSlot,
-  SLOT_ID_VERSION_LATEST,
 } from '@/components/Inputs/inputRegistry';
 import { LedBrightnessInput } from '@/components/Inputs/LedBrightnessInput';
 import { LedColorInput } from '@/components/Inputs/LedColorInput';
@@ -196,14 +192,15 @@ import {
   unshadowedPosition,
   unshadowedRulePosition,
 } from '@/components/Inputs/profileShadowing';
+import { pickProfileTab, ProfileTab, profileTabs } from '@/components/Inputs/profileTabs';
 import { getInputLocalDeviceId, migrateSlotIds } from '@/components/Inputs/slotRemap';
 import { missingHostSoloFret, sharedSoloFret } from '@/components/Inputs/soloFrets';
-import { XboxOneLegacyAdapterSetting } from '@/components/Inputs/XboxOneLegacyAdapterSetting';
 import { XInputOnWindowsDescription } from '@/components/Inputs/XInputOnWindowsDescription';
 import { useProfileLabels } from '@/components/Labels/useProfileLabels';
-import { Layout } from '@/components/Layout/Layout';
 import { LazyModal } from '@/components/LazyModal/LazyModal';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
+import { useActiveIndex } from '@/components/Selection/activeIndex';
+import { CardActionsMenu } from '@/components/Selection/CardActionsMenu';
 import {
   applyOrder,
   dragOrder,
@@ -213,6 +210,7 @@ import {
   reorderIndexes,
   withoutGroupOrder,
 } from '@/components/Selection/groupOrder';
+import { ListRow, ListRowState, ListWithEditor } from '@/components/Selection/ListRow';
 import {
   anchorPreviewToPointer,
   GroupDragPreview,
@@ -222,11 +220,11 @@ import {
   useIndexSelection,
 } from '@/components/Selection/Selection';
 import {
+  isTarget,
   retargetRule,
   TARGET_ASSIGNMENT_TYPES,
 } from '@/components/SettingsContext/assignmentTargets';
 import { proto } from '@/components/SettingsContext/config';
-import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { truncateProfileName } from '@/components/SettingsContext/profileName';
 import {
   DeviceStatus,
@@ -263,9 +261,6 @@ import pageClasses from './Inputs.page.module.css';
 // dozens of mapping cards, which made scrolling lag in WebKitGTK (the Linux desktop app). `auto`
 // remembers each card's real size once it has been laid out, the size here is only a first guess,
 // and useSkipOffscreenCards makes sure every card is laid out before that guess matters.
-const OFFSCREEN_MAPPING_CARD: React.CSSProperties = {
-  containIntrinsicSize: 'auto 420px auto 180px',
-};
 const OFFSCREEN_RULE_CARD: React.CSSProperties = {
   containIntrinsicSize: 'auto 420px auto 160px',
 };
@@ -4681,56 +4676,6 @@ function ProKeyInputNumber({
     </>
   );
 }
-const crkdDrumMappings: Record<proto.CrkdDrumAxisType, keyof proto.ICrkdCalibrationData> = {
-  [proto.CrkdDrumAxisType.CrkdGreenPad]: 'greenPad',
-  [proto.CrkdDrumAxisType.CrkdYellowPad]: 'yellowPad',
-  [proto.CrkdDrumAxisType.CrkdBluePad]: 'bluePad',
-  [proto.CrkdDrumAxisType.CrkdRedPad]: 'redPad',
-  [proto.CrkdDrumAxisType.CrkdGreenCymbal]: 'greenCymbal',
-  [proto.CrkdDrumAxisType.CrkdYellowCymbal]: 'yellowCymbal',
-  [proto.CrkdDrumAxisType.CrkdBlueCymbal]: 'blueCymbal',
-  [proto.CrkdDrumAxisType.CrkdKick1]: 'kick1',
-  [proto.CrkdDrumAxisType.CrkdKick2]: 'kick2',
-};
-// Strum outputs, matching how the firmware picks out strums for combined strum debounce
-function isStrumOutput(output: proto.IOutput, subtype: proto.SubType) {
-  if (
-    subtype !== proto.SubType.GuitarHeroGuitar &&
-    subtype !== proto.SubType.RockBandGuitar &&
-    subtype !== proto.SubType.LiveGuitar
-  ) {
-    return false;
-  }
-  return (
-    output.gamepadButton === proto.GamepadButtonType.Gamepad_DpadUp ||
-    output.gamepadButton === proto.GamepadButtonType.Gamepad_DpadDown ||
-    (subtype === proto.SubType.LiveGuitar &&
-      (output.ghlButton === proto.GuitarHeroLiveGuitarButtonType.GuitarHeroLiveGuitar_StrumUp ||
-        output.ghlButton === proto.GuitarHeroLiveGuitarButtonType.GuitarHeroLiveGuitar_StrumDown))
-  );
-}
-
-// Gives every strum mapping in the profile the same debounce, for combined strum debounce
-function withStrumDebounce(
-  profile: proto.IProfile,
-  debounce100us: number,
-  debounceMode: proto.DebounceMode | null | undefined
-): proto.IProfile {
-  const subtype = profile.opts.deviceToEmulate;
-  return {
-    ...profile,
-    mappings: profile.mappings?.map((mapping) =>
-      isStrumOutput(mapping.mapping, subtype)
-        ? { ...mapping, debounce: undefined, debounce100us, debounceMode }
-        : mapping
-    ),
-  };
-}
-
-function mappingDebounce100us(mapping: proto.IMapping) {
-  return mapping.debounce100us ?? (mapping.debounce ?? 0) * 10;
-}
-
 // Debounce modes in the order the segmented control shows them, with their translation key
 const DEBOUNCE_MODES = [
   [proto.DebounceMode.DebounceRelease, 'release'],
@@ -4738,96 +4683,18 @@ const DEBOUNCE_MODES = [
   [proto.DebounceMode.DebounceImpulse, 'impulse'],
 ] as const;
 
-export function SantrollerMapping({
-  mapping,
-  type,
-  profileIdx,
-  mappingIdx,
-  mode,
-  legendMode,
-  dispatch: dispatchMapping,
-  deleteInput,
-  copyInput,
-  expanded,
-  onToggleExpanded,
-  selected = false,
-  onSelect,
-  placeholder = false,
-}: {
-  mapping: proto.IMapping;
-  type: proto.SubType;
-  profileIdx: number;
-  mappingIdx: number;
-  mode: proto.FaceButtonMappingMode;
-  legendMode: LegendMode;
-  dispatch: (mapping: proto.IMapping) => void;
-  deleteInput: () => void;
-  copyInput: () => void;
-  expanded: boolean;
-  onToggleExpanded: () => void;
-  // Left out where cards can't be selected
-  selected?: boolean;
-  onSelect?: (selected: boolean) => void;
-  // Faded, where a dragged group will land
-  placeholder?: boolean;
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isSorting } = useSortable({
-    id: mappingIdx,
-  });
-  // A MIDI note's softest hit follows its trigger, whichever of them changes
-  const dispatch = (next: proto.IMapping) => dispatchMapping(withMidiVelocityFloor(next));
-
-  const simpleMode = useConfigStore((state) => state.simpleMode);
-  const [compact] = useCompactCards();
-  const guiDevices = useProfileLabels();
-  const profile = useConfigStore((state) => state.config.profiles?.[profileIdx]);
-  const updateProfile = useConfigStore((state) => state.updateProfile);
-  const combinedStrum =
-    !!profile?.opts.combinedStrumDebounce && isStrumOutput(mapping.mapping, type);
-  const sharedSolo = profile?.mappings ? sharedSoloFret(profile.mappings, mappingIdx) : undefined;
-  const missingSolo = profile?.mappings
-    ? missingHostSoloFret(profile.mappings, mappingIdx)
-    : undefined;
-  const style: React.CSSProperties = {
-    transform: CSS.Translate.toString(transform),
-    transition: isSorting ? transition : '',
-    opacity: placeholder ? 0.4 : undefined,
-    // Not stretched to the row, so collapsed cards stay short next to an open one
-    alignSelf: 'flex-start',
-    // lets the card shrink to fit narrow (phone) screens
-    maxWidth: '100%',
-  };
-  const [opened, { open, close }] = useDisclosure(false);
+// What an input sends, and how to show it
+function useMappingOutput(
+  mapping: proto.IMapping,
+  type: proto.SubType,
+  mode: proto.FaceButtonMappingMode,
+  legendMode: LegendMode
+) {
   const { t } = useTranslation();
+  const simpleMode = useConfigStore((state) => state.simpleMode);
+  const guiDevices = useProfileLabels();
   const label =
-    proto.GamepadButtonType[mapping.mapping.gamepadButton ?? -1] ||
-    proto.GamepadAxisType[mapping.mapping.gamepadAxis ?? -1] ||
-    proto.GuitarHeroGuitarButtonType[mapping.mapping.ghButton ?? -1] ||
-    proto.GuitarHeroGuitarAxisType[mapping.mapping.ghAxis ?? -1] ||
-    proto.GuitarHeroLiveGuitarButtonType[mapping.mapping.ghlButton ?? -1] ||
-    proto.GuitarHeroLiveGuitarAxisType[mapping.mapping.ghlAxis ?? -1] ||
-    proto.GuitarHeroDrumsAxisType[mapping.mapping.ghDrumAxis ?? -1] ||
-    proto.RockBandGuitarButtonType[mapping.mapping.rbButton ?? -1] ||
-    proto.RockBandGuitarAxisType[mapping.mapping.rbAxis ?? -1] ||
-    proto.RockBandDrumsButtonType[mapping.mapping.rbDrumButton ?? -1] ||
-    proto.RockBandDrumsAxisType[mapping.mapping.rbDrumAxis ?? -1] ||
-    proto.ProGuitarButtonType[mapping.mapping.proButton ?? -1] ||
-    proto.ProGuitarAxisType[mapping.mapping.proAxis ?? -1] ||
-    proto.DJHTurntableButtonType[mapping.mapping.djhButton ?? -1] ||
-    proto.DJHTurntableAxisType[mapping.mapping.djhAxis ?? -1] ||
-    proto.WheelAxisType[mapping.mapping.wheelAxis ?? -1] ||
-    proto.WheelButtonType[mapping.mapping.wheelButton ?? -1] ||
-    proto.TabletAxisType[mapping.mapping.tabletAxis ?? -1] ||
-    proto.TabletButtonType[mapping.mapping.tabletButton ?? -1] ||
-    (mapping.mapping.proKeyMultiple != null ? 'ProKeyboard_Keys' : undefined) ||
-    (mapping.mapping.proKeySingle != null ? 'ProKeyboard_Key' : undefined) ||
-    proto.ProKeyboardAxisType[mapping.mapping.proKeyboardAxis ?? -1] ||
-    proto.PopNMusicButtonType[mapping.mapping.popnButton ?? -1] ||
-    proto.BeatManiaButtonType[mapping.mapping.bmButton ?? -1] ||
-    proto.GuitarFreaksButtonType[mapping.mapping.gfButton ?? -1] ||
-    proto.DrumManiaButtonType[mapping.mapping.dmButton ?? -1] ||
-    proto.KeyboardManiaButtonType[mapping.mapping.kbmButton ?? -1] ||
-    proto.ProKeyboardButtonType[mapping.mapping.proKeyboardButton ?? -1] ||
+    outputEnumName(mapping.mapping) ||
     (mapping.mapping.keycode != null
       ? hidKeyName(mapping.mapping.keycode)
         ? `${hidKeyName(mapping.mapping.keycode)}`
@@ -4853,21 +4720,199 @@ export function SantrollerMapping({
       ? [t(`outputs.${fixedLabel}`, label ?? ''), keyLabel].filter(Boolean).join(' ')
       : t('inputs.unmapped');
   const img = `Icons/Input/${FixIcon(mode, type, label || '', legendMode)}.png`;
-  // A keyboard mapping with no output yet shows "Keyboard key", so it still takes button sources
-  const button =
-    (type === proto.SubType.KeyboardMouse && mapping.mapping.mouseAxis == null) ||
-    mapping.mapping.keycode != null ||
-    mapping.mapping.consumerKey != null ||
-    !!mapping.mapping.keyboardPassthrough ||
-    !!mapping.mapping.midiPassthrough ||
-    isActionOutput(mapping.mapping) ||
-    mapping.mapping.midiNote != null ||
-    Object.entries(mapping.mapping).find(([k, v]) => k.endsWith('Button') && v != null);
-  const axis =
-    mapping.mapping.proKeySingle != null ||
-    mapping.mapping.midiControl != null ||
-    mapping.mapping.midiPitchBend != null ||
-    Object.entries(mapping.mapping).find(([k, v]) => k.endsWith('Axis') && v);
+  const button = isButtonOutput(mapping.mapping, type);
+  const axis = isAxisOutput(mapping.mapping);
+  return { label, fixedLabel, outputText, img, button, axis };
+}
+
+// Where an input comes from, in a few words
+function MappingSource({ input, label }: { input: proto.IInput; label: string }) {
+  const { t } = useTranslation();
+  return (
+    // SantrollerLabel renders plain Text, so size it down through Text's font size var
+    <Box
+      c="dimmed"
+      miw={0}
+      style={{ '--text-fz': 'var(--mantine-font-size-sm)' } as React.CSSProperties}
+    >
+      {input.gpio && input.gpio.pin < 0 ? (
+        <Text c="red">{t('invalid_pin_message')}</Text>
+      ) : input.gpio ? (
+        <Text>{t('pin', { pin: input.gpio.pin })}</Text>
+      ) : (
+        <SantrollerLabel input={input} label={label} fallback={false} />
+      )}
+    </Box>
+  );
+}
+
+// An input's live state, small enough for its row. Separate from the row so only this renders as it changes
+function MappingLiveState({
+  profileIdx,
+  mappingIdx,
+  axis,
+}: {
+  profileIdx: number;
+  mappingIdx: number;
+  axis: boolean;
+}) {
+  const { t } = useTranslation();
+  const state = useConfigStore((state) => {
+    const value = Number(state.mappingStatus[profileIdx]?.[mappingIdx]?.state) || 0;
+    return axis ? Math.round((value / 65535) * 100) : value ? 1 : 0;
+  });
+  return axis ? (
+    <Progress
+      value={state}
+      w={56}
+      transitionDuration={0}
+      aria-label={t('calibration.value')}
+      style={{ flexShrink: 0 }}
+    />
+  ) : (
+    <span
+      className={pageClasses.pressedDot}
+      data-pressed={state || undefined}
+      role="img"
+      aria-label={state ? t('state.pressed') : t('state.released')}
+    />
+  );
+}
+
+// An input's name and where it comes from, for picking it out of a list
+function MappingName({
+  mapping,
+  mappingIdx,
+  type,
+  mode,
+  legendMode,
+}: {
+  mapping: proto.IMapping;
+  mappingIdx: number;
+  type: proto.SubType;
+  mode: proto.FaceButtonMappingMode;
+  legendMode: LegendMode;
+}) {
+  const { fixedLabel, outputText, img } = useMappingOutput(mapping, type, mode, legendMode);
+  return (
+    <Group gap="xs" wrap="nowrap" miw={0}>
+      <Image src={img} h={24} w={24} fit="contain" alt="" fallbackSrc="/Icons/Generic.png" />
+      <Box miw={0}>
+        <Text size="sm" fw={600}>
+          {outputText}{' '}
+          <Text span size="xs" c="dimmed">
+            #{mappingIdx + 1}
+          </Text>
+        </Text>
+        <MappingSource input={mapping.input} label={fixedLabel} />
+      </Box>
+    </Group>
+  );
+}
+
+// An input in the list
+function MappingRow({
+  mapping,
+  type,
+  profileIdx,
+  mappingIdx,
+  mode,
+  legendMode,
+  ...row
+}: ListRowState & {
+  mapping: proto.IMapping;
+  type: proto.SubType;
+  profileIdx: number;
+  mappingIdx: number;
+  mode: proto.FaceButtonMappingMode;
+  legendMode: LegendMode;
+}) {
+  const { t } = useTranslation();
+  const { fixedLabel, outputText, img, button, axis } = useMappingOutput(
+    mapping,
+    type,
+    mode,
+    legendMode
+  );
+  const warning = useConfigStore((state) => {
+    const mappings = state.config.profiles?.[profileIdx]?.mappings;
+    return (
+      !!mappings &&
+      (!!sharedSoloFret(mappings, mappingIdx) || !!missingHostSoloFret(mappings, mappingIdx))
+    );
+  });
+  return (
+    <ListRow
+      {...row}
+      idx={mappingIdx}
+      img={img}
+      title={outputText}
+      warning={warning}
+      faded={!!mapping.disabled}
+      state={
+        mapping.disabled ? (
+          <Badge size="xs" variant="outline" color="gray" style={{ flexShrink: 0 }}>
+            {t('inputs.disabled')}
+          </Badge>
+        ) : (
+          (button || axis) && (
+            <MappingLiveState
+              profileIdx={profileIdx}
+              mappingIdx={mappingIdx}
+              axis={axis && !button}
+            />
+          )
+        )
+      }
+    >
+      <MappingSource input={mapping.input} label={fixedLabel} />
+    </ListRow>
+  );
+}
+
+// The editor for one input
+export function SantrollerMapping({
+  mapping,
+  type,
+  profileIdx,
+  mappingIdx,
+  mode,
+  legendMode,
+  dispatch: dispatchMapping,
+  deleteInput,
+  copyInput,
+}: {
+  mapping: proto.IMapping;
+  type: proto.SubType;
+  profileIdx: number;
+  mappingIdx: number;
+  mode: proto.FaceButtonMappingMode;
+  legendMode: LegendMode;
+  dispatch: (mapping: proto.IMapping) => void;
+  deleteInput: () => void;
+  copyInput: () => void;
+}) {
+  // A MIDI note's softest hit follows its trigger, whichever of them changes
+  const dispatch = (next: proto.IMapping) => dispatchMapping(withMidiVelocityFloor(next));
+
+  const simpleMode = useConfigStore((state) => state.simpleMode);
+  const profile = useConfigStore((state) => state.config.profiles?.[profileIdx]);
+  const updateProfile = useConfigStore((state) => state.updateProfile);
+  const combinedStrum =
+    !!profile?.opts.combinedStrumDebounce && isStrumOutput(mapping.mapping, type);
+  const sharedSolo = profile?.mappings ? sharedSoloFret(profile.mappings, mappingIdx) : undefined;
+  const missingSolo = profile?.mappings
+    ? missingHostSoloFret(profile.mappings, mappingIdx)
+    : undefined;
+  const [opened, { open, close }] = useDisclosure(false);
+  const [copying, copyModal] = useDisclosure(false);
+  const { t } = useTranslation();
+  const { label, fixedLabel, outputText, img, button, axis } = useMappingOutput(
+    mapping,
+    type,
+    mode,
+    legendMode
+  );
   // pitch bend and steering rest in the middle like a stick does
   const stick =
     (axis && label?.includes('Stick')) ||
@@ -4934,7 +4979,7 @@ export function SantrollerMapping({
     }
   }
   return (
-    <div ref={setNodeRef} style={style} {...attributes}>
+    <>
       <LazyModal opened={opened} onClose={close} title={t('delete_device_dialog.title')} centered>
         {t('delete_device_dialog.desc')}
         <Space h="md" />
@@ -4953,27 +4998,39 @@ export function SantrollerMapping({
           </Group>
         </Flex>
       </LazyModal>
-      <Card
-        padding={compact ? 'sm' : 'lg'}
-        radius="md"
-        withBorder
-        w="100%"
-        className={pageClasses.offscreenCard}
-        style={{
-          ...OFFSCREEN_MAPPING_CARD,
-          ...(selected ? selectedCardStyle : {}),
-          ...(mapping.disabled ? { opacity: 0.6 } : {}),
-        }}
-      >
-        <Group justify="space-between" align="center" mb={compact ? 6 : 'xs'} wrap="nowrap">
+      {profile?.mappings && (
+        <CopySettingsModal
+          opened={copying}
+          onClose={copyModal.close}
+          profileIdx={profileIdx}
+          mappingIdx={mappingIdx}
+          renderInput={(idx) => (
+            <MappingName
+              mapping={profile.mappings![idx]}
+              mappingIdx={idx}
+              type={type}
+              mode={mode}
+              legendMode={legendMode}
+            />
+          )}
+        />
+      )}
+      <Card padding="lg" radius="md" withBorder>
+        <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
           <Group gap="xs">
-            {!simpleMode && (
-              <div {...listeners} style={{ cursor: 'grab', display: 'flex', alignItems: 'center' }}>
-                <IconGripVertical size={18} stroke={1.5} />
-              </div>
-            )}
-            <Title order={4} style={{ cursor: 'pointer' }} onClick={onToggleExpanded}>
-              {t('inputs.mapping_title', { num: mappingIdx + 1 })}
+            <Image
+              src={img}
+              h={40}
+              w="auto"
+              fit="contain"
+              alt=""
+              fallbackSrc="/Icons/Generic.png"
+            />
+            <Title order={4}>
+              {outputText} {/* Warnings on other inputs refer to inputs by number */}
+              <Text span size="sm" c="dimmed" fw={500}>
+                #{mappingIdx + 1}
+              </Text>
             </Title>
             {mapping.disabled ? (
               <Badge variant="outline" color="gray">
@@ -5004,41 +5061,33 @@ export function SantrollerMapping({
           <Group gap={4} wrap="nowrap">
             {!simpleMode && (
               <>
-                {onSelect && (
-                  <SelectToggle variant="subtle" selected={selected} onSelect={onSelect} />
-                )}
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  onClick={() =>
-                    dispatch({ ...mapping, disabled: mapping.disabled ? undefined : true })
-                  }
-                  title={mapping.disabled ? t('inputs.enable') : t('inputs.disable')}
-                >
-                  {mapping.disabled ? <IconPlayerPlay size={18} /> : <IconPlayerPause size={18} />}
-                </ActionIcon>
-                <ActionIcon variant="subtle" onClick={copyInput} title={t('common.copy')}>
-                  <IconCopy size={18} />
-                </ActionIcon>
-                <ActionIcon variant="subtle" color="red" onClick={open} title={t('common.delete')}>
-                  <IconTrash size={18} />
-                </ActionIcon>
+                <CardActionsMenu onCopy={copyInput} onDelete={open}>
+                  {(profile?.mappings?.length ?? 0) > 1 &&
+                    settingGroups(mapping, type).length > 0 && (
+                      <Menu.Item
+                        leftSection={<IconAdjustmentsShare size={14} />}
+                        onClick={copyModal.open}
+                      >
+                        {t('inputs.copySettings.action')}
+                      </Menu.Item>
+                    )}
+                  <Menu.Item
+                    leftSection={
+                      mapping.disabled ? (
+                        <IconPlayerPlay size={14} />
+                      ) : (
+                        <IconPlayerPause size={14} />
+                      )
+                    }
+                    onClick={() =>
+                      dispatch({ ...mapping, disabled: mapping.disabled ? undefined : true })
+                    }
+                  >
+                    {mapping.disabled ? t('inputs.enable') : t('inputs.disable')}
+                  </Menu.Item>
+                </CardActionsMenu>
               </>
             )}
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              onClick={onToggleExpanded}
-              title={expanded ? t('inputs.collapse') : t('inputs.expand')}
-            >
-              <IconChevronDown
-                size={18}
-                style={{
-                  transform: expanded ? 'rotate(180deg)' : undefined,
-                  transition: 'transform 150ms ease',
-                }}
-              />
-            </ActionIcon>
           </Group>
         </Group>
 
@@ -5092,75 +5141,7 @@ export function SantrollerMapping({
           </Alert>
         )}
 
-        {expanded ? (
-          <>
-            <Card
-              padding="xs"
-              radius="sm"
-              withBorder
-              mb="sm"
-              bg="var(--mantine-color-default-hover)"
-            >
-              <Group justify="space-between" wrap="nowrap">
-                <Text size="xs" fw={500} c="dimmed">
-                  {t('inputs.target_output')}:
-                </Text>
-                <Badge variant="light" color="blue" size="sm">
-                  {outputText}
-                </Badge>
-              </Group>
-            </Card>
-
-            <Center py="xs">
-              <Image
-                src={img}
-                height={70}
-                w="auto"
-                fit="contain"
-                alt={fixedLabel || 'input'}
-                fallbackSrc="/Icons/Generic.png"
-              />
-            </Center>
-          </>
-        ) : (
-          <Card
-            padding="xs"
-            radius="sm"
-            withBorder
-            mb={axis ? 'sm' : 0}
-            bg="var(--mantine-color-default-hover)"
-            style={{ cursor: 'pointer' }}
-            onClick={onToggleExpanded}
-          >
-            <Group gap="sm" wrap="nowrap">
-              <Image
-                src={img}
-                h={32}
-                w="auto"
-                fit="contain"
-                alt={fixedLabel || 'input'}
-                fallbackSrc="/Icons/Generic.png"
-              />
-              <Badge variant="light" color="blue" size="sm" style={{ flexShrink: 0 }}>
-                {outputText}
-              </Badge>
-              {/* SantrollerLabel renders plain Text, so size it down through Text's font size var */}
-              <Box
-                c="dimmed"
-                miw={0}
-                style={{ '--text-fz': 'var(--mantine-font-size-sm)' } as React.CSSProperties}
-              >
-                {mapping.input.gpio ? (
-                  <Text>{t('pin', { pin: mapping.input.gpio.pin })}</Text>
-                ) : (
-                  <SantrollerLabel input={mapping.input} label={fixedLabel} fallback={false} />
-                )}
-              </Box>
-            </Group>
-          </Card>
-        )}
-
-        {expanded && simpleMode && (
+        {simpleMode && (
           <>
             <Space h="xs" />
             <Center>
@@ -5184,20 +5165,7 @@ export function SantrollerMapping({
             }
           />
         )}
-        {!expanded && !compact && (
-          <Button
-            size="xs"
-            variant="light"
-            fullWidth
-            mt="xs"
-            leftSection={<IconPencil size={14} />}
-            rightSection={<IconChevronDown size={14} />}
-            onClick={onToggleExpanded}
-          >
-            {t('inputs.expand')}
-          </Button>
-        )}
-        {expanded && button && (
+        {button && (
           <StateSlider
             mappingIdx={mappingIdx}
             profileIdx={profileIdx}
@@ -5209,681 +5177,515 @@ export function SantrollerMapping({
             zeroBased={!!mapping.input?.midi}
           />
         )}
-        {/* The editor itself, only while the card is open */}
-        {expanded && (
+        {!simpleMode && (
           <>
-            {!simpleMode && (
+            <MappingBox
+              dispatch={dispatch}
+              type={type}
+              mode={mode}
+              mapping={mapping}
+              legendMode={legendMode}
+            />
+            {mapping.mapping.proKeyMultiple != null && (
               <>
-                <MappingBox
-                  dispatch={dispatch}
-                  type={type}
-                  mode={mode}
-                  mapping={mapping}
-                  legendMode={legendMode}
-                />
-                {mapping.mapping.proKeyMultiple != null && (
-                  <>
-                    <Space h="md" />
-                    <NumberInput
-                      label={t('inputs.pro_keys_count', 'Number of Keys')}
-                      value={mapping.mapping.proKeyMultiple}
-                      min={1}
-                      max={25}
-                      onChange={(val) =>
-                        dispatch({
-                          ...mapping,
-                          mapping: {
-                            ...mapping.mapping,
-                            proKeyMultiple: Number(val) || 25,
-                          },
-                        })
-                      }
-                    />
-                  </>
-                )}
-                {mapping.mapping.proKeySingle != null && (
-                  <>
-                    <Space h="md" />
-                    <NumberInput
-                      label={t('inputs.pro_key_index', 'Key Number (1 - 25)')}
-                      value={mapping.mapping.proKeySingle}
-                      min={1}
-                      max={25}
-                      onChange={(val) =>
-                        dispatch({
-                          ...mapping,
-                          mapping: {
-                            ...mapping.mapping,
-                            proKeySingle: Number(val) || 1,
-                          },
-                        })
-                      }
-                    />
-                  </>
-                )}
                 <Space h="md" />
-                <SantrollerInput
-                  axis={!!axis}
-                  button={!!button}
-                  digital={!!button}
-                  mode={mode}
-                  input={mapping.input}
-                  legendMode={legendMode}
-                  type={type}
-                  proKeyCount={mapping.mapping.proKeyMultiple ?? undefined}
-                  dispatch={(input) => {
+                <NumberInput
+                  label={t('inputs.pro_keys_count', 'Number of Keys')}
+                  value={mapping.mapping.proKeyMultiple}
+                  min={1}
+                  max={25}
+                  onChange={(val) =>
                     dispatch({
                       ...mapping,
-                      input,
-                      pressed: isAnalog(input) ? undefined : (mapping.pressed ?? 65535),
-                      debounce:
-                        drum && mapping.debounce100us == null
-                          ? (mapping.debounce ?? 30)
-                          : undefined,
-                      debounce100us: drum ? mapping.debounce100us : undefined,
-                      peakBased: drum ? true : undefined,
-                    });
-                  }}
-                  mappingIdx={mappingIdx}
+                      mapping: {
+                        ...mapping.mapping,
+                        proKeyMultiple: Number(val) || 25,
+                      },
+                    })
+                  }
+                />
+              </>
+            )}
+            {mapping.mapping.proKeySingle != null && (
+              <>
+                <Space h="md" />
+                <NumberInput
+                  label={t('inputs.pro_key_index', 'Key Number (1 - 25)')}
+                  value={mapping.mapping.proKeySingle}
+                  min={1}
+                  max={25}
+                  onChange={(val) =>
+                    dispatch({
+                      ...mapping,
+                      mapping: {
+                        ...mapping.mapping,
+                        proKeySingle: Number(val) || 1,
+                      },
+                    })
+                  }
                 />
               </>
             )}
             <Space h="md" />
-            {(button || (drum && !crkdDrum)) && (
-              <NumberInput
-                label={t('debounce.label')}
-                description={t('debounce.desc')}
-                decimalScale={1}
-                step={0.1}
-                min={0}
-                value={
-                  mapping.debounce100us != null
-                    ? mapping.debounce100us / 10
-                    : (mapping.debounce ?? 0)
+            <SantrollerInput
+              axis={!!axis}
+              button={!!button}
+              digital={!!button}
+              mode={mode}
+              input={mapping.input}
+              legendMode={legendMode}
+              type={type}
+              proKeyCount={mapping.mapping.proKeyMultiple ?? undefined}
+              dispatch={(input) => {
+                dispatch({
+                  ...mapping,
+                  input,
+                  pressed: isAnalog(input) ? undefined : (mapping.pressed ?? 65535),
+                  debounce:
+                    drum && mapping.debounce100us == null ? (mapping.debounce ?? 30) : undefined,
+                  debounce100us: drum ? mapping.debounce100us : undefined,
+                  peakBased: drum ? true : undefined,
+                });
+              }}
+              mappingIdx={mappingIdx}
+            />
+          </>
+        )}
+        <Space h="md" />
+        {(button || (drum && !crkdDrum)) && (
+          <NumberInput
+            label={t('debounce.label')}
+            description={t('debounce.desc')}
+            decimalScale={1}
+            step={0.1}
+            min={0}
+            value={
+              mapping.debounce100us != null ? mapping.debounce100us / 10 : (mapping.debounce ?? 0)
+            }
+            onChange={(val) => {
+              const debounce100us = Math.round(Number(val) * 10);
+              if (combinedStrum && profile) {
+                updateProfile(
+                  withStrumDebounce(profile, debounce100us, mapping.debounceMode),
+                  profileIdx
+                );
+                return;
+              }
+              dispatch({ ...mapping, debounce: undefined, debounce100us });
+            }}
+          />
+        )}
+        {(button || (drum && !crkdDrum)) && !simpleMode && (
+          <Input.Wrapper
+            mt="xs"
+            label={t('debounce.mode.label')}
+            description={DEBOUNCE_MODES.map(([mode, key]) => (
+              // Spans, since the description renders inside a <p>
+              <Text
+                span
+                display="block"
+                inherit
+                key={key}
+                c={
+                  (mapping.debounceMode ?? proto.DebounceMode.DebounceRelease) === mode
+                    ? 'var(--mantine-color-bright)'
+                    : undefined
                 }
-                onChange={(val) => {
-                  const debounce100us = Math.round(Number(val) * 10);
-                  if (combinedStrum && profile) {
-                    updateProfile(
-                      withStrumDebounce(profile, debounce100us, mapping.debounceMode),
-                      profileIdx
-                    );
-                    return;
-                  }
-                  dispatch({ ...mapping, debounce: undefined, debounce100us });
-                }}
-              />
-            )}
-            {(button || (drum && !crkdDrum)) && !simpleMode && (
-              <Input.Wrapper
-                mt="xs"
-                label={t('debounce.mode.label')}
-                description={DEBOUNCE_MODES.map(([mode, key]) => (
-                  // Spans, since the description renders inside a <p>
-                  <Text
-                    span
-                    display="block"
-                    inherit
-                    key={key}
-                    c={
-                      (mapping.debounceMode ?? proto.DebounceMode.DebounceRelease) === mode
-                        ? 'var(--mantine-color-bright)'
-                        : undefined
-                    }
-                  >
-                    <Text span inherit fw={700}>
-                      {t(`debounce.mode.${key}`)}
-                    </Text>
-                    : {t(`debounce.mode.${key}_desc`)}
-                  </Text>
-                ))}
               >
-                <SegmentedControl
-                  fullWidth
-                  data={[
-                    {
-                      value: proto.DebounceMode.DebounceRelease.toString(),
-                      label: t('debounce.mode.release'),
-                    },
-                    {
-                      value: proto.DebounceMode.DebouncePress.toString(),
-                      label: t('debounce.mode.press'),
-                    },
-                    {
-                      value: proto.DebounceMode.DebounceImpulse.toString(),
-                      label: t('debounce.mode.impulse'),
-                    },
-                  ]}
-                  value={(mapping.debounceMode ?? proto.DebounceMode.DebounceRelease).toString()}
-                  onChange={(val) => {
-                    const num = Number(val);
-                    const debounceMode =
-                      num === proto.DebounceMode.DebouncePress
-                        ? proto.DebounceMode.DebouncePress
-                        : num === proto.DebounceMode.DebounceImpulse
-                          ? proto.DebounceMode.DebounceImpulse
-                          : null;
-                    if (combinedStrum && profile) {
-                      updateProfile(
-                        withStrumDebounce(profile, mappingDebounce100us(mapping), debounceMode),
-                        profileIdx
-                      );
-                      return;
-                    }
-                    dispatch({ ...mapping, debounceMode });
-                  }}
-                />
-              </Input.Wrapper>
-            )}
-            {drum && crkdDrum && (
-              <>
-                <NumberInput
-                  label={t('crkd.debounce.label')}
-                  description={t('crkd.debounce.desc')}
-                  value={crkdDebounce ?? 0}
-                  onChange={(val) =>
-                    updateCrkdDrumCalibration(
-                      mapping.input.crkdDrum!.deviceid.toString(),
-                      proto.CrkdDrumCalibrationType.Debounce,
-                      crkdAxis,
-                      parseInt(val.toString(), 10)
-                    )
-                  }
-                />
-                <NumberInput
-                  label={t('crkd.holdTick.label')}
-                  description={t('crkd.holdTick.desc')}
-                  value={crkdHoldTick ?? 0}
-                  onChange={(val) =>
-                    updateCrkdDrumCalibration(
-                      mapping.input.crkdDrum!.deviceid.toString(),
-                      proto.CrkdDrumCalibrationType.HoldTick,
-                      crkdAxis,
-                      parseInt(val.toString(), 10)
-                    )
-                  }
-                />
-              </>
-            )}
-            {mapping.mapping.midiNote != null &&
-              mapping.mapping.midiNote.velocity == null &&
-              !crkdDrum &&
-              hasPressure(mapping.input) && (
-                <MidiVelocityCalibration
-                  mapping={mapping}
-                  profileIdx={profileIdx}
-                  mappingIdx={mappingIdx}
-                  dispatch={dispatch}
-                />
-              )}
+                <Text span inherit fw={700}>
+                  {t(`debounce.mode.${key}`)}
+                </Text>
+                : {t(`debounce.mode.${key}_desc`)}
+              </Text>
+            ))}
+          >
+            <SegmentedControl
+              fullWidth
+              data={[
+                {
+                  value: proto.DebounceMode.DebounceRelease.toString(),
+                  label: t('debounce.mode.release'),
+                },
+                {
+                  value: proto.DebounceMode.DebouncePress.toString(),
+                  label: t('debounce.mode.press'),
+                },
+                {
+                  value: proto.DebounceMode.DebounceImpulse.toString(),
+                  label: t('debounce.mode.impulse'),
+                },
+              ]}
+              value={(mapping.debounceMode ?? proto.DebounceMode.DebounceRelease).toString()}
+              onChange={(val) => {
+                const num = Number(val);
+                const debounceMode =
+                  num === proto.DebounceMode.DebouncePress
+                    ? proto.DebounceMode.DebouncePress
+                    : num === proto.DebounceMode.DebounceImpulse
+                      ? proto.DebounceMode.DebounceImpulse
+                      : null;
+                if (combinedStrum && profile) {
+                  updateProfile(
+                    withStrumDebounce(profile, mappingDebounce100us(mapping), debounceMode),
+                    profileIdx
+                  );
+                  return;
+                }
+                dispatch({ ...mapping, debounceMode });
+              }}
+            />
+          </Input.Wrapper>
+        )}
+        {drum && crkdDrum && (
+          <>
+            <NumberInput
+              label={t('crkd.debounce.label')}
+              description={t('crkd.debounce.desc')}
+              value={crkdDebounce ?? 0}
+              onChange={(val) =>
+                updateCrkdDrumCalibration(
+                  mapping.input.crkdDrum!.deviceid.toString(),
+                  proto.CrkdDrumCalibrationType.Debounce,
+                  crkdAxis,
+                  parseInt(val.toString(), 10)
+                )
+              }
+            />
+            <NumberInput
+              label={t('crkd.holdTick.label')}
+              description={t('crkd.holdTick.desc')}
+              value={crkdHoldTick ?? 0}
+              onChange={(val) =>
+                updateCrkdDrumCalibration(
+                  mapping.input.crkdDrum!.deviceid.toString(),
+                  proto.CrkdDrumCalibrationType.HoldTick,
+                  crkdAxis,
+                  parseInt(val.toString(), 10)
+                )
+              }
+            />
+          </>
+        )}
+        {mapping.mapping.midiNote != null &&
+          mapping.mapping.midiNote.velocity == null &&
+          !crkdDrum &&
+          hasPressure(mapping.input) && (
+            <MidiVelocityCalibration
+              mapping={mapping}
+              profileIdx={profileIdx}
+              mappingIdx={mappingIdx}
+              dispatch={dispatch}
+            />
+          )}
+        <Space h="md" />
+        {button && analogInput && !crkdDrum && (
+          <>
             <Space h="md" />
-            {button && analogInput && !crkdDrum && (
-              <>
-                <Space h="md" />
-                <Accordion defaultValue={simpleMode ? 'main' : undefined}>
-                  <Accordion.Item value="main">
-                    <Accordion.Control>{t('calibration.buttonMapping')}</Accordion.Control>
-                    <Accordion.Panel>
-                      {!simpleMode && !(mapping.input.cycle && cycleValues?.length) && (
-                        <>
-                          <Switch
-                            label={t('rapidTrigger.label')}
-                            description={t('rapidTrigger.description')}
-                            checked={!!mapping.rapidTrigger}
-                            onChange={(event) =>
-                              dispatch({
-                                ...mapping,
-                                rapidTrigger: event.currentTarget.checked
-                                  ? { downSensitivity: 3000, upSensitivity: 3000 }
-                                  : null,
-                                // travel needs a range to calibrate against
-                                ...(event.currentTarget.checked && mapping.min === mapping.max
-                                  ? { min: 0, max: 65535 }
-                                  : {}),
-                              })
-                            }
-                          />
-                          <Space h="md" />
-                        </>
-                      )}
-                      {mapping.rapidTrigger && !(mapping.input.cycle && cycleValues?.length) ? (
-                        <RapidTriggerSettings
-                          mapping={mapping}
-                          mappingIdx={mappingIdx}
-                          profileIdx={profileIdx}
-                          dispatch={dispatch}
-                        />
-                      ) : null}
-                    </Accordion.Panel>
-                  </Accordion.Item>
-                </Accordion>
-              </>
-            )}
-            {button && analogInput && !crkdDrum && !simpleMode && (
-              <>
-                <Space h="md" />
-                <AnalogFilters mapping={mapping} dispatch={dispatch} axis={false} />
-              </>
-            )}
-            {axis && !analogInput && !simpleMode && (
-              <>
-                <Switch
-                  label={t('axis.released_toggle')}
-                  checked={mapping.released !== null}
-                  onChange={(event) => {
-                    dispatch({
-                      ...mapping,
-                      released: event.currentTarget.checked ? (stick ? 32767 : 0) : null,
-                    });
-                  }}
-                />
-                <Space h="md" />
-                {mapping.released !== null && (
-                  <>
-                    <Text size="sm" fw={700}>
-                      {t('axis.released')}
-                    </Text>
-                    <Group>
-                      <Slider
-                        flex={1}
-                        value={mapping.released!}
-                        min={0}
-                        max={65535}
-                        onChange={(val) => dispatch({ ...mapping, released: val })}
-                      />
-
-                      <NumberInput
-                        value={mapping.released!}
-                        min={0}
-                        max={65535}
-                        onChange={(e) =>
-                          dispatch({ ...mapping, released: parseInt(e.toString(), 10) })
+            <Accordion defaultValue={simpleMode ? 'main' : undefined}>
+              <Accordion.Item value="main">
+                <Accordion.Control>{t('calibration.buttonMapping')}</Accordion.Control>
+                <Accordion.Panel>
+                  {!simpleMode && !(mapping.input.cycle && cycleValues?.length) && (
+                    <>
+                      <Switch
+                        label={t('rapidTrigger.label')}
+                        description={t('rapidTrigger.description')}
+                        checked={!!mapping.rapidTrigger}
+                        onChange={(event) =>
+                          dispatch({
+                            ...mapping,
+                            rapidTrigger: event.currentTarget.checked
+                              ? { downSensitivity: 3000, upSensitivity: 3000 }
+                              : null,
+                            // travel needs a range to calibrate against
+                            ...(event.currentTarget.checked && mapping.min === mapping.max
+                              ? { min: 0, max: 65535 }
+                              : {}),
+                          })
                         }
-                        w={100}
                       />
-                    </Group>
-                  </>
-                )}
+                      <Space h="md" />
+                    </>
+                  )}
+                  {mapping.rapidTrigger && !(mapping.input.cycle && cycleValues?.length) ? (
+                    <RapidTriggerSettings
+                      mapping={mapping}
+                      mappingIdx={mappingIdx}
+                      profileIdx={profileIdx}
+                      dispatch={dispatch}
+                    />
+                  ) : null}
+                </Accordion.Panel>
+              </Accordion.Item>
+            </Accordion>
+          </>
+        )}
+        {button && analogInput && !crkdDrum && !simpleMode && (
+          <>
+            <Space h="md" />
+            <AnalogFilters mapping={mapping} dispatch={dispatch} axis={false} />
+          </>
+        )}
+        {axis && !analogInput && !simpleMode && (
+          <>
+            <Switch
+              label={t('axis.released_toggle')}
+              checked={mapping.released !== null}
+              onChange={(event) => {
+                dispatch({
+                  ...mapping,
+                  released: event.currentTarget.checked ? (stick ? 32767 : 0) : null,
+                });
+              }}
+            />
+            <Space h="md" />
+            {mapping.released !== null && (
+              <>
                 <Text size="sm" fw={700}>
-                  {t('axis.pressed')}
+                  {t('axis.released')}
                 </Text>
                 <Group>
                   <Slider
                     flex={1}
-                    value={mapping.pressed!}
+                    value={mapping.released!}
                     min={0}
                     max={65535}
-                    onChange={(val) => dispatch({ ...mapping, pressed: val })}
+                    onChange={(val) => dispatch({ ...mapping, released: val })}
                   />
 
                   <NumberInput
-                    value={mapping.pressed!}
+                    value={mapping.released!}
                     min={0}
                     max={65535}
-                    onChange={(e) => dispatch({ ...mapping, pressed: parseInt(e.toString(), 10) })}
+                    onChange={(e) => dispatch({ ...mapping, released: parseInt(e.toString(), 10) })}
                     w={100}
                   />
                 </Group>
               </>
             )}
-            {axis && analogInput && (
-              <>
-                <Space h="md" />
-                <Accordion defaultValue={simpleMode ? 'main' : undefined}>
-                  <Accordion.Item value="main">
-                    <Accordion.Control>{t('axis.calibration')}</Accordion.Control>
-                    <Accordion.Panel>
-                      {axis && !crkdDrum && (
+            <Text size="sm" fw={700}>
+              {t('axis.pressed')}
+            </Text>
+            <Group>
+              <Slider
+                flex={1}
+                value={mapping.pressed!}
+                min={0}
+                max={65535}
+                onChange={(val) => dispatch({ ...mapping, pressed: val })}
+              />
+
+              <NumberInput
+                value={mapping.pressed!}
+                min={0}
+                max={65535}
+                onChange={(e) => dispatch({ ...mapping, pressed: parseInt(e.toString(), 10) })}
+                w={100}
+              />
+            </Group>
+          </>
+        )}
+        {axis && analogInput && (
+          <>
+            <Space h="md" />
+            <Accordion defaultValue={simpleMode ? 'main' : undefined}>
+              <Accordion.Item value="main">
+                <Accordion.Control>{t('axis.calibration')}</Accordion.Control>
+                <Accordion.Panel>
+                  {axis && !crkdDrum && (
+                    <>
+                      {!pickupSelector && (
                         <>
-                          {!pickupSelector && (
+                          {/* pro keys keys don't calibrate like an axis, so a range can't apply */}
+                          {mapping.mapping.proKeySingle == null && !simpleMode && (
                             <>
-                              {/* pro keys keys don't calibrate like an axis, so a range can't apply */}
-                              {mapping.mapping.proKeySingle == null && !simpleMode && (
+                              <Input.Wrapper
+                                label={t('axis.section.label')}
+                                description={t('axis.section.description')}
+                              >
+                                <SegmentedControl
+                                  fullWidth
+                                  data={[
+                                    {
+                                      value: proto.AxisSection.AxisSectionFull.toString(),
+                                      label: t('axis.section.full'),
+                                    },
+                                    {
+                                      value: proto.AxisSection.AxisSectionPositive.toString(),
+                                      label: t('axis.section.positive'),
+                                    },
+                                    {
+                                      value: proto.AxisSection.AxisSectionNegative.toString(),
+                                      label: t('axis.section.negative'),
+                                    },
+                                    {
+                                      value: proto.AxisSection.AxisSectionCustom.toString(),
+                                      label: t('axis.section.custom'),
+                                    },
+                                  ]}
+                                  value={(
+                                    mapping.section ?? proto.AxisSection.AxisSectionFull
+                                  ).toString()}
+                                  onChange={(value) => {
+                                    const section = parseInt(value, 10) as proto.AxisSection;
+                                    const custom = section === proto.AxisSection.AxisSectionCustom;
+                                    dispatch({
+                                      ...mapping,
+                                      section:
+                                        section === proto.AxisSection.AxisSectionFull
+                                          ? undefined
+                                          : section,
+                                      sectionStart: custom
+                                        ? (mapping.sectionStart ?? 0)
+                                        : undefined,
+                                      sectionEnd: custom
+                                        ? (mapping.sectionEnd ?? 65535)
+                                        : undefined,
+                                    });
+                                  }}
+                                />
+                              </Input.Wrapper>
+                              {mapping.section === proto.AxisSection.AxisSectionCustom && (
                                 <>
-                                  <Input.Wrapper
-                                    label={t('axis.section.label')}
-                                    description={t('axis.section.description')}
-                                  >
-                                    <SegmentedControl
-                                      fullWidth
-                                      data={[
-                                        {
-                                          value: proto.AxisSection.AxisSectionFull.toString(),
-                                          label: t('axis.section.full'),
-                                        },
-                                        {
-                                          value: proto.AxisSection.AxisSectionPositive.toString(),
-                                          label: t('axis.section.positive'),
-                                        },
-                                        {
-                                          value: proto.AxisSection.AxisSectionNegative.toString(),
-                                          label: t('axis.section.negative'),
-                                        },
-                                        {
-                                          value: proto.AxisSection.AxisSectionCustom.toString(),
-                                          label: t('axis.section.custom'),
-                                        },
-                                      ]}
-                                      value={(
-                                        mapping.section ?? proto.AxisSection.AxisSectionFull
-                                      ).toString()}
-                                      onChange={(value) => {
-                                        const section = parseInt(value, 10) as proto.AxisSection;
-                                        const custom =
-                                          section === proto.AxisSection.AxisSectionCustom;
-                                        dispatch({
-                                          ...mapping,
-                                          section:
-                                            section === proto.AxisSection.AxisSectionFull
-                                              ? undefined
-                                              : section,
-                                          sectionStart: custom
-                                            ? (mapping.sectionStart ?? 0)
-                                            : undefined,
-                                          sectionEnd: custom
-                                            ? (mapping.sectionEnd ?? 65535)
-                                            : undefined,
-                                        });
-                                      }}
-                                    />
-                                  </Input.Wrapper>
-                                  {mapping.section === proto.AxisSection.AxisSectionCustom && (
-                                    <>
-                                      <Space h="sm" />
-                                      <Text size="sm" fw={700}>
-                                        {t('axis.section.min')}
-                                      </Text>
-                                      <Group>
-                                        <Slider
-                                          flex={1}
-                                          value={mapping.sectionStart ?? 0}
-                                          min={0}
-                                          max={65535}
-                                          onChange={(val) =>
-                                            dispatch({ ...mapping, sectionStart: val })
-                                          }
-                                        />
-                                        <NumberInput
-                                          value={mapping.sectionStart ?? 0}
-                                          min={0}
-                                          max={65535}
-                                          onChange={(e) =>
-                                            dispatch({
-                                              ...mapping,
-                                              sectionStart: parseInt(e.toString(), 10),
-                                            })
-                                          }
-                                          w={100}
-                                        />
-                                      </Group>
-                                      <Text size="sm" fw={700}>
-                                        {t('axis.section.max')}
-                                      </Text>
-                                      <Group>
-                                        <Slider
-                                          flex={1}
-                                          value={mapping.sectionEnd ?? 65535}
-                                          min={0}
-                                          max={65535}
-                                          onChange={(val) =>
-                                            dispatch({ ...mapping, sectionEnd: val })
-                                          }
-                                        />
-                                        <NumberInput
-                                          value={mapping.sectionEnd ?? 65535}
-                                          min={0}
-                                          max={65535}
-                                          onChange={(e) =>
-                                            dispatch({
-                                              ...mapping,
-                                              sectionEnd: parseInt(e.toString(), 10),
-                                            })
-                                          }
-                                          w={100}
-                                        />
-                                      </Group>
-                                    </>
-                                  )}
-                                  <Space h="md" />
-                                </>
-                              )}
-                              <StateSlider
-                                mappingIdx={mappingIdx}
-                                profileIdx={profileIdx}
-                                center={mapping.center!}
-                                min={mapping.min!}
-                                max={mapping.max!}
-                                deadzone={mapping.deadzone!}
-                                trigger={triggerAxis}
-                                raw
-                                zeroBased={drum}
-                              />
-                              {mapping.mapping.proKeySingle == null && mapping.pressed == null && (
-                                <>
-                                  <GuidedAxisCalibration
-                                    mapping={mapping}
-                                    mappingIdx={mappingIdx}
-                                    profileIdx={profileIdx}
-                                    dispatch={dispatch}
-                                  />
-                                  <Space h="md" />
-                                </>
-                              )}
-                              {stick && !mapping.section && (
-                                <>
+                                  <Space h="sm" />
                                   <Text size="sm" fw={700}>
-                                    {t('calibration.center')}
+                                    {t('axis.section.min')}
                                   </Text>
                                   <Group>
                                     <Slider
                                       flex={1}
-                                      value={mapping.center!}
+                                      value={mapping.sectionStart ?? 0}
                                       min={0}
                                       max={65535}
-                                      onChange={(val) => dispatch({ ...mapping, center: val })}
-                                    />
-
-                                    <NumberInput
-                                      value={mapping.center!}
-                                      min={0}
-                                      max={65535}
-                                      onChange={(e) =>
-                                        dispatch({ ...mapping, center: parseInt(e.toString(), 10) })
+                                      onChange={(val) =>
+                                        dispatch({ ...mapping, sectionStart: val })
                                       }
-                                      w={100}
                                     />
-                                  </Group>
-
-                                  <Group>
-                                    <Button
-                                      onClick={() => {
-                                        dispatch({
-                                          ...mapping,
-                                          center:
-                                            useConfigStore.getState().mappingStatus[profileIdx][
-                                              mappingIdx
-                                            ].stateRaw,
-                                        });
-                                      }}
-                                    >
-                                      {t('pin_use_current')}
-                                    </Button>
-                                  </Group>
-                                  <Space h="md" />
-                                </>
-                              )}
-                              <Text size="sm" fw={700}>
-                                {t(triggerAxis ? 'calibration.released' : 'calibration.min')}
-                              </Text>
-                              <Group>
-                                <Slider
-                                  flex={1}
-                                  value={mapping.min!}
-                                  min={0}
-                                  max={65535}
-                                  onChange={(val) => dispatch({ ...mapping, min: val })}
-                                />
-
-                                <NumberInput
-                                  value={mapping.min!}
-                                  min={0}
-                                  max={65535}
-                                  onChange={(e) =>
-                                    dispatch({ ...mapping, min: parseInt(e.toString(), 10) })
-                                  }
-                                  w={100}
-                                />
-                              </Group>
-                              <Group>
-                                <Button
-                                  onClick={() => {
-                                    dispatch({
-                                      ...mapping,
-                                      min: useConfigStore.getState().mappingStatus[profileIdx][
-                                        mappingIdx
-                                      ].stateRaw,
-                                    });
-                                  }}
-                                >
-                                  {t('pin_use_current')}
-                                </Button>
-                              </Group>
-                              <Space h="md" />
-                              <Text size="sm" fw={700}>
-                                {t(triggerAxis ? 'calibration.pressed' : 'calibration.max')}
-                              </Text>
-                              <Group>
-                                <Slider
-                                  flex={1}
-                                  value={mapping.max!}
-                                  min={0}
-                                  max={65535}
-                                  onChange={(val) => dispatch({ ...mapping, max: val })}
-                                />
-                                <NumberInput
-                                  value={mapping.max!}
-                                  min={0}
-                                  max={65535}
-                                  onChange={(e) =>
-                                    dispatch({ ...mapping, max: parseInt(e.toString(), 10) })
-                                  }
-                                  w={100}
-                                />
-                              </Group>
-                              <Group>
-                                <Button
-                                  onClick={() => {
-                                    dispatch({
-                                      ...mapping,
-                                      max: useConfigStore.getState().mappingStatus[profileIdx][
-                                        mappingIdx
-                                      ].stateRaw,
-                                    });
-                                  }}
-                                >
-                                  {t('pin_use_current')}
-                                </Button>
-                              </Group>
-                              <Space h="md" />
-                              {!triggerAxis && (
-                                <>
-                                  <Text size="sm" fw={700}>
-                                    {t('calibration.deadzone')}
-                                  </Text>
-                                  <Group>
-                                    <Slider
-                                      flex={1}
-                                      value={mapping.deadzone!}
-                                      min={0}
-                                      max={65535}
-                                      onChange={(val) => dispatch({ ...mapping, deadzone: val })}
-                                    />
-
                                     <NumberInput
-                                      value={mapping.deadzone!}
+                                      value={mapping.sectionStart ?? 0}
                                       min={0}
                                       max={65535}
                                       onChange={(e) =>
                                         dispatch({
                                           ...mapping,
-                                          deadzone: parseInt(e.toString(), 10),
+                                          sectionStart: parseInt(e.toString(), 10),
                                         })
                                       }
                                       w={100}
                                     />
                                   </Group>
-                                  <Space h="md" />
+                                  <Text size="sm" fw={700}>
+                                    {t('axis.section.max')}
+                                  </Text>
+                                  <Group>
+                                    <Slider
+                                      flex={1}
+                                      value={mapping.sectionEnd ?? 65535}
+                                      min={0}
+                                      max={65535}
+                                      onChange={(val) => dispatch({ ...mapping, sectionEnd: val })}
+                                    />
+                                    <NumberInput
+                                      value={mapping.sectionEnd ?? 65535}
+                                      min={0}
+                                      max={65535}
+                                      onChange={(e) =>
+                                        dispatch({
+                                          ...mapping,
+                                          sectionEnd: parseInt(e.toString(), 10),
+                                        })
+                                      }
+                                      w={100}
+                                    />
+                                  </Group>
                                 </>
                               )}
+                              <Space h="md" />
                             </>
                           )}
-                          {pickupSelector && (
+                          <StateSlider
+                            mappingIdx={mappingIdx}
+                            profileIdx={profileIdx}
+                            center={mapping.center!}
+                            min={mapping.min!}
+                            max={mapping.max!}
+                            deadzone={mapping.deadzone!}
+                            trigger={triggerAxis}
+                            raw
+                            zeroBased={drum}
+                          />
+                          {mapping.mapping.proKeySingle == null && mapping.pressed == null && (
                             <>
-                              <StateSlider
-                                mappingIdx={mappingIdx}
-                                profileIdx={profileIdx}
-                                center={0}
-                                min={0}
-                                max={65535}
-                                deadzone={0}
-                                trigger
-                                raw
-                              />
-                              <PickupNotches
+                              <GuidedAxisCalibration
                                 mapping={mapping}
                                 mappingIdx={mappingIdx}
                                 profileIdx={profileIdx}
                                 dispatch={dispatch}
                               />
+                              <Space h="md" />
                             </>
                           )}
-                        </>
-                      )}
-                      {axis && crkdDrum && (
-                        <>
-                          <StateSlider
-                            mappingIdx={mappingIdx}
-                            profileIdx={profileIdx}
-                            center={mapping.center!}
-                            min={crkdMin}
-                            max={crkdMax}
-                            deadzone={mapping.deadzone!}
-                            trigger={triggerAxis}
-                            crkd={crkdAxis}
-                            crkdId={mapping.input.crkdDrum!.deviceid}
-                            raw
-                            zeroBased={drum}
-                          />
+                          {stick && !mapping.section && (
+                            <>
+                              <Text size="sm" fw={700}>
+                                {t('calibration.center')}
+                              </Text>
+                              <Group>
+                                <Slider
+                                  flex={1}
+                                  value={mapping.center!}
+                                  min={0}
+                                  max={65535}
+                                  onChange={(val) => dispatch({ ...mapping, center: val })}
+                                />
+
+                                <NumberInput
+                                  value={mapping.center!}
+                                  min={0}
+                                  max={65535}
+                                  onChange={(e) =>
+                                    dispatch({ ...mapping, center: parseInt(e.toString(), 10) })
+                                  }
+                                  w={100}
+                                />
+                              </Group>
+
+                              <Group>
+                                <Button
+                                  onClick={() => {
+                                    dispatch({
+                                      ...mapping,
+                                      center:
+                                        useConfigStore.getState().mappingStatus[profileIdx][
+                                          mappingIdx
+                                        ].stateRaw,
+                                    });
+                                  }}
+                                >
+                                  {t('pin_use_current')}
+                                </Button>
+                              </Group>
+                              <Space h="md" />
+                            </>
+                          )}
                           <Text size="sm" fw={700}>
-                            {t('calibration.min')}
+                            {t(triggerAxis ? 'calibration.released' : 'calibration.min')}
                           </Text>
                           <Group>
                             <Slider
                               flex={1}
-                              value={crkdMin}
+                              value={mapping.min!}
                               min={0}
-                              max={255}
-                              onChange={(val) =>
-                                updateCrkdDrumCalibration(
-                                  mapping.input.crkdDrum!.deviceid.toString(),
-                                  proto.CrkdDrumCalibrationType.Min,
-                                  crkdAxis,
-                                  parseInt(val.toString(), 10)
-                                )
-                              }
+                              max={65535}
+                              onChange={(val) => dispatch({ ...mapping, min: val })}
                             />
 
                             <NumberInput
-                              value={crkdMin}
+                              value={mapping.min!}
                               min={0}
-                              max={255}
-                              onChange={(val) =>
-                                updateCrkdDrumCalibration(
-                                  mapping.input.crkdDrum!.deviceid.toString(),
-                                  proto.CrkdDrumCalibrationType.Min,
-                                  crkdAxis,
-                                  parseInt(val.toString(), 10)
-                                )
+                              max={65535}
+                              onChange={(e) =>
+                                dispatch({ ...mapping, min: parseInt(e.toString(), 10) })
                               }
                               w={100}
                             />
@@ -5904,34 +5706,22 @@ export function SantrollerMapping({
                           </Group>
                           <Space h="md" />
                           <Text size="sm" fw={700}>
-                            {t('calibration.max')}
+                            {t(triggerAxis ? 'calibration.pressed' : 'calibration.max')}
                           </Text>
                           <Group>
                             <Slider
                               flex={1}
-                              value={crkdMax}
+                              value={mapping.max!}
                               min={0}
-                              max={255}
-                              onChange={(val) =>
-                                updateCrkdDrumCalibration(
-                                  mapping.input.crkdDrum!.deviceid.toString(),
-                                  proto.CrkdDrumCalibrationType.Max,
-                                  crkdAxis,
-                                  parseInt(val.toString(), 10)
-                                )
-                              }
+                              max={65535}
+                              onChange={(val) => dispatch({ ...mapping, max: val })}
                             />
                             <NumberInput
-                              value={crkdMax}
+                              value={mapping.max!}
                               min={0}
-                              max={255}
-                              onChange={(val) =>
-                                updateCrkdDrumCalibration(
-                                  mapping.input.crkdDrum!.deviceid.toString(),
-                                  proto.CrkdDrumCalibrationType.Max,
-                                  crkdAxis,
-                                  parseInt(val.toString(), 10)
-                                )
+                              max={65535}
+                              onChange={(e) =>
+                                dispatch({ ...mapping, max: parseInt(e.toString(), 10) })
                               }
                               w={100}
                             />
@@ -5950,34 +5740,185 @@ export function SantrollerMapping({
                               {t('pin_use_current')}
                             </Button>
                           </Group>
+                          <Space h="md" />
+                          {!triggerAxis && (
+                            <>
+                              <Text size="sm" fw={700}>
+                                {t('calibration.deadzone')}
+                              </Text>
+                              <Group>
+                                <Slider
+                                  flex={1}
+                                  value={mapping.deadzone!}
+                                  min={0}
+                                  max={65535}
+                                  onChange={(val) => dispatch({ ...mapping, deadzone: val })}
+                                />
+
+                                <NumberInput
+                                  value={mapping.deadzone!}
+                                  min={0}
+                                  max={65535}
+                                  onChange={(e) =>
+                                    dispatch({
+                                      ...mapping,
+                                      deadzone: parseInt(e.toString(), 10),
+                                    })
+                                  }
+                                  w={100}
+                                />
+                              </Group>
+                              <Space h="md" />
+                            </>
+                          )}
                         </>
                       )}
-                    </Accordion.Panel>
-                  </Accordion.Item>
-                </Accordion>
-                {!crkdDrum && !simpleMode && (
-                  <>
-                    <Space h="md" />
-                    <AnalogFilters mapping={mapping} dispatch={dispatch} axis />
-                  </>
-                )}
+                      {pickupSelector && (
+                        <>
+                          <StateSlider
+                            mappingIdx={mappingIdx}
+                            profileIdx={profileIdx}
+                            center={0}
+                            min={0}
+                            max={65535}
+                            deadzone={0}
+                            trigger
+                            raw
+                          />
+                          <PickupNotches
+                            mapping={mapping}
+                            mappingIdx={mappingIdx}
+                            profileIdx={profileIdx}
+                            dispatch={dispatch}
+                          />
+                        </>
+                      )}
+                    </>
+                  )}
+                  {axis && crkdDrum && (
+                    <>
+                      <StateSlider
+                        mappingIdx={mappingIdx}
+                        profileIdx={profileIdx}
+                        center={mapping.center!}
+                        min={crkdMin}
+                        max={crkdMax}
+                        deadzone={mapping.deadzone!}
+                        trigger={triggerAxis}
+                        crkd={crkdAxis}
+                        crkdId={mapping.input.crkdDrum!.deviceid}
+                        raw
+                        zeroBased={drum}
+                      />
+                      <Text size="sm" fw={700}>
+                        {t('calibration.min')}
+                      </Text>
+                      <Group>
+                        <Slider
+                          flex={1}
+                          value={crkdMin}
+                          min={0}
+                          max={255}
+                          onChange={(val) =>
+                            updateCrkdDrumCalibration(
+                              mapping.input.crkdDrum!.deviceid.toString(),
+                              proto.CrkdDrumCalibrationType.Min,
+                              crkdAxis,
+                              parseInt(val.toString(), 10)
+                            )
+                          }
+                        />
+
+                        <NumberInput
+                          value={crkdMin}
+                          min={0}
+                          max={255}
+                          onChange={(val) =>
+                            updateCrkdDrumCalibration(
+                              mapping.input.crkdDrum!.deviceid.toString(),
+                              proto.CrkdDrumCalibrationType.Min,
+                              crkdAxis,
+                              parseInt(val.toString(), 10)
+                            )
+                          }
+                          w={100}
+                        />
+                      </Group>
+                      <Group>
+                        <Button
+                          onClick={() => {
+                            dispatch({
+                              ...mapping,
+                              min: useConfigStore.getState().mappingStatus[profileIdx][mappingIdx]
+                                .stateRaw,
+                            });
+                          }}
+                        >
+                          {t('pin_use_current')}
+                        </Button>
+                      </Group>
+                      <Space h="md" />
+                      <Text size="sm" fw={700}>
+                        {t('calibration.max')}
+                      </Text>
+                      <Group>
+                        <Slider
+                          flex={1}
+                          value={crkdMax}
+                          min={0}
+                          max={255}
+                          onChange={(val) =>
+                            updateCrkdDrumCalibration(
+                              mapping.input.crkdDrum!.deviceid.toString(),
+                              proto.CrkdDrumCalibrationType.Max,
+                              crkdAxis,
+                              parseInt(val.toString(), 10)
+                            )
+                          }
+                        />
+                        <NumberInput
+                          value={crkdMax}
+                          min={0}
+                          max={255}
+                          onChange={(val) =>
+                            updateCrkdDrumCalibration(
+                              mapping.input.crkdDrum!.deviceid.toString(),
+                              proto.CrkdDrumCalibrationType.Max,
+                              crkdAxis,
+                              parseInt(val.toString(), 10)
+                            )
+                          }
+                          w={100}
+                        />
+                      </Group>
+                      <Group>
+                        <Button
+                          onClick={() => {
+                            dispatch({
+                              ...mapping,
+                              max: useConfigStore.getState().mappingStatus[profileIdx][mappingIdx]
+                                .stateRaw,
+                            });
+                          }}
+                        >
+                          {t('pin_use_current')}
+                        </Button>
+                      </Group>
+                    </>
+                  )}
+                </Accordion.Panel>
+              </Accordion.Item>
+            </Accordion>
+            {!crkdDrum && !simpleMode && (
+              <>
+                <Space h="md" />
+                <AnalogFilters mapping={mapping} dispatch={dispatch} axis />
               </>
             )}
-            <Button
-              size="xs"
-              variant="subtle"
-              color="gray"
-              fullWidth
-              mt="md"
-              rightSection={<IconChevronDown size={14} style={{ transform: 'rotate(180deg)' }} />}
-              onClick={onToggleExpanded}
-            >
-              {t('inputs.collapse')}
-            </Button>
           </>
         )}
       </Card>
-    </div>
+    </>
   );
 }
 
@@ -6142,72 +6083,59 @@ function LedSectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SantrollerLed({
+// The name of the button or axis an output is, if it's one
+function outputName(out: proto.IOutput) {
+  return (
+    proto.GamepadButtonType[out.gamepadButton ?? -1] ||
+    proto.GamepadAxisType[out.gamepadAxis ?? -1] ||
+    proto.GuitarHeroGuitarButtonType[out.ghButton ?? -1] ||
+    proto.GuitarHeroGuitarAxisType[out.ghAxis ?? -1] ||
+    proto.GuitarHeroLiveGuitarButtonType[out.ghlButton ?? -1] ||
+    proto.GuitarHeroLiveGuitarAxisType[out.ghlAxis ?? -1] ||
+    proto.GuitarHeroDrumsAxisType[out.ghDrumAxis ?? -1] ||
+    proto.RockBandGuitarButtonType[out.rbButton ?? -1] ||
+    proto.RockBandGuitarAxisType[out.rbAxis ?? -1] ||
+    proto.RockBandDrumsButtonType[out.rbDrumButton ?? -1] ||
+    proto.RockBandDrumsAxisType[out.rbDrumAxis ?? -1] ||
+    proto.ProGuitarButtonType[out.proButton ?? -1] ||
+    proto.ProGuitarAxisType[out.proAxis ?? -1] ||
+    proto.DJHTurntableButtonType[out.djhButton ?? -1] ||
+    proto.DJHTurntableAxisType[out.djhAxis ?? -1] ||
+    proto.WheelAxisType[out.wheelAxis ?? -1] ||
+    proto.WheelButtonType[out.wheelButton ?? -1] ||
+    proto.TabletAxisType[out.tabletAxis ?? -1] ||
+    proto.TabletButtonType[out.tabletButton ?? -1] ||
+    (out.proKeyMultiple != null ? 'ProKeyboard_Keys' : undefined) ||
+    (out.proKeySingle != null ? 'ProKeyboard_Key' : undefined) ||
+    proto.ProKeyboardAxisType[out.proKeyboardAxis ?? -1] ||
+    proto.PopNMusicButtonType[out.popnButton ?? -1] ||
+    proto.BeatManiaButtonType[out.bmButton ?? -1] ||
+    proto.GuitarFreaksButtonType[out.gfButton ?? -1] ||
+    proto.DrumManiaButtonType[out.dmButton ?? -1] ||
+    proto.KeyboardManiaButtonType[out.kbmButton ?? -1] ||
+    proto.ProKeyboardButtonType[out.proKeyboardButton ?? -1]
+  );
+}
+
+// What an LED mapping shows and where, for its row and its editor
+function useLedSummary({
   led,
   profileIdx,
   ledIdx,
   mode,
   type,
   legendMode,
-  dispatch: dispatchLed,
-  deleteLed,
-  copyInput,
-  expanded,
-  onToggleExpanded,
-  selected = false,
-  onSelect,
-  placeholder = false,
-  standby = false,
 }: {
   led: proto.ILed;
   profileIdx: number;
   ledIdx: number;
   mode: proto.FaceButtonMappingMode;
   type: proto.SubType;
-  // The standby lighting profile has no host, so nothing drives the LED types that come from one
-  standby?: boolean;
   legendMode: LegendMode;
-  dispatch: (led: proto.ILed) => void;
-  deleteLed: () => void;
-  copyInput: () => void;
-  expanded: boolean;
-  onToggleExpanded: () => void;
-  // Left out where cards can't be selected
-  selected?: boolean;
-  onSelect?: (selected: boolean) => void;
-  // Faded, where a dragged group will land
-  placeholder?: boolean;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isSorting } = useSortable({
-    id: ledIdx,
-  });
   // The config's devices, for the pins of GPIO LED groups
   const configDevices = useConfigStore((state) => state.config.devices) ?? undefined;
-  // Switching device drops an effect or player LED style the new one can't show
-  const dispatch = (next: proto.ILed) => dispatchLed(withSupportedOptions(next, configDevices));
-  const effectTypes = supportedLedEffects(led.device, configDevices);
   const rainbow = led.effect?.type === proto.LedEffectType.EffectRainbow;
-  const setInputMapping = (patch: Partial<proto.IInputLedMapping>) =>
-    dispatch({
-      ...led,
-      mapping: { inputMapping: { ...led.mapping.inputMapping!, ...patch } },
-    });
-
-  const deviceCombobox = useCombobox({
-    onDropdownClose: () => deviceCombobox.resetSelectedOption(),
-  });
-  const typeCombobox = useCombobox({
-    onDropdownClose: () => deviceCombobox.resetSelectedOption(),
-  });
-  const style: React.CSSProperties = {
-    transform: CSS.Translate.toString(transform),
-    transition: isSorting ? transition : '',
-    opacity: placeholder ? 0.4 : undefined,
-    // Not stretched to the row, so collapsed cards stay short next to an open one
-    alignSelf: 'flex-start',
-    // lets the card shrink to fit narrow (phone) screens
-    maxWidth: '100%',
-  };
   let deviceId = -1;
   if (led.device.rgb) {
     deviceId = led.device.rgb.deviceId;
@@ -6229,8 +6157,6 @@ function SantrollerLed({
     deviceId = led.device.peripheral.deviceId;
   }
   const guiDevices = useProfileLabels();
-  const simpleMode = useConfigStore((state) => state.simpleMode);
-  const [compact] = useCompactCards();
   const device = useConfigStore((state) => state.deviceStatus[deviceId]);
   // Selectors rerun on every input report, so only select the mappings (which only change on
   // edits) and do the stringify compare outside the store
@@ -6250,42 +6176,12 @@ function SantrollerLed({
     const key = inputKey(ledInput);
     return profileMappings?.find((x) => inputKey(x.input) === key);
   }, [profileMappings, ledInput]);
-  const [opened, { open, close }] = useDisclosure(false);
   const { t } = useTranslation();
   const analog = led.mapping.inputMapping && isAnalog(led.mapping.inputMapping.input);
   const img = useMemo(() => {
     if (led.mapping.inputMapping) {
       if (mapping) {
-        const label =
-          proto.GamepadButtonType[mapping.mapping.gamepadButton ?? -1] ||
-          proto.GamepadAxisType[mapping.mapping.gamepadAxis ?? -1] ||
-          proto.GuitarHeroGuitarButtonType[mapping.mapping.ghButton ?? -1] ||
-          proto.GuitarHeroGuitarAxisType[mapping.mapping.ghAxis ?? -1] ||
-          proto.GuitarHeroLiveGuitarButtonType[mapping.mapping.ghlButton ?? -1] ||
-          proto.GuitarHeroLiveGuitarAxisType[mapping.mapping.ghlAxis ?? -1] ||
-          proto.GuitarHeroDrumsAxisType[mapping.mapping.ghDrumAxis ?? -1] ||
-          proto.RockBandGuitarButtonType[mapping.mapping.rbButton ?? -1] ||
-          proto.RockBandGuitarAxisType[mapping.mapping.rbAxis ?? -1] ||
-          proto.RockBandDrumsButtonType[mapping.mapping.rbDrumButton ?? -1] ||
-          proto.RockBandDrumsAxisType[mapping.mapping.rbDrumAxis ?? -1] ||
-          proto.ProGuitarButtonType[mapping.mapping.proButton ?? -1] ||
-          proto.ProGuitarAxisType[mapping.mapping.proAxis ?? -1] ||
-          proto.DJHTurntableButtonType[mapping.mapping.djhButton ?? -1] ||
-          proto.DJHTurntableAxisType[mapping.mapping.djhAxis ?? -1] ||
-          proto.WheelAxisType[mapping.mapping.wheelAxis ?? -1] ||
-          proto.WheelButtonType[mapping.mapping.wheelButton ?? -1] ||
-          proto.TabletAxisType[mapping.mapping.tabletAxis ?? -1] ||
-          proto.TabletButtonType[mapping.mapping.tabletButton ?? -1] ||
-          (mapping.mapping.proKeyMultiple != null ? 'ProKeyboard_Keys' : undefined) ||
-          (mapping.mapping.proKeySingle != null ? 'ProKeyboard_Key' : undefined) ||
-          proto.ProKeyboardAxisType[mapping.mapping.proKeyboardAxis ?? -1] ||
-          proto.PopNMusicButtonType[mapping.mapping.popnButton ?? -1] ||
-          proto.BeatManiaButtonType[mapping.mapping.bmButton ?? -1] ||
-          proto.GuitarFreaksButtonType[mapping.mapping.gfButton ?? -1] ||
-          proto.DrumManiaButtonType[mapping.mapping.dmButton ?? -1] ||
-          proto.KeyboardManiaButtonType[mapping.mapping.kbmButton ?? -1] ||
-          proto.ProKeyboardButtonType[mapping.mapping.proKeyboardButton ?? -1];
-
+        const label = outputName(mapping.mapping);
         // FixIcon, not FixLabel: the label joins the folder and name with a dot, for translations
         return `Icons/Input/${FixIcon(mode, type, label, legendMode)}.png`;
       }
@@ -6398,41 +6294,9 @@ function SantrollerLed({
   const ledNames = (idxs: number[]) =>
     idxs.map((idx) => t('leds.item_title', { num: idx + 1 })).join(', ');
 
-  const isLedActive = useConfigStore((state) => !!state.ledStatus[profileIdx]?.[ledIdx]?.state);
-  const connected = useConfigStore((state) => state.connected);
-  const testLed = useConfigStore((state) => state.testLed);
-
   let summaryModeText = mappingValue || t('leds.type.static');
   if (led.mapping.inputMapping && mapping) {
-    const label =
-      proto.GamepadButtonType[mapping.mapping.gamepadButton ?? -1] ||
-      proto.GamepadAxisType[mapping.mapping.gamepadAxis ?? -1] ||
-      proto.GuitarHeroGuitarButtonType[mapping.mapping.ghButton ?? -1] ||
-      proto.GuitarHeroGuitarAxisType[mapping.mapping.ghAxis ?? -1] ||
-      proto.GuitarHeroLiveGuitarButtonType[mapping.mapping.ghlButton ?? -1] ||
-      proto.GuitarHeroLiveGuitarAxisType[mapping.mapping.ghlAxis ?? -1] ||
-      proto.GuitarHeroDrumsAxisType[mapping.mapping.ghDrumAxis ?? -1] ||
-      proto.RockBandGuitarButtonType[mapping.mapping.rbButton ?? -1] ||
-      proto.RockBandGuitarAxisType[mapping.mapping.rbAxis ?? -1] ||
-      proto.RockBandDrumsButtonType[mapping.mapping.rbDrumButton ?? -1] ||
-      proto.RockBandDrumsAxisType[mapping.mapping.rbDrumAxis ?? -1] ||
-      proto.ProGuitarButtonType[mapping.mapping.proButton ?? -1] ||
-      proto.ProGuitarAxisType[mapping.mapping.proAxis ?? -1] ||
-      proto.DJHTurntableButtonType[mapping.mapping.djhButton ?? -1] ||
-      proto.DJHTurntableAxisType[mapping.mapping.djhAxis ?? -1] ||
-      proto.WheelAxisType[mapping.mapping.wheelAxis ?? -1] ||
-      proto.WheelButtonType[mapping.mapping.wheelButton ?? -1] ||
-      proto.TabletAxisType[mapping.mapping.tabletAxis ?? -1] ||
-      proto.TabletButtonType[mapping.mapping.tabletButton ?? -1] ||
-      (mapping.mapping.proKeyMultiple != null ? 'ProKeyboard_Keys' : undefined) ||
-      (mapping.mapping.proKeySingle != null ? 'ProKeyboard_Key' : undefined) ||
-      proto.ProKeyboardAxisType[mapping.mapping.proKeyboardAxis ?? -1] ||
-      proto.PopNMusicButtonType[mapping.mapping.popnButton ?? -1] ||
-      proto.BeatManiaButtonType[mapping.mapping.bmButton ?? -1] ||
-      proto.GuitarFreaksButtonType[mapping.mapping.gfButton ?? -1] ||
-      proto.DrumManiaButtonType[mapping.mapping.dmButton ?? -1] ||
-      proto.KeyboardManiaButtonType[mapping.mapping.kbmButton ?? -1] ||
-      proto.ProKeyboardButtonType[mapping.mapping.proKeyboardButton ?? -1];
+    const label = outputName(mapping.mapping);
     const fixedLabel = FixLabel(mode, type, label, legendMode);
     if (fixedLabel) {
       summaryModeText = `${mappingValue}: ${t(`outputs.${fixedLabel}`)}`;
@@ -6464,11 +6328,171 @@ function SantrollerLed({
     }
     swatches.push(`rgb(${rgb.endR}, ${rgb.endG}, ${rgb.endB})`);
   }
+  return {
+    profileLeds,
+    warning: !!overlap?.hides.length || !!overlap?.cutsShort.length || pwmShares.length > 0,
+    deviceId,
+    device,
+    overlap,
+    pwmShares,
+    analog,
+    img,
+    labels,
+    getLedLabel,
+    ledPinName,
+    deviceValue,
+    hostSetsColour,
+    mappingValue,
+    offColourWarning,
+    ledNames,
+    summaryModeText,
+    outputSummary,
+    swatches,
+  };
+}
+
+// An LED mapping in the list
+function LedRow({
+  led,
+  profileIdx,
+  ledIdx,
+  mode,
+  type,
+  legendMode,
+  ...row
+}: ListRowState & {
+  led: proto.ILed;
+  profileIdx: number;
+  ledIdx: number;
+  mode: proto.FaceButtonMappingMode;
+  type: proto.SubType;
+  legendMode: LegendMode;
+}) {
+  const { warning, device, img, summaryModeText, outputSummary, swatches } = useLedSummary({
+    led,
+    profileIdx,
+    ledIdx,
+    mode,
+    type,
+    legendMode,
+  });
+  return (
+    <ListRow
+      {...row}
+      idx={ledIdx}
+      img={img}
+      title={summaryModeText}
+      warning={warning}
+      // Testing stays one click away, since lighting LEDs up is how you find which is which
+      action={<LedTestButton profileIdx={profileIdx} ledIdx={ledIdx} />}
+    >
+      <Group gap="xs" wrap="nowrap" miw={0}>
+        <Text size="sm" c="dimmed" truncate="end" title={outputSummary}>
+          {outputSummary}
+        </Text>
+        {swatches.map((colour, i) => (
+          <ColorSwatch key={i} color={colour} size={12} style={{ flexShrink: 0 }} />
+        ))}
+      </Group>
+      {led.device.display && device?.device.display && (
+        <DisplayThumbnail element={led.device.display} display={device.device.display} />
+      )}
+    </ListRow>
+  );
+}
+
+// Lit while its LED is, and lights it for a moment when clicked
+function LedTestButton({ profileIdx, ledIdx }: { profileIdx: number; ledIdx: number }) {
+  const { t } = useTranslation();
+  const active = useConfigStore((state) => !!state.ledStatus[profileIdx]?.[ledIdx]?.state);
+  const connected = useConfigStore((state) => state.connected);
+  const testLed = useConfigStore((state) => state.testLed);
+  return (
+    <ActionIcon
+      variant={active ? 'filled' : 'subtle'}
+      color={active ? undefined : 'gray'}
+      disabled={!connected}
+      title={active ? t('leds.testing') : t('leds.test')}
+      aria-label={active ? t('leds.testing') : t('leds.test')}
+      aria-pressed={active}
+      onClick={() => testLed(profileIdx, ledIdx, active ? 0 : 2000)}
+    >
+      <IconBulb size={18} />
+    </ActionIcon>
+  );
+}
+
+// The editor for one LED mapping
+function SantrollerLed({
+  led,
+  profileIdx,
+  ledIdx,
+  mode,
+  type,
+  legendMode,
+  dispatch: dispatchLed,
+  deleteLed,
+  copyInput,
+  standby = false,
+}: {
+  led: proto.ILed;
+  profileIdx: number;
+  ledIdx: number;
+  mode: proto.FaceButtonMappingMode;
+  type: proto.SubType;
+  // The standby lighting profile has no host, so nothing drives the LED types that come from one
+  standby?: boolean;
+  legendMode: LegendMode;
+  dispatch: (led: proto.ILed) => void;
+  deleteLed: () => void;
+  copyInput: () => void;
+}) {
+  // The config's devices, for the pins of GPIO LED groups
+  const configDevices = useConfigStore((state) => state.config.devices) ?? undefined;
+  // Switching device drops an effect or player LED style the new one can't show
+  const dispatch = (next: proto.ILed) => dispatchLed(withSupportedOptions(next, configDevices));
+  const effectTypes = supportedLedEffects(led.device, configDevices);
+  const rainbow = led.effect?.type === proto.LedEffectType.EffectRainbow;
+  const setInputMapping = (patch: Partial<proto.IInputLedMapping>) =>
+    dispatch({
+      ...led,
+      mapping: { inputMapping: { ...led.mapping.inputMapping!, ...patch } },
+    });
+
+  const deviceCombobox = useCombobox({
+    onDropdownClose: () => deviceCombobox.resetSelectedOption(),
+  });
+  const typeCombobox = useCombobox({
+    onDropdownClose: () => deviceCombobox.resetSelectedOption(),
+  });
+  const {
+    deviceId,
+    device,
+    overlap,
+    pwmShares,
+    analog,
+    img,
+    labels,
+    getLedLabel,
+    ledPinName,
+    deviceValue,
+    hostSetsColour,
+    mappingValue,
+    offColourWarning,
+    ledNames,
+    summaryModeText,
+    profileLeds,
+  } = useLedSummary({ led, profileIdx, ledIdx, mode, type, legendMode });
+  const { t } = useTranslation();
+  const simpleMode = useConfigStore((state) => state.simpleMode);
+  const [opened, { open, close }] = useDisclosure(false);
+  const isLedActive = useConfigStore((state) => !!state.ledStatus[profileIdx]?.[ledIdx]?.state);
+  const connected = useConfigStore((state) => state.connected);
+  const testLed = useConfigStore((state) => state.testLed);
 
   const testButton = (
     <Button
       fullWidth
-      size={expanded ? undefined : 'xs'}
       variant={isLedActive ? 'filled' : 'light'}
       color={isLedActive ? 'blue' : 'gray'}
       disabled={!connected}
@@ -6485,7 +6509,7 @@ function SantrollerLed({
   );
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes}>
+    <>
       <LazyModal opened={opened} onClose={close} title={t('delete_device_dialog.title')} centered>
         {t('delete_device_dialog.desc')}
         <Space h="md" />
@@ -6504,25 +6528,22 @@ function SantrollerLed({
           </Group>
         </Flex>
       </LazyModal>
-      <Card
-        padding={compact ? 'sm' : 'lg'}
-        radius="md"
-        withBorder
-        w="100%"
-        className={pageClasses.offscreenCard}
-        style={
-          selected ? { ...OFFSCREEN_MAPPING_CARD, ...selectedCardStyle } : OFFSCREEN_MAPPING_CARD
-        }
-      >
-        <Group justify="space-between" align="center" mb={compact ? 6 : 'xs'} wrap="nowrap">
+      <Card padding="lg" radius="md" withBorder>
+        <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
           <Group gap="xs">
-            {!simpleMode && (
-              <div {...listeners} style={{ cursor: 'grab', display: 'flex', alignItems: 'center' }}>
-                <IconGripVertical size={18} stroke={1.5} />
-              </div>
-            )}
-            <Title order={4} style={{ cursor: 'pointer' }} onClick={onToggleExpanded}>
-              {t('leds.item_title', { num: ledIdx + 1 })}
+            <Image
+              src={img}
+              h={40}
+              w="auto"
+              fit="contain"
+              alt=""
+              fallbackSrc="/Icons/Generic.png"
+            />
+            <Title order={4}>
+              {summaryModeText} {/* Warnings on other LEDs refer to them by number */}
+              <Text span size="sm" c="dimmed" fw={500}>
+                #{ledIdx + 1}
+              </Text>
             </Title>
             {led.mapping.inputMapping && !analog ? (
               <Badge color={isLedActive ? 'blue' : 'gray'}>
@@ -6542,35 +6563,7 @@ function SantrollerLed({
               </Badge>
             )}
           </Group>
-          <Group gap={4} wrap="nowrap">
-            {!simpleMode && (
-              <>
-                {onSelect && (
-                  <SelectToggle variant="subtle" selected={selected} onSelect={onSelect} />
-                )}
-                <ActionIcon variant="subtle" onClick={copyInput} title={t('common.copy')}>
-                  <IconCopy size={18} />
-                </ActionIcon>
-                <ActionIcon variant="subtle" color="red" onClick={open} title={t('common.delete')}>
-                  <IconTrash size={18} />
-                </ActionIcon>
-              </>
-            )}
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              onClick={onToggleExpanded}
-              title={expanded ? t('leds.collapse') : t('leds.expand')}
-            >
-              <IconChevronDown
-                size={18}
-                style={{
-                  transform: expanded ? 'rotate(180deg)' : undefined,
-                  transition: 'transform 150ms ease',
-                }}
-              />
-            </ActionIcon>
-          </Group>
+          {!simpleMode && <CardActionsMenu onCopy={copyInput} onDelete={open} />}
         </Group>
 
         {overlap && overlap.hides.length > 0 && (
@@ -6615,273 +6608,155 @@ function SantrollerLed({
           </Alert>
         )}
 
-        {expanded ? (
-          <>
-            <Card
-              padding="xs"
-              radius="sm"
-              withBorder
-              mb="sm"
-              bg="var(--mantine-color-default-hover)"
-            >
-              <Group justify="space-between" wrap="nowrap">
-                <Text size="xs" fw={500} c="dimmed">
-                  {t('leds.summary_mode')}:
-                </Text>
-                <Badge variant="light" color="blue" size="sm">
-                  {summaryModeText}
-                </Badge>
-              </Group>
-            </Card>
-
-            <Center py="xs">
-              <Image
-                src={img}
-                height={70}
-                w="auto"
-                fit="contain"
-                alt={t('inputs.led_icon')}
-                fallbackSrc="/Icons/Generic.png"
-              />
-            </Center>
-          </>
-        ) : (
-          <Card
-            padding="xs"
-            radius="sm"
-            withBorder
-            bg="var(--mantine-color-default-hover)"
-            style={{ cursor: 'pointer' }}
-            onClick={onToggleExpanded}
-          >
-            <Group gap="sm" wrap="nowrap">
-              <Image
-                src={img}
-                h={32}
-                w="auto"
-                fit="contain"
-                alt={t('inputs.led_icon')}
-                fallbackSrc="/Icons/Generic.png"
-              />
-              <Stack gap={4} miw={0}>
-                <Group gap="xs" wrap="nowrap" miw={0}>
-                  <Text size="xs" fw={500} c="dimmed" style={{ flexShrink: 0 }}>
-                    {t('leds.summary_mode')}:
-                  </Text>
-                  <Badge variant="light" color="blue" size="sm" miw={0}>
-                    {summaryModeText}
-                  </Badge>
-                </Group>
-                <Group gap="xs" wrap="nowrap" miw={0}>
-                  <Text size="xs" fw={500} c="dimmed" style={{ flexShrink: 0 }}>
-                    {t(led.device.display ? 'leds.summary_output_display' : 'leds.summary_output')}:
-                  </Text>
-                  <Text size="xs" truncate="end" title={outputSummary}>
-                    {outputSummary}
-                  </Text>
-                  {swatches.map((colour, i) => (
-                    <ColorSwatch key={i} color={colour} size={12} style={{ flexShrink: 0 }} />
-                  ))}
-                </Group>
-                {led.device.display && device?.device.display && (
-                  <DisplayThumbnail element={led.device.display} display={device.device.display} />
-                )}
-              </Stack>
-            </Group>
-          </Card>
+        {(!simpleMode || led.device.rgb) && (
+          <LedSectionTitle>
+            {t(led.device.display ? 'leds.section_display' : 'leds.section_led')}
+          </LedSectionTitle>
         )}
-        {/* The editor itself, only while the card is open */}
-        {expanded && (
+        {!simpleMode && (
           <>
-            {(!simpleMode || led.device.rgb) && (
-              <LedSectionTitle>
-                {t(led.device.display ? 'leds.section_display' : 'leds.section_led')}
-              </LedSectionTitle>
-            )}
-            {!simpleMode && (
-              <>
-                {(deviceCombobox.dropdownOpened && (
-                  <Combobox
-                    store={deviceCombobox}
-                    onOptionSubmit={(val) => {
-                      deviceCombobox.closeDropdown();
-                      if (isNumberLike(val)) {
-                        switch (useConfigStore.getState().deviceStatus[parseInt(val, 10)].type) {
-                          case 'ws2812':
-                          case 'apa102':
-                            dispatch({
-                              ...led,
-                              device: {
-                                rgb: {
-                                  activeLed: [],
-                                  deviceId: parseInt(val, 10),
-                                  startR: 0,
-                                  startG: 0,
-                                  startB: 0,
-                                  startW: 255,
-                                  endR: 0,
-                                  endG: 0,
-                                  endB: 0,
-                                  endW: 255,
-                                  hasStart: true,
-                                },
-                              },
-                            });
-                            break;
-                          case 'stp16cpc':
-                            dispatch({
-                              ...led,
-                              device: {
-                                stp16: {
-                                  activeLed: [],
-                                  deviceId: parseInt(val, 10),
-                                },
-                              },
-                            });
-                            break;
-                          case 'xbox360Rf':
-                            dispatch({
-                              ...led,
-                              device: {
-                                xbox360Rf: {
-                                  activeLed: [],
-                                  deviceId: parseInt(val, 10),
-                                },
-                              },
-                            });
-                            break;
-                          case 'gpioLedGroup':
-                            dispatch({
-                              ...led,
-                              device: {
-                                gpioGroup: {
-                                  activeLed: [],
-                                  deviceId: parseInt(val, 10),
-                                },
-                              },
-                            });
-                            break;
-                          case 'dmx':
-                            dispatch({
-                              ...led,
-                              device: {
-                                dmx: {
-                                  // DMX numbers channels from 1
-                                  channel: 1,
-                                  deviceId: parseInt(val, 10),
-                                },
-                              },
-                            });
-                            break;
-                          case 'vtechExpander':
-                            dispatch({
-                              ...led,
-                              device: {
-                                vtechExpander: {
-                                  activeLed: 0,
-                                  deviceId: parseInt(val, 10),
-                                },
-                              },
-                            });
-                            break;
-                          case 'mpr121':
-                            dispatch({
-                              ...led,
-                              device: {
-                                mpr121: {
-                                  pin: MPR121_GPIO_PINS[0],
-                                  deviceId: parseInt(val, 10),
-                                },
-                              },
-                            });
-                            break;
-                          case 'display':
-                            dispatch({
-                              ...led,
-                              device: { display: newDisplayElement(parseInt(val, 10)) },
-                            });
-                            break;
-                        }
-                        return;
-                      }
-                      const [kind, peripheralId] = val.split(':');
-                      if (
-                        (kind === 'peripheral_analog' || kind === 'peripheral_digital') &&
-                        peripheralId
-                      ) {
+            {(deviceCombobox.dropdownOpened && (
+              <Combobox
+                store={deviceCombobox}
+                onOptionSubmit={(val) => {
+                  deviceCombobox.closeDropdown();
+                  if (isNumberLike(val)) {
+                    switch (useConfigStore.getState().deviceStatus[parseInt(val, 10)].type) {
+                      case 'ws2812':
+                      case 'apa102':
                         dispatch({
                           ...led,
                           device: {
-                            peripheral: {
-                              deviceId: parseInt(peripheralId, 10),
-                              pin: -1,
-                              analog: kind === 'peripheral_analog',
+                            rgb: {
+                              activeLed: [],
+                              deviceId: parseInt(val, 10),
+                              startR: 0,
+                              startG: 0,
+                              startB: 0,
+                              startW: 255,
+                              endR: 0,
+                              endG: 0,
+                              endB: 0,
+                              endW: 255,
+                              hasStart: true,
                             },
                           },
                         });
-                        return;
-                      }
-                      switch (val) {
-                        case 'gpio_analog':
-                          dispatch({
-                            ...led,
-                            device: {
-                              gpio: { pin: -1, analog: true },
+                        break;
+                      case 'stp16cpc':
+                        dispatch({
+                          ...led,
+                          device: {
+                            stp16: {
+                              activeLed: [],
+                              deviceId: parseInt(val, 10),
                             },
-                          });
-                          break;
-                        case 'gpio_digital':
-                          dispatch({
-                            ...led,
-                            device: {
-                              gpio: { pin: -1, analog: false },
+                          },
+                        });
+                        break;
+                      case 'xbox360Rf':
+                        dispatch({
+                          ...led,
+                          device: {
+                            xbox360Rf: {
+                              activeLed: [],
+                              deviceId: parseInt(val, 10),
                             },
-                          });
-                          break;
-                      }
-                    }}
-                  >
-                    <Combobox.Target>
-                      <InputBase
-                        label={t('leds.device')}
-                        component="button"
-                        type="button"
-                        pointer
-                        rightSection={<Combobox.Chevron />}
-                        rightSectionPointerEvents="none"
-                        onClick={() => deviceCombobox.toggleDropdown()}
-                      >
-                        {deviceValue || <Input.Placeholder>{t('pick_value')}</Input.Placeholder>}
-                      </InputBase>
-                    </Combobox.Target>
-
-                    <Combobox.Dropdown mah="300px" style={{ overflow: 'auto' }}>
-                      <Combobox.Options>
-                        <LedDeviceOptions />
-                        <Combobox.Option value="gpio_analog">
-                          <Group gap="2">
-                            <Text fz="sm" span>
-                              {t('devices.gpio')}
-                            </Text>
-                            <Text fz="xs" span opacity="0.7">
-                              {t('devices.gpio_analog')}
-                            </Text>
-                          </Group>
-                        </Combobox.Option>
-                        <Combobox.Option value="gpio_digital">
-                          <Group gap="2">
-                            <Text fz="sm" span>
-                              {t('devices.gpio')}
-                            </Text>
-                            <Text fz="xs" span opacity="0.7">
-                              {t('devices.gpio_digital')}
-                            </Text>
-                          </Group>
-                        </Combobox.Option>
-                      </Combobox.Options>
-                    </Combobox.Dropdown>
-                  </Combobox>
-                )) || (
+                          },
+                        });
+                        break;
+                      case 'gpioLedGroup':
+                        dispatch({
+                          ...led,
+                          device: {
+                            gpioGroup: {
+                              activeLed: [],
+                              deviceId: parseInt(val, 10),
+                            },
+                          },
+                        });
+                        break;
+                      case 'dmx':
+                        dispatch({
+                          ...led,
+                          device: {
+                            dmx: {
+                              // DMX numbers channels from 1
+                              channel: 1,
+                              deviceId: parseInt(val, 10),
+                            },
+                          },
+                        });
+                        break;
+                      case 'vtechExpander':
+                        dispatch({
+                          ...led,
+                          device: {
+                            vtechExpander: {
+                              activeLed: 0,
+                              deviceId: parseInt(val, 10),
+                            },
+                          },
+                        });
+                        break;
+                      case 'mpr121':
+                        dispatch({
+                          ...led,
+                          device: {
+                            mpr121: {
+                              pin: MPR121_GPIO_PINS[0],
+                              deviceId: parseInt(val, 10),
+                            },
+                          },
+                        });
+                        break;
+                      case 'display':
+                        dispatch({
+                          ...led,
+                          device: { display: newDisplayElement(parseInt(val, 10)) },
+                        });
+                        break;
+                    }
+                    return;
+                  }
+                  const [kind, peripheralId] = val.split(':');
+                  if (
+                    (kind === 'peripheral_analog' || kind === 'peripheral_digital') &&
+                    peripheralId
+                  ) {
+                    dispatch({
+                      ...led,
+                      device: {
+                        peripheral: {
+                          deviceId: parseInt(peripheralId, 10),
+                          pin: -1,
+                          analog: kind === 'peripheral_analog',
+                        },
+                      },
+                    });
+                    return;
+                  }
+                  switch (val) {
+                    case 'gpio_analog':
+                      dispatch({
+                        ...led,
+                        device: {
+                          gpio: { pin: -1, analog: true },
+                        },
+                      });
+                      break;
+                    case 'gpio_digital':
+                      dispatch({
+                        ...led,
+                        device: {
+                          gpio: { pin: -1, analog: false },
+                        },
+                      });
+                      break;
+                  }
+                }}
+              >
+                <Combobox.Target>
                   <InputBase
                     label={t('leds.device')}
                     component="button"
@@ -6893,323 +6768,309 @@ function SantrollerLed({
                   >
                     {deviceValue || <Input.Placeholder>{t('pick_value')}</Input.Placeholder>}
                   </InputBase>
-                )}
-                <Space h="md" />
-                {led.device.gpio && (
-                  <>
-                    <PinBox
-                      label="pin_label"
-                      valid={LedPinsNamed}
-                      pin={led.device.gpio.pin}
-                      dispatch={(pin) =>
-                        dispatch({ ...led, device: { gpio: { ...led.device.gpio!, pin } } })
-                      }
-                    />
-                    <Space h="sm" />
-                    <Switch
-                      label={t('leds.invert')}
-                      description={t('leds.invert_desc')}
-                      checked={!!led.device.gpio.inverted}
-                      onChange={(event) =>
-                        dispatch({
-                          ...led,
-                          device: {
-                            gpio: {
-                              ...led.device.gpio!,
-                              inverted: event.currentTarget.checked,
-                            },
-                          },
-                        })
-                      }
-                    />
-                  </>
-                )}
-                {led.device.peripheral && (
-                  <>
-                    <PinBox
-                      label="pin_label"
-                      valid={AllPinsNamed}
-                      pin={led.device.peripheral.pin}
-                      deviceId={led.device.peripheral.deviceId.toString()}
-                      // The pin is on the secondary pico, so it shows what's using that pico's pins
-                      parentId={led.device.peripheral.deviceId.toString()}
-                      dispatch={(pin) =>
-                        dispatch({
-                          ...led,
-                          device: { peripheral: { ...led.device.peripheral!, pin } },
-                        })
-                      }
-                    />
-                    <Space h="sm" />
-                    <Switch
-                      label={t('leds.invert')}
-                      description={t('leds.invert_desc')}
-                      checked={!!led.device.peripheral.inverted}
-                      onChange={(event) =>
-                        dispatch({
-                          ...led,
-                          device: {
-                            peripheral: {
-                              ...led.device.peripheral!,
-                              inverted: event.currentTarget.checked,
-                            },
-                          },
-                        })
-                      }
-                    />
-                  </>
-                )}
-                {led.device.mpr121 && (
-                  <Select
-                    label={t('leds.mpr121_pin')}
-                    description={t('leds.mpr121_pin_description')}
-                    allowDeselect={false}
-                    data={MPR121_GPIO_PINS.map((pin) => ({
-                      value: `${pin}`,
-                      label: t('leds.mpr121_electrode', { pin }),
-                    }))}
-                    value={`${led.device.mpr121.pin}`}
-                    onChange={(val) =>
-                      val != null &&
-                      dispatch({
-                        ...led,
-                        device: { mpr121: { ...led.device.mpr121!, pin: parseInt(val, 10) } },
-                      })
-                    }
-                  />
-                )}
-                {led.device.dmx && (
-                  <NumberInput
-                    label={t('leds.dmx_channel')}
-                    description={t('leds.dmx_channel_desc', {
-                      count: device?.device.dmx?.channelCount ?? 0,
-                    })}
-                    error={
-                      led.device.dmx.channel < 1 ||
-                      led.device.dmx.channel > (device?.device.dmx?.channelCount ?? 0)
-                        ? t('leds.dmx_channel_error')
-                        : undefined
-                    }
-                    value={led.device.dmx.channel}
-                    min={1}
-                    max={device?.device.dmx?.channelCount}
-                    onChange={(e) =>
-                      dispatch({
-                        ...led,
-                        device: {
-                          dmx: { ...led.device.dmx!, channel: parseInt(e.toString(), 10) },
+                </Combobox.Target>
+
+                <Combobox.Dropdown mah="300px" style={{ overflow: 'auto' }}>
+                  <Combobox.Options>
+                    <LedDeviceOptions />
+                    <Combobox.Option value="gpio_analog">
+                      <Group gap="2">
+                        <Text fz="sm" span>
+                          {t('devices.gpio')}
+                        </Text>
+                        <Text fz="xs" span opacity="0.7">
+                          {t('devices.gpio_analog')}
+                        </Text>
+                      </Group>
+                    </Combobox.Option>
+                    <Combobox.Option value="gpio_digital">
+                      <Group gap="2">
+                        <Text fz="sm" span>
+                          {t('devices.gpio')}
+                        </Text>
+                        <Text fz="xs" span opacity="0.7">
+                          {t('devices.gpio_digital')}
+                        </Text>
+                      </Group>
+                    </Combobox.Option>
+                  </Combobox.Options>
+                </Combobox.Dropdown>
+              </Combobox>
+            )) || (
+              <InputBase
+                label={t('leds.device')}
+                component="button"
+                type="button"
+                pointer
+                rightSection={<Combobox.Chevron />}
+                rightSectionPointerEvents="none"
+                onClick={() => deviceCombobox.toggleDropdown()}
+              >
+                {deviceValue || <Input.Placeholder>{t('pick_value')}</Input.Placeholder>}
+              </InputBase>
+            )}
+            <Space h="md" />
+            {led.device.gpio && (
+              <>
+                <PinBox
+                  label="pin_label"
+                  valid={LedPinsNamed}
+                  pin={led.device.gpio.pin}
+                  dispatch={(pin) =>
+                    dispatch({ ...led, device: { gpio: { ...led.device.gpio!, pin } } })
+                  }
+                />
+                <Space h="sm" />
+                <Switch
+                  label={t('leds.invert')}
+                  description={t('leds.invert_desc')}
+                  checked={!!led.device.gpio.inverted}
+                  onChange={(event) =>
+                    dispatch({
+                      ...led,
+                      device: {
+                        gpio: {
+                          ...led.device.gpio!,
+                          inverted: event.currentTarget.checked,
                         },
-                      })
-                    }
-                  />
-                )}
-                {(led.device.stp16 || led.device.gpioGroup || led.device.xbox360Rf) && (
-                  <MultiSelect
-                    label={t('leds.label')}
-                    description={led.device.xbox360Rf ? t('xbox360Rf.led.description') : undefined}
-                    value={(led.device.stp16 ??
-                      led.device.gpioGroup ??
-                      led.device.xbox360Rf)!.activeLed?.map((x) => x.toString())}
-                    data={Array.from({ length: deviceLedCount(device?.device) }, (_, x) => {
-                      let name = x.toString();
-                      if (led.device.gpioGroup) {
-                        name = `${x} (${ledPinName(x)})`;
-                      } else if (led.device.xbox360Rf) {
-                        name = ledPinName(x);
-                      }
-                      return { value: x.toString(), label: name + getLedLabel(x) };
-                    })}
-                    clearable
-                    maxValues={led.device.gpioGroup ? 32 : led.device.xbox360Rf ? 8 : 255}
-                    onChange={(val) => {
-                      const activeLed = val.map((x) => parseInt(x, 10));
-                      let changed: proto.ILedDevice;
-                      if (led.device.stp16) {
-                        changed = { stp16: { ...led.device.stp16, activeLed } };
-                      } else if (led.device.xbox360Rf) {
-                        changed = { xbox360Rf: { ...led.device.xbox360Rf, activeLed } };
-                      } else {
-                        changed = { gpioGroup: { ...led.device.gpioGroup!, activeLed } };
-                      }
-                      dispatch({ ...led, device: changed });
-                    }}
-                    searchable
-                  />
-                )}
-                {led.device.vtechExpander && (
-                  <MultiSelect
-                    label={t('leds.label')}
-                    value={Array.from(Array(8).keys())
-                      .filter((x) => led.device.vtechExpander!.activeLed! & (1 << x))
-                      .map((x) => x.toString())}
-                    data={Array.from({ length: 8 }, (_, x) => x.toString())}
-                    clearable
-                    maxValues={8}
-                    onChange={(val) =>
-                      dispatch({
-                        ...led,
-                        device: {
-                          vtechExpander: {
-                            ...led.device.vtechExpander!,
-                            activeLed: val.reduce(
-                              (prev, current) => prev | (1 << parseInt(current, 10)),
-                              0
-                            ),
-                          },
-                        },
-                      })
-                    }
-                    searchable
-                  />
-                )}
-                {led.device.display && (
-                  <DisplayElementEditor
-                    element={led.device.display}
-                    display={device?.device.display}
-                    elements={(profileLeds ?? [])
-                      .map((other, idx) => (idx === ledIdx ? led : other).device.display)
-                      .filter(
-                        (other): other is proto.IDisplayLedDevice => other?.deviceId === deviceId
-                      )}
-                    dispatch={(display) => dispatch({ ...led, device: { display } })}
-                    renderInput={(axis, input, dispatchInput) => (
-                      // Told apart from the mapping's own input when detecting by innerIdx
-                      <SantrollerInput
-                        axis
-                        button={false}
-                        mode={mode}
-                        legendMode={legendMode}
-                        type={type}
-                        input={input}
-                        dispatch={dispatchInput}
-                        ledIdx={ledIdx}
-                        innerIdx={axis === 'x' ? 0 : 1}
-                      />
-                    )}
-                  />
-                )}
+                      },
+                    })
+                  }
+                />
               </>
             )}
-            {led.device.rgb && (
+            {led.device.peripheral && (
               <>
-                {(simpleMode && labels.length && (
-                  <>
-                    <Text fz="sm" fw={700}>
-                      {t('leds.label')}
-                    </Text>
-                    {labels.map((x) => (
-                      <Text size="sm">{x}</Text>
-                    ))}
-                  </>
-                )) ||
-                  undefined}
-                {!simpleMode && (
-                  <MultiSelect
-                    label={t('leds.label')}
-                    value={led.device.rgb?.activeLed?.map((x) => x.toString())}
-                    data={Array.from(
-                      { length: device?.device.ws2812?.count || device?.device.apa102?.count || 0 },
-                      (_, x) => ({ value: x.toString(), label: x.toString() + getLedLabel(x) })
-                    )}
-                    clearable
-                    maxValues={255}
-                    onChange={(val) =>
-                      dispatch({
-                        ...led,
-                        device: {
-                          rgb: { ...led.device.rgb!, activeLed: val.map((x) => parseInt(x, 10)) },
+                <PinBox
+                  label="pin_label"
+                  valid={AllPinsNamed}
+                  pin={led.device.peripheral.pin}
+                  deviceId={led.device.peripheral.deviceId.toString()}
+                  // The pin is on the secondary pico, so it shows what's using that pico's pins
+                  parentId={led.device.peripheral.deviceId.toString()}
+                  dispatch={(pin) =>
+                    dispatch({
+                      ...led,
+                      device: { peripheral: { ...led.device.peripheral!, pin } },
+                    })
+                  }
+                />
+                <Space h="sm" />
+                <Switch
+                  label={t('leds.invert')}
+                  description={t('leds.invert_desc')}
+                  checked={!!led.device.peripheral.inverted}
+                  onChange={(event) =>
+                    dispatch({
+                      ...led,
+                      device: {
+                        peripheral: {
+                          ...led.device.peripheral!,
+                          inverted: event.currentTarget.checked,
                         },
-                      })
-                    }
-                    searchable
+                      },
+                    })
+                  }
+                />
+              </>
+            )}
+            {led.device.mpr121 && (
+              <Select
+                label={t('leds.mpr121_pin')}
+                description={t('leds.mpr121_pin_description')}
+                allowDeselect={false}
+                data={MPR121_GPIO_PINS.map((pin) => ({
+                  value: `${pin}`,
+                  label: t('leds.mpr121_electrode', { pin }),
+                }))}
+                value={`${led.device.mpr121.pin}`}
+                onChange={(val) =>
+                  val != null &&
+                  dispatch({
+                    ...led,
+                    device: { mpr121: { ...led.device.mpr121!, pin: parseInt(val, 10) } },
+                  })
+                }
+              />
+            )}
+            {led.device.dmx && (
+              <NumberInput
+                label={t('leds.dmx_channel')}
+                description={t('leds.dmx_channel_desc', {
+                  count: device?.device.dmx?.channelCount ?? 0,
+                })}
+                error={
+                  led.device.dmx.channel < 1 ||
+                  led.device.dmx.channel > (device?.device.dmx?.channelCount ?? 0)
+                    ? t('leds.dmx_channel_error')
+                    : undefined
+                }
+                value={led.device.dmx.channel}
+                min={1}
+                max={device?.device.dmx?.channelCount}
+                onChange={(e) =>
+                  dispatch({
+                    ...led,
+                    device: {
+                      dmx: { ...led.device.dmx!, channel: parseInt(e.toString(), 10) },
+                    },
+                  })
+                }
+              />
+            )}
+            {(led.device.stp16 || led.device.gpioGroup || led.device.xbox360Rf) && (
+              <MultiSelect
+                label={t('leds.label')}
+                description={led.device.xbox360Rf ? t('xbox360Rf.led.description') : undefined}
+                value={(led.device.stp16 ??
+                  led.device.gpioGroup ??
+                  led.device.xbox360Rf)!.activeLed?.map((x) => x.toString())}
+                data={Array.from({ length: deviceLedCount(device?.device) }, (_, x) => {
+                  let name = x.toString();
+                  if (led.device.gpioGroup) {
+                    name = `${x} (${ledPinName(x)})`;
+                  } else if (led.device.xbox360Rf) {
+                    name = ledPinName(x);
+                  }
+                  return { value: x.toString(), label: name + getLedLabel(x) };
+                })}
+                clearable
+                maxValues={led.device.gpioGroup ? 32 : led.device.xbox360Rf ? 8 : 255}
+                onChange={(val) => {
+                  const activeLed = val.map((x) => parseInt(x, 10));
+                  let changed: proto.ILedDevice;
+                  if (led.device.stp16) {
+                    changed = { stp16: { ...led.device.stp16, activeLed } };
+                  } else if (led.device.xbox360Rf) {
+                    changed = { xbox360Rf: { ...led.device.xbox360Rf, activeLed } };
+                  } else {
+                    changed = { gpioGroup: { ...led.device.gpioGroup!, activeLed } };
+                  }
+                  dispatch({ ...led, device: changed });
+                }}
+                searchable
+              />
+            )}
+            {led.device.vtechExpander && (
+              <MultiSelect
+                label={t('leds.label')}
+                value={Array.from(Array(8).keys())
+                  .filter((x) => led.device.vtechExpander!.activeLed! & (1 << x))
+                  .map((x) => x.toString())}
+                data={Array.from({ length: 8 }, (_, x) => x.toString())}
+                clearable
+                maxValues={8}
+                onChange={(val) =>
+                  dispatch({
+                    ...led,
+                    device: {
+                      vtechExpander: {
+                        ...led.device.vtechExpander!,
+                        activeLed: val.reduce(
+                          (prev, current) => prev | (1 << parseInt(current, 10)),
+                          0
+                        ),
+                      },
+                    },
+                  })
+                }
+                searchable
+              />
+            )}
+            {led.device.display && (
+              <DisplayElementEditor
+                element={led.device.display}
+                display={device?.device.display}
+                elements={(profileLeds ?? [])
+                  .map((other, idx) => (idx === ledIdx ? led : other).device.display)
+                  .filter(
+                    (other): other is proto.IDisplayLedDevice => other?.deviceId === deviceId
+                  )}
+                dispatch={(display) => dispatch({ ...led, device: { display } })}
+                renderInput={(axis, input, dispatchInput) => (
+                  // Told apart from the mapping's own input when detecting by innerIdx
+                  <SantrollerInput
+                    axis
+                    button={false}
+                    mode={mode}
+                    legendMode={legendMode}
+                    type={type}
+                    input={input}
+                    dispatch={dispatchInput}
+                    ledIdx={ledIdx}
+                    innerIdx={axis === 'x' ? 0 : 1}
                   />
                 )}
-                {!led.mapping.staticMapping && !hostSetsColour && !simpleMode && (
-                  <>
-                    <Space h="md" />
-                    <Switch
-                      label={t('leds.overlay.label')}
-                      description={t('leds.overlay.description')}
-                      checked={!led.device.rgb.hasStart}
-                      onChange={(event) => {
-                        dispatch({
-                          ...led,
-                          device: {
-                            rgb: {
-                              ...led.device.rgb!,
-                              // an overlay has no released colour to write
-                              hasStart: !event.currentTarget.checked,
-                            },
-                          },
-                        });
-                      }}
-                    />
-                  </>
+              />
+            )}
+          </>
+        )}
+        {led.device.rgb && (
+          <>
+            {(simpleMode && labels.length && (
+              <>
+                <Text fz="sm" fw={700}>
+                  {t('leds.label')}
+                </Text>
+                {labels.map((x) => (
+                  <Text size="sm">{x}</Text>
+                ))}
+              </>
+            )) ||
+              undefined}
+            {!simpleMode && (
+              <MultiSelect
+                label={t('leds.label')}
+                value={led.device.rgb?.activeLed?.map((x) => x.toString())}
+                data={Array.from(
+                  { length: device?.device.ws2812?.count || device?.device.apa102?.count || 0 },
+                  (_, x) => ({ value: x.toString(), label: x.toString() + getLedLabel(x) })
                 )}
-                {(led.device.rgb.hasStart && !led.mapping.staticMapping && !hostSetsColour && (
-                  <>
-                    <Space h="md" />
-                    <Group grow>
-                      <LedColorInput
-                        label={t('leds.released')}
-                        r={led.device.rgb?.startR}
-                        g={led.device.rgb?.startG}
-                        b={led.device.rgb?.startB}
-                        w={led.device.rgb?.startW}
-                        onChange={({ r, g, b, w }) => {
-                          dispatch({
-                            ...led,
-                            device: {
-                              ...led.device,
-                              rgb: {
-                                ...led.device.rgb!,
-                                startR: r,
-                                startG: g,
-                                startB: b,
-                                startW: w,
-                              },
-                            },
-                          });
-                        }}
-                      />
-                      <Input.Wrapper label=" " description=" " error=" ">
-                        <Button
-                          w="100%"
-                          h="auto"
-                          mih={36}
-                          styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
-                          onClick={() =>
-                            dispatch({
-                              ...led,
-                              device: {
-                                ...led.device,
-                                rgb: {
-                                  ...led.device.rgb!,
-                                  endR: led.device.rgb!.startR,
-                                  endG: led.device.rgb!.startG,
-                                  endB: led.device.rgb!.startB,
-                                  endW: led.device.rgb!.startW,
-                                },
-                              },
-                            })
-                          }
-                        >
-                          {t('leds.copyToPressed')}
-                        </Button>
-                      </Input.Wrapper>
-                    </Group>
-                  </>
-                )) ||
-                  undefined}
-                {/* Simple mode hides the effect section, so the rainbow's brightness stays here */}
-                {!hostSetsColour && (!rainbow || simpleMode) && <Space h="md" />}
-                {!hostSetsColour && rainbow && simpleMode && (
-                  <LedBrightnessInput
-                    label={t('leds.effect.rainbow_brightness')}
-                    r={led.device.rgb?.endR}
-                    g={led.device.rgb?.endG}
-                    b={led.device.rgb?.endB}
-                    w={led.device.rgb?.endW}
+                clearable
+                maxValues={255}
+                onChange={(val) =>
+                  dispatch({
+                    ...led,
+                    device: {
+                      rgb: { ...led.device.rgb!, activeLed: val.map((x) => parseInt(x, 10)) },
+                    },
+                  })
+                }
+                searchable
+              />
+            )}
+            {!led.mapping.staticMapping && !hostSetsColour && !simpleMode && (
+              <>
+                <Space h="md" />
+                <Switch
+                  label={t('leds.overlay.label')}
+                  description={t('leds.overlay.description')}
+                  checked={!led.device.rgb.hasStart}
+                  onChange={(event) => {
+                    dispatch({
+                      ...led,
+                      device: {
+                        rgb: {
+                          ...led.device.rgb!,
+                          // an overlay has no released colour to write
+                          hasStart: !event.currentTarget.checked,
+                        },
+                      },
+                    });
+                  }}
+                />
+              </>
+            )}
+            {(led.device.rgb.hasStart && !led.mapping.staticMapping && !hostSetsColour && (
+              <>
+                <Space h="md" />
+                <Group grow>
+                  <LedColorInput
+                    label={t('leds.released')}
+                    r={led.device.rgb?.startR}
+                    g={led.device.rgb?.startG}
+                    b={led.device.rgb?.startB}
+                    w={led.device.rgb?.startW}
                     onChange={({ r, g, b, w }) => {
                       dispatch({
                         ...led,
@@ -7217,20 +7078,177 @@ function SantrollerLed({
                           ...led.device,
                           rgb: {
                             ...led.device.rgb!,
-                            endR: r,
-                            endG: g,
-                            endB: b,
-                            endW: w,
+                            startR: r,
+                            startG: g,
+                            startB: b,
+                            startW: w,
                           },
                         },
                       });
                     }}
                   />
+                  <Input.Wrapper label=" " description=" " error=" ">
+                    <Button
+                      w="100%"
+                      h="auto"
+                      mih={36}
+                      styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
+                      onClick={() =>
+                        dispatch({
+                          ...led,
+                          device: {
+                            ...led.device,
+                            rgb: {
+                              ...led.device.rgb!,
+                              endR: led.device.rgb!.startR,
+                              endG: led.device.rgb!.startG,
+                              endB: led.device.rgb!.startB,
+                              endW: led.device.rgb!.startW,
+                            },
+                          },
+                        })
+                      }
+                    >
+                      {t('leds.copyToPressed')}
+                    </Button>
+                  </Input.Wrapper>
+                </Group>
+              </>
+            )) ||
+              undefined}
+            {/* Simple mode hides the effect section, so the rainbow's brightness stays here */}
+            {!hostSetsColour && (!rainbow || simpleMode) && <Space h="md" />}
+            {!hostSetsColour && rainbow && simpleMode && (
+              <LedBrightnessInput
+                label={t('leds.effect.rainbow_brightness')}
+                r={led.device.rgb?.endR}
+                g={led.device.rgb?.endG}
+                b={led.device.rgb?.endB}
+                w={led.device.rgb?.endW}
+                onChange={({ r, g, b, w }) => {
+                  dispatch({
+                    ...led,
+                    device: {
+                      ...led.device,
+                      rgb: {
+                        ...led.device.rgb!,
+                        endR: r,
+                        endG: g,
+                        endB: b,
+                        endW: w,
+                      },
+                    },
+                  });
+                }}
+              />
+            )}
+            {!hostSetsColour && !rainbow && (
+              <Group grow>
+                <LedColorInput
+                  label={led.mapping.staticMapping ? t('leds.colour') : t('leds.pressed')}
+                  r={led.device.rgb?.endR}
+                  g={led.device.rgb?.endG}
+                  b={led.device.rgb?.endB}
+                  w={led.device.rgb?.endW}
+                  onChange={({ r, g, b, w }) => {
+                    dispatch({
+                      ...led,
+                      device: {
+                        ...led.device,
+                        rgb: {
+                          ...led.device.rgb!,
+                          endR: r,
+                          endG: g,
+                          endB: b,
+                          endW: w,
+                        },
+                      },
+                    });
+                  }}
+                />
+                {!led.mapping.staticMapping && led.device.rgb.hasStart && (
+                  <Input.Wrapper label=" " description=" " error=" " mr="0">
+                    <Button
+                      w="100%"
+                      h="auto"
+                      mih={36}
+                      styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
+                      onClick={() =>
+                        dispatch({
+                          ...led,
+                          device: {
+                            ...led.device,
+                            rgb: {
+                              ...led.device.rgb!,
+                              startR: led.device.rgb!.endR,
+                              startG: led.device.rgb!.endG,
+                              startB: led.device.rgb!.endB,
+                              startW: led.device.rgb!.endW,
+                            },
+                          },
+                        })
+                      }
+                    >
+                      {t('leds.copyToReleased')}
+                    </Button>
+                  </Input.Wrapper>
                 )}
-                {!hostSetsColour && !rainbow && (
-                  <Group grow>
-                    <LedColorInput
-                      label={led.mapping.staticMapping ? t('leds.colour') : t('leds.pressed')}
+              </Group>
+            )}
+          </>
+        )}
+        {!simpleMode && effectTypes.length > 0 && (
+          <>
+            <LedSectionTitle>{t('leds.section_effect')}</LedSectionTitle>
+            <Select
+              label={t('leds.effect.label')}
+              description={t('leds.effect.description')}
+              renderOption={({ option }) => (
+                <div>
+                  {option.label}
+                  <Text size="xs" opacity={0.7}>
+                    {t(
+                      `leds.effect.desc_${option.value === 'none' ? 'none' : proto.LedEffectType[parseInt(option.value, 10)]}`
+                    )}
+                  </Text>
+                </div>
+              )}
+              value={led.effect?.type?.toString() ?? 'none'}
+              allowDeselect={false}
+              data={[
+                { value: 'none', label: t('leds.effect.none') },
+                ...effectTypes.map((x) => ({
+                  value: x.toString(),
+                  label: t(`leds.effect.${proto.LedEffectType[x]}`),
+                })),
+              ]}
+              onChange={(val) => {
+                if (!val || val === 'none') {
+                  const { effect: _, ...rest } = led;
+                  dispatch(rest as proto.ILed);
+                  return;
+                }
+                dispatch({
+                  ...led,
+                  effect: { type: parseInt(val, 10), speed: led.effect?.speed || 10 },
+                });
+              }}
+            />
+            {led.effect && (
+              <>
+                <Space h="xs" />
+                <Text size="sm">{t('leds.speed')}</Text>
+                <Slider
+                  value={led.effect.speed}
+                  min={1}
+                  max={20}
+                  onChange={(speed) => dispatch({ ...led, effect: { ...led.effect!, speed } })}
+                />
+                {rainbow && led.device.rgb && !hostSetsColour && (
+                  <>
+                    <Space h="xs" />
+                    <LedBrightnessInput
+                      label={t('leds.effect.rainbow_brightness')}
                       r={led.device.rgb?.endR}
                       g={led.device.rgb?.endG}
                       b={led.device.rgb?.endB}
@@ -7251,281 +7269,129 @@ function SantrollerLed({
                         });
                       }}
                     />
-                    {!led.mapping.staticMapping && led.device.rgb.hasStart && (
-                      <Input.Wrapper label=" " description=" " error=" " mr="0">
-                        <Button
-                          w="100%"
-                          h="auto"
-                          mih={36}
-                          styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
-                          onClick={() =>
-                            dispatch({
-                              ...led,
-                              device: {
-                                ...led.device,
-                                rgb: {
-                                  ...led.device.rgb!,
-                                  startR: led.device.rgb!.endR,
-                                  startG: led.device.rgb!.endG,
-                                  startB: led.device.rgb!.endB,
-                                  startW: led.device.rgb!.endW,
-                                },
-                              },
-                            })
-                          }
-                        >
-                          {t('leds.copyToReleased')}
-                        </Button>
-                      </Input.Wrapper>
-                    )}
-                  </Group>
-                )}
-              </>
-            )}
-            {!simpleMode && effectTypes.length > 0 && (
-              <>
-                <LedSectionTitle>{t('leds.section_effect')}</LedSectionTitle>
-                <Select
-                  label={t('leds.effect.label')}
-                  description={t('leds.effect.description')}
-                  renderOption={({ option }) => (
-                    <div>
-                      {option.label}
-                      <Text size="xs" opacity={0.7}>
-                        {t(
-                          `leds.effect.desc_${option.value === 'none' ? 'none' : proto.LedEffectType[parseInt(option.value, 10)]}`
-                        )}
-                      </Text>
-                    </div>
-                  )}
-                  value={led.effect?.type?.toString() ?? 'none'}
-                  allowDeselect={false}
-                  data={[
-                    { value: 'none', label: t('leds.effect.none') },
-                    ...effectTypes.map((x) => ({
-                      value: x.toString(),
-                      label: t(`leds.effect.${proto.LedEffectType[x]}`),
-                    })),
-                  ]}
-                  onChange={(val) => {
-                    if (!val || val === 'none') {
-                      const { effect: _, ...rest } = led;
-                      dispatch(rest as proto.ILed);
-                      return;
-                    }
-                    dispatch({
-                      ...led,
-                      effect: { type: parseInt(val, 10), speed: led.effect?.speed || 10 },
-                    });
-                  }}
-                />
-                {led.effect && (
-                  <>
-                    <Space h="xs" />
-                    <Text size="sm">{t('leds.speed')}</Text>
-                    <Slider
-                      value={led.effect.speed}
-                      min={1}
-                      max={20}
-                      onChange={(speed) => dispatch({ ...led, effect: { ...led.effect!, speed } })}
-                    />
-                    {rainbow && led.device.rgb && !hostSetsColour && (
-                      <>
-                        <Space h="xs" />
-                        <LedBrightnessInput
-                          label={t('leds.effect.rainbow_brightness')}
-                          r={led.device.rgb?.endR}
-                          g={led.device.rgb?.endG}
-                          b={led.device.rgb?.endB}
-                          w={led.device.rgb?.endW}
-                          onChange={({ r, g, b, w }) => {
-                            dispatch({
-                              ...led,
-                              device: {
-                                ...led.device,
-                                rgb: {
-                                  ...led.device.rgb!,
-                                  endR: r,
-                                  endG: g,
-                                  endB: b,
-                                  endW: w,
-                                },
-                              },
-                            });
-                          }}
-                        />
-                      </>
-                    )}
                   </>
                 )}
               </>
             )}
-            {(!simpleMode || (led.mapping.inputMapping && analog)) && (
-              <LedSectionTitle>{t('leds.section_trigger')}</LedSectionTitle>
-            )}
-            {!simpleMode && (
-              <>
-                {(typeCombobox.dropdownOpened && (
-                  <Combobox
-                    store={typeCombobox}
-                    onOptionSubmit={(val) => {
-                      typeCombobox.closeDropdown();
+          </>
+        )}
+        {(!simpleMode || (led.mapping.inputMapping && analog)) && (
+          <LedSectionTitle>{t('leds.section_trigger')}</LedSectionTitle>
+        )}
+        {!simpleMode && (
+          <>
+            {(typeCombobox.dropdownOpened && (
+              <Combobox
+                store={typeCombobox}
+                onOptionSubmit={(val) => {
+                  typeCombobox.closeDropdown();
 
-                      switch (val) {
-                        case 'input':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              inputMapping: {
-                                input: {
-                                  gpio: {
-                                    analog: false,
-                                    pin: -1,
-                                    pinMode: proto.PinMode.PullUp,
-                                  },
-                                },
-                                max: 65535,
-                                min: 0,
+                  switch (val) {
+                    case 'input':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          inputMapping: {
+                            input: {
+                              gpio: {
+                                analog: false,
+                                pin: -1,
+                                pinMode: proto.PinMode.PullUp,
                               },
                             },
-                          });
-                          break;
-                        case 'static':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              staticMapping: {},
-                            },
-                          });
-                          break;
-                        case 'euphoria':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              euphoriaMapping: {},
-                            },
-                          });
-                          break;
-                        case 'player':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              playerMapping: { playerId: 1 },
-                            },
-                          });
-                          break;
-                        case 'playstation':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              playstationMapping: {},
-                            },
-                          });
-                          break;
-                        case 'rumble':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              rumbleMapping: { type: proto.LedRumbleType.RumbleLeft },
-                            },
-                          });
-                          break;
-                        case 'stageKit':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              stageKitMapping: {
-                                index: 0,
-                                indexMappingMode:
-                                  proto.StageKitIndexMappingMode.StageKitIndexSequential,
-                                type: proto.StageKitLedType.StageKitStrobe,
-                              },
-                            },
-                          });
-                          break;
-                        case 'keyboard':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              keyboardMapping: { type: proto.KeyboardLedType.KeyboardLedCapsLock },
-                            },
-                          });
-                          break;
-                        case 'gameFeedback':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              gameFeedbackMapping: {
-                                type: proto.GameFeedbackLedType.FeedbackStarPowerGauge,
-                                value: 1,
-                              },
-                            },
-                          });
-                          break;
-                        case 'status':
-                          dispatch({
-                            ...led,
-                            mapping: {
-                              statusMapping: {
-                                type: proto.StatusLedType.StatusBluetoothConnected,
-                                mode: proto.ConsoleMode.ModeHid,
-                              },
-                            },
-                          });
-                          break;
-                      }
-                    }}
-                  >
-                    <Combobox.Target>
-                      <InputBase
-                        label={t('leds.mode')}
-                        component="button"
-                        type="button"
-                        pointer
-                        rightSection={<Combobox.Chevron />}
-                        rightSectionPointerEvents="none"
-                        onClick={() => typeCombobox.toggleDropdown()}
-                      >
-                        {mappingValue || <Input.Placeholder>{t('pick_value')}</Input.Placeholder>}
-                      </InputBase>
-                    </Combobox.Target>
-
-                    <Combobox.Dropdown mah="300px" style={{ overflow: 'auto' }}>
-                      <Combobox.Options>
-                        <Combobox.Option value="input">{t('leds.type.input')}</Combobox.Option>
-                        <Combobox.Option value="static">{t('leds.type.static')}</Combobox.Option>
-                        {!standby && (
-                          <>
-                            <Combobox.Option value="euphoria">
-                              {t('leds.type.euphoria')}
-                            </Combobox.Option>
-                            <Combobox.Option value="player">
-                              {t('leds.type.player')}
-                            </Combobox.Option>
-                            <Combobox.Option value="playstation">
-                              {t('leds.type.playstation')}
-                            </Combobox.Option>
-                            <Combobox.Option value="rumble">
-                              {t('leds.type.rumble')}
-                            </Combobox.Option>
-                            <Combobox.Option value="stageKit">
-                              {t('leds.type.stageKit')}
-                            </Combobox.Option>
-                            <Combobox.Option value="gameFeedback">
-                              {t('leds.type.gameFeedback')}
-                            </Combobox.Option>
-                          </>
-                        )}
-                        <Combobox.Option value="status">{t('leds.type.status')}</Combobox.Option>
-                        {!standby && type === proto.SubType.KeyboardMouse && (
-                          <Combobox.Option value="keyboard">
-                            {t('leds.type.keyboard')}
-                          </Combobox.Option>
-                        )}
-                      </Combobox.Options>
-                    </Combobox.Dropdown>
-                  </Combobox>
-                )) || (
+                            max: 65535,
+                            min: 0,
+                          },
+                        },
+                      });
+                      break;
+                    case 'static':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          staticMapping: {},
+                        },
+                      });
+                      break;
+                    case 'euphoria':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          euphoriaMapping: {},
+                        },
+                      });
+                      break;
+                    case 'player':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          playerMapping: { playerId: 1 },
+                        },
+                      });
+                      break;
+                    case 'playstation':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          playstationMapping: {},
+                        },
+                      });
+                      break;
+                    case 'rumble':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          rumbleMapping: { type: proto.LedRumbleType.RumbleLeft },
+                        },
+                      });
+                      break;
+                    case 'stageKit':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          stageKitMapping: {
+                            index: 0,
+                            indexMappingMode:
+                              proto.StageKitIndexMappingMode.StageKitIndexSequential,
+                            type: proto.StageKitLedType.StageKitStrobe,
+                          },
+                        },
+                      });
+                      break;
+                    case 'keyboard':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          keyboardMapping: { type: proto.KeyboardLedType.KeyboardLedCapsLock },
+                        },
+                      });
+                      break;
+                    case 'gameFeedback':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          gameFeedbackMapping: {
+                            type: proto.GameFeedbackLedType.FeedbackStarPowerGauge,
+                            value: 1,
+                          },
+                        },
+                      });
+                      break;
+                    case 'status':
+                      dispatch({
+                        ...led,
+                        mapping: {
+                          statusMapping: {
+                            type: proto.StatusLedType.StatusBluetoothConnected,
+                            mode: proto.ConsoleMode.ModeHid,
+                          },
+                        },
+                      });
+                      break;
+                  }
+                }}
+              >
+                <Combobox.Target>
                   <InputBase
                     label={t('leds.mode')}
                     component="button"
@@ -7537,346 +7403,355 @@ function SantrollerLed({
                   >
                     {mappingValue || <Input.Placeholder>{t('pick_value')}</Input.Placeholder>}
                   </InputBase>
-                )}
-                <Space h="md" />
-                {led.mapping.inputMapping?.input && (
-                  <>
-                    <DropdownBox
-                      title="leds.pattern.label"
-                      e={proto.ReactiveRgbPatternType}
-                      val={
-                        led.mapping.inputMapping.pattern ??
-                        proto.ReactiveRgbPatternType.PatternStatic
-                      }
-                      label="leds.pattern"
-                      description="leds.pattern.description"
-                      optionDescriptions="leds.pattern.desc_"
-                      dispatch={(pattern) =>
-                        dispatch({
-                          ...led,
-                          mapping: { inputMapping: { ...led.mapping.inputMapping!, pattern } },
-                        })
-                      }
-                    />
-                    <SantrollerInput
-                      axis={!!analog}
-                      button={!analog}
-                      mode={mode}
-                      legendMode={legendMode}
-                      type={type}
-                      input={led.mapping.inputMapping?.input}
-                      dispatch={(input) => {
-                        dispatch({
-                          ...led,
-                          mapping: { inputMapping: { ...led.mapping.inputMapping, input } },
-                        });
-                      }}
-                      ledIdx={ledIdx}
-                    />
-                  </>
-                )}
-                {led.mapping.playerMapping && hasSeveralLeds(led.device) && (
-                  <Select
-                    label={t('leds.playerStyle.label')}
-                    description={t('leds.playerStyle.description')}
-                    value={led.mapping.playerMapping.style?.toString() ?? 'single'}
-                    allowDeselect={false}
-                    data={[
-                      { value: 'single', label: t('leds.playerStyle.single') },
-                      ...[
-                        proto.PlayerLedStyle.PlayerLedSequential,
-                        proto.PlayerLedStyle.PlayerLedPlayStation3,
-                        proto.PlayerLedStyle.PlayerLedSwitch,
-                        proto.PlayerLedStyle.PlayerLedPlayStation5,
-                      ].map((x) => ({
-                        value: x.toString(),
-                        label: t(`leds.playerStyle.${proto.PlayerLedStyle[x]}`),
-                      })),
-                    ]}
-                    onChange={(val) => {
-                      const { style: _, ...rest } = led.mapping.playerMapping!;
-                      dispatch({
-                        ...led,
-                        mapping: {
-                          playerMapping:
-                            !val || val === 'single'
-                              ? (rest as proto.IPlayerLedMapping)
-                              : { ...rest, style: parseInt(val, 10) },
+                </Combobox.Target>
+
+                <Combobox.Dropdown mah="300px" style={{ overflow: 'auto' }}>
+                  <Combobox.Options>
+                    <Combobox.Option value="input">{t('leds.type.input')}</Combobox.Option>
+                    <Combobox.Option value="static">{t('leds.type.static')}</Combobox.Option>
+                    {!standby && (
+                      <>
+                        <Combobox.Option value="euphoria">
+                          {t('leds.type.euphoria')}
+                        </Combobox.Option>
+                        <Combobox.Option value="player">{t('leds.type.player')}</Combobox.Option>
+                        <Combobox.Option value="playstation">
+                          {t('leds.type.playstation')}
+                        </Combobox.Option>
+                        <Combobox.Option value="rumble">{t('leds.type.rumble')}</Combobox.Option>
+                        <Combobox.Option value="stageKit">
+                          {t('leds.type.stageKit')}
+                        </Combobox.Option>
+                        <Combobox.Option value="gameFeedback">
+                          {t('leds.type.gameFeedback')}
+                        </Combobox.Option>
+                      </>
+                    )}
+                    <Combobox.Option value="status">{t('leds.type.status')}</Combobox.Option>
+                    {!standby && type === proto.SubType.KeyboardMouse && (
+                      <Combobox.Option value="keyboard">{t('leds.type.keyboard')}</Combobox.Option>
+                    )}
+                  </Combobox.Options>
+                </Combobox.Dropdown>
+              </Combobox>
+            )) || (
+              <InputBase
+                label={t('leds.mode')}
+                component="button"
+                type="button"
+                pointer
+                rightSection={<Combobox.Chevron />}
+                rightSectionPointerEvents="none"
+                onClick={() => typeCombobox.toggleDropdown()}
+              >
+                {mappingValue || <Input.Placeholder>{t('pick_value')}</Input.Placeholder>}
+              </InputBase>
+            )}
+            <Space h="md" />
+            {led.mapping.inputMapping?.input && (
+              <>
+                <DropdownBox
+                  title="leds.pattern.label"
+                  e={proto.ReactiveRgbPatternType}
+                  val={
+                    led.mapping.inputMapping.pattern ?? proto.ReactiveRgbPatternType.PatternStatic
+                  }
+                  label="leds.pattern"
+                  description="leds.pattern.description"
+                  optionDescriptions="leds.pattern.desc_"
+                  dispatch={(pattern) =>
+                    dispatch({
+                      ...led,
+                      mapping: { inputMapping: { ...led.mapping.inputMapping!, pattern } },
+                    })
+                  }
+                />
+                <SantrollerInput
+                  axis={!!analog}
+                  button={!analog}
+                  mode={mode}
+                  legendMode={legendMode}
+                  type={type}
+                  input={led.mapping.inputMapping?.input}
+                  dispatch={(input) => {
+                    dispatch({
+                      ...led,
+                      mapping: { inputMapping: { ...led.mapping.inputMapping, input } },
+                    });
+                  }}
+                  ledIdx={ledIdx}
+                />
+              </>
+            )}
+            {led.mapping.playerMapping && hasSeveralLeds(led.device) && (
+              <Select
+                label={t('leds.playerStyle.label')}
+                description={t('leds.playerStyle.description')}
+                value={led.mapping.playerMapping.style?.toString() ?? 'single'}
+                allowDeselect={false}
+                data={[
+                  { value: 'single', label: t('leds.playerStyle.single') },
+                  ...[
+                    proto.PlayerLedStyle.PlayerLedSequential,
+                    proto.PlayerLedStyle.PlayerLedPlayStation3,
+                    proto.PlayerLedStyle.PlayerLedSwitch,
+                    proto.PlayerLedStyle.PlayerLedPlayStation5,
+                  ].map((x) => ({
+                    value: x.toString(),
+                    label: t(`leds.playerStyle.${proto.PlayerLedStyle[x]}`),
+                  })),
+                ]}
+                onChange={(val) => {
+                  const { style: _, ...rest } = led.mapping.playerMapping!;
+                  dispatch({
+                    ...led,
+                    mapping: {
+                      playerMapping:
+                        !val || val === 'single'
+                          ? (rest as proto.IPlayerLedMapping)
+                          : { ...rest, style: parseInt(val, 10) },
+                    },
+                  });
+                }}
+              />
+            )}
+            {led.mapping.playerMapping && led.mapping.playerMapping.style == null && (
+              <>
+                <Text size="sm">{t('leds.playerId')}</Text>
+                <NumberInput
+                  value={led.mapping.playerMapping.playerId}
+                  min={1}
+                  max={8}
+                  onChange={(e) =>
+                    dispatch({
+                      ...led,
+                      mapping: {
+                        playerMapping: {
+                          ...led.mapping.playerMapping,
+                          playerId: parseInt(e.toString(), 10),
                         },
-                      });
-                    }}
-                  />
-                )}
-                {led.mapping.playerMapping && led.mapping.playerMapping.style == null && (
+                      },
+                    })
+                  }
+                />
+              </>
+            )}
+            {led.mapping.keyboardMapping && (
+              <DropdownBox
+                title="leds.keyboard.label"
+                e={proto.KeyboardLedType}
+                val={led.mapping.keyboardMapping.type}
+                label="leds.keyboard"
+                dispatch={(kbType) =>
+                  dispatch({ ...led, mapping: { keyboardMapping: { type: kbType } } })
+                }
+              />
+            )}
+            {led.mapping.gameFeedbackMapping && (
+              <GameFeedbackLedEditor
+                mapping={led.mapping.gameFeedbackMapping}
+                type={type}
+                dispatch={(gameFeedbackMapping) =>
+                  dispatch({ ...led, mapping: { gameFeedbackMapping } })
+                }
+              />
+            )}
+            {led.mapping.statusMapping && (
+              <>
+                <DropdownBox
+                  title="leds.status.label"
+                  e={proto.StatusLedType}
+                  val={led.mapping.statusMapping.type}
+                  label="leds.status"
+                  dispatch={(statusType) =>
+                    dispatch({
+                      ...led,
+                      mapping: {
+                        statusMapping: { ...led.mapping.statusMapping!, type: statusType },
+                      },
+                    })
+                  }
+                />
+                {led.mapping.statusMapping.type === proto.StatusLedType.StatusConsoleMode && (
                   <>
-                    <Text size="sm">{t('leds.playerId')}</Text>
-                    <NumberInput
-                      value={led.mapping.playerMapping.playerId}
-                      min={1}
-                      max={8}
-                      onChange={(e) =>
+                    <Space h="xs" />
+                    <DropdownBox
+                      title="leds.status.mode"
+                      e={proto.ConsoleMode}
+                      val={led.mapping.statusMapping.mode ?? proto.ConsoleMode.ModeHid}
+                      label="consoleMode"
+                      dispatch={(consoleMode) =>
                         dispatch({
                           ...led,
                           mapping: {
-                            playerMapping: {
-                              ...led.mapping.playerMapping,
-                              playerId: parseInt(e.toString(), 10),
+                            statusMapping: { ...led.mapping.statusMapping!, mode: consoleMode },
+                          },
+                        })
+                      }
+                    />
+                  </>
+                )}
+              </>
+            )}
+            {led.mapping.rumbleMapping && (
+              <DropdownBox
+                title="leds.rumble.label"
+                e={proto.LedRumbleType}
+                val={led.mapping.rumbleMapping.type}
+                label="leds.rumble"
+                dispatch={(type) =>
+                  dispatch({
+                    ...led,
+                    mapping: { rumbleMapping: { ...led.mapping.rumbleMapping!, type } },
+                  })
+                }
+              />
+            )}
+            {led.mapping.stageKitMapping && (
+              <>
+                <DropdownBox
+                  title="leds.stageKit.label"
+                  e={proto.StageKitLedType}
+                  val={led.mapping.stageKitMapping.type}
+                  label="leds.stageKit"
+                  dispatch={(type) =>
+                    dispatch({
+                      ...led,
+                      mapping: { stageKitMapping: { ...led.mapping.stageKitMapping!, type } },
+                    })
+                  }
+                />
+                {[
+                  proto.StageKitLedType.StageKitBlue,
+                  proto.StageKitLedType.StageKitRed,
+                  proto.StageKitLedType.StageKitGreen,
+                  proto.StageKitLedType.StageKitYellow,
+                  proto.StageKitLedType.StageKitRGBY,
+                ].includes(led.mapping.stageKitMapping.type) && (
+                  <>
+                    <DropdownBox
+                      title="leds.stageKit.index_mapping_mode.label"
+                      e={proto.StageKitIndexMappingMode}
+                      val={led.mapping.stageKitMapping.indexMappingMode}
+                      label="leds.stageKit.index_mapping_mode"
+                      dispatch={(indexMappingMode) =>
+                        dispatch({
+                          ...led,
+                          mapping: {
+                            stageKitMapping: {
+                              ...led.mapping.stageKitMapping!,
+                              indexMappingMode,
                             },
                           },
                         })
                       }
                     />
-                  </>
-                )}
-                {led.mapping.keyboardMapping && (
-                  <DropdownBox
-                    title="leds.keyboard.label"
-                    e={proto.KeyboardLedType}
-                    val={led.mapping.keyboardMapping.type}
-                    label="leds.keyboard"
-                    dispatch={(kbType) =>
-                      dispatch({ ...led, mapping: { keyboardMapping: { type: kbType } } })
-                    }
-                  />
-                )}
-                {led.mapping.gameFeedbackMapping && (
-                  <GameFeedbackLedEditor
-                    mapping={led.mapping.gameFeedbackMapping}
-                    type={type}
-                    dispatch={(gameFeedbackMapping) =>
-                      dispatch({ ...led, mapping: { gameFeedbackMapping } })
-                    }
-                  />
-                )}
-                {led.mapping.statusMapping && (
-                  <>
-                    <DropdownBox
-                      title="leds.status.label"
-                      e={proto.StatusLedType}
-                      val={led.mapping.statusMapping.type}
-                      label="leds.status"
-                      dispatch={(statusType) =>
+                    <MultiSelect
+                      label={t('leds.stagekit.index_label')}
+                      value={Array.from(Array(8).keys())
+                        .filter((x) => (led.mapping.stageKitMapping!.index ?? 0) & (1 << x))
+                        .map((x) => x.toString())}
+                      data={Array.from({ length: 8 }, (_, x) => x.toString())}
+                      clearable
+                      maxValues={8}
+                      onChange={(val) =>
                         dispatch({
                           ...led,
                           mapping: {
-                            statusMapping: { ...led.mapping.statusMapping!, type: statusType },
+                            stageKitMapping: {
+                              ...led.mapping.stageKitMapping!,
+                              index: val.reduce(
+                                (prev, current) => (prev ?? 0) | (1 << parseInt(current, 10)),
+                                0
+                              ),
+                            },
                           },
                         })
                       }
+                      searchable
                     />
-                    {led.mapping.statusMapping.type === proto.StatusLedType.StatusConsoleMode && (
-                      <>
-                        <Space h="xs" />
-                        <DropdownBox
-                          title="leds.status.mode"
-                          e={proto.ConsoleMode}
-                          val={led.mapping.statusMapping.mode ?? proto.ConsoleMode.ModeHid}
-                          label="consoleMode"
-                          dispatch={(consoleMode) =>
-                            dispatch({
-                              ...led,
-                              mapping: {
-                                statusMapping: { ...led.mapping.statusMapping!, mode: consoleMode },
-                              },
-                            })
-                          }
-                        />
-                      </>
-                    )}
                   </>
                 )}
-                {led.mapping.rumbleMapping && (
-                  <DropdownBox
-                    title="leds.rumble.label"
-                    e={proto.LedRumbleType}
-                    val={led.mapping.rumbleMapping.type}
-                    label="leds.rumble"
-                    dispatch={(type) =>
-                      dispatch({
-                        ...led,
-                        mapping: { rumbleMapping: { ...led.mapping.rumbleMapping!, type } },
-                      })
-                    }
-                  />
-                )}
-                {led.mapping.stageKitMapping && (
-                  <>
-                    <DropdownBox
-                      title="leds.stageKit.label"
-                      e={proto.StageKitLedType}
-                      val={led.mapping.stageKitMapping.type}
-                      label="leds.stageKit"
-                      dispatch={(type) =>
-                        dispatch({
-                          ...led,
-                          mapping: { stageKitMapping: { ...led.mapping.stageKitMapping!, type } },
-                        })
-                      }
-                    />
-                    {[
-                      proto.StageKitLedType.StageKitBlue,
-                      proto.StageKitLedType.StageKitRed,
-                      proto.StageKitLedType.StageKitGreen,
-                      proto.StageKitLedType.StageKitYellow,
-                      proto.StageKitLedType.StageKitRGBY,
-                    ].includes(led.mapping.stageKitMapping.type) && (
-                      <>
-                        <DropdownBox
-                          title="leds.stageKit.index_mapping_mode.label"
-                          e={proto.StageKitIndexMappingMode}
-                          val={led.mapping.stageKitMapping.indexMappingMode}
-                          label="leds.stageKit.index_mapping_mode"
-                          dispatch={(indexMappingMode) =>
-                            dispatch({
-                              ...led,
-                              mapping: {
-                                stageKitMapping: {
-                                  ...led.mapping.stageKitMapping!,
-                                  indexMappingMode,
-                                },
-                              },
-                            })
-                          }
-                        />
-                        <MultiSelect
-                          label={t('leds.stagekit.index_label')}
-                          value={Array.from(Array(8).keys())
-                            .filter((x) => (led.mapping.stageKitMapping!.index ?? 0) & (1 << x))
-                            .map((x) => x.toString())}
-                          data={Array.from({ length: 8 }, (_, x) => x.toString())}
-                          clearable
-                          maxValues={8}
-                          onChange={(val) =>
-                            dispatch({
-                              ...led,
-                              mapping: {
-                                stageKitMapping: {
-                                  ...led.mapping.stageKitMapping!,
-                                  index: val.reduce(
-                                    (prev, current) => (prev ?? 0) | (1 << parseInt(current, 10)),
-                                    0
-                                  ),
-                                },
-                              },
-                            })
-                          }
-                          searchable
-                        />
-                      </>
-                    )}
-                  </>
-                )}
-              </>
-            )}
-            {led.mapping.inputMapping && analog && (
-              <>
-                <Space h="md" />
-                <StateSlider
-                  mappingIdx={ledIdx}
-                  profileIdx={profileIdx}
-                  center={32767}
-                  min={led.mapping.inputMapping!.min!}
-                  max={led.mapping.inputMapping!.max!}
-                  deadzone={0}
-                  raw
-                  ledBased
-                />
-                <Text size="sm" fw={700}>
-                  {t('calibration.min')}
-                </Text>
-                <Group>
-                  <Slider
-                    flex={1}
-                    value={led.mapping.inputMapping!.min!}
-                    min={0}
-                    max={65535}
-                    onChange={(val) => setInputMapping({ min: val })}
-                  />
-                  <NumberInput
-                    value={led.mapping.inputMapping!.min!}
-                    min={0}
-                    max={65535}
-                    onChange={(val) => setInputMapping({ min: parseInt(val.toString(), 10) || 0 })}
-                    w={100}
-                  />
-                </Group>
-                <Button
-                  onClick={() =>
-                    setInputMapping({
-                      min: useConfigStore.getState().ledStatus[profileIdx][ledIdx].stateRaw,
-                    })
-                  }
-                >
-                  {t('pin_use_current')}
-                </Button>
-                <Space h="md" />
-                <Text size="sm" fw={700}>
-                  {t('calibration.max')}
-                </Text>
-                <Group>
-                  <Slider
-                    flex={1}
-                    value={led.mapping.inputMapping!.max!}
-                    min={0}
-                    max={65535}
-                    onChange={(val) => setInputMapping({ max: val })}
-                  />
-                  <NumberInput
-                    value={led.mapping.inputMapping!.max!}
-                    min={0}
-                    max={65535}
-                    onChange={(val) => setInputMapping({ max: parseInt(val.toString(), 10) || 0 })}
-                    w={100}
-                  />
-                </Group>
-                <Button
-                  onClick={() =>
-                    setInputMapping({
-                      max: useConfigStore.getState().ledStatus[profileIdx][ledIdx].stateRaw,
-                    })
-                  }
-                >
-                  {t('pin_use_current')}
-                </Button>
               </>
             )}
           </>
         )}
-        {expanded ? (
+        {led.mapping.inputMapping && analog && (
           <>
-            <Space h="sm" />
-            {testButton}
+            <Space h="md" />
+            <StateSlider
+              mappingIdx={ledIdx}
+              profileIdx={profileIdx}
+              center={32767}
+              min={led.mapping.inputMapping!.min!}
+              max={led.mapping.inputMapping!.max!}
+              deadzone={0}
+              raw
+              ledBased
+            />
+            <Text size="sm" fw={700}>
+              {t('calibration.min')}
+            </Text>
+            <Group>
+              <Slider
+                flex={1}
+                value={led.mapping.inputMapping!.min!}
+                min={0}
+                max={65535}
+                onChange={(val) => setInputMapping({ min: val })}
+              />
+              <NumberInput
+                value={led.mapping.inputMapping!.min!}
+                min={0}
+                max={65535}
+                onChange={(val) => setInputMapping({ min: parseInt(val.toString(), 10) || 0 })}
+                w={100}
+              />
+            </Group>
             <Button
-              size="xs"
-              variant="subtle"
-              color="gray"
-              fullWidth
-              mt="md"
-              rightSection={<IconChevronDown size={14} style={{ transform: 'rotate(180deg)' }} />}
-              onClick={onToggleExpanded}
+              onClick={() =>
+                setInputMapping({
+                  min: useConfigStore.getState().ledStatus[profileIdx][ledIdx].stateRaw,
+                })
+              }
             >
-              {t('leds.collapse')}
+              {t('pin_use_current')}
+            </Button>
+            <Space h="md" />
+            <Text size="sm" fw={700}>
+              {t('calibration.max')}
+            </Text>
+            <Group>
+              <Slider
+                flex={1}
+                value={led.mapping.inputMapping!.max!}
+                min={0}
+                max={65535}
+                onChange={(val) => setInputMapping({ max: val })}
+              />
+              <NumberInput
+                value={led.mapping.inputMapping!.max!}
+                min={0}
+                max={65535}
+                onChange={(val) => setInputMapping({ max: parseInt(val.toString(), 10) || 0 })}
+                w={100}
+              />
+            </Group>
+            <Button
+              onClick={() =>
+                setInputMapping({
+                  max: useConfigStore.getState().ledStatus[profileIdx][ledIdx].stateRaw,
+                })
+              }
+            >
+              {t('pin_use_current')}
             </Button>
           </>
-        ) : (
-          // Testing stays one click away, since lighting LEDs up is how you find which is which
-          <Group grow gap="xs" mt="xs">
-            {!compact && (
-              <Button
-                size="xs"
-                variant="light"
-                leftSection={<IconPencil size={14} />}
-                rightSection={<IconChevronDown size={14} />}
-                onClick={onToggleExpanded}
-              >
-                {t('leds.expand')}
-              </Button>
-            )}
-            {testButton}
-          </Group>
         )}
+        <Space h="sm" />
+        {testButton}
       </Card>
-    </div>
+    </>
   );
 }
 
@@ -9980,7 +9855,6 @@ function SantrollerAssignmentList({
   const hasEmulation = emulationItem !== undefined;
   // A rule with no target can never match, so keep its editor open until that is fixed
   const showEditor = expanded || !hasEmulation;
-  const [compact] = useCompactCards();
   const triggerInput =
     currentTrigger === 'input' ? triggerItem?.input?.input : triggerItem?.inputAnyTime?.input;
   const triggerSet = getSelectedInput(triggerInput) !== undefined;
@@ -10016,14 +9890,14 @@ function SantrollerAssignmentList({
       </LazyModal>
       <div ref={setNodeRef} style={sortStyle} {...attributes}>
         <Card
-          padding={compact ? 'sm' : 'lg'}
+          padding="lg"
           radius="md"
           withBorder
           w="100%"
           className={pageClasses.offscreenCard}
           style={selected ? { ...OFFSCREEN_RULE_CARD, ...selectedCardStyle } : OFFSCREEN_RULE_CARD}
         >
-          <Group justify="space-between" align="center" mb={compact ? 6 : 'xs'} wrap="nowrap">
+          <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
             <Group gap="xs">
               {onSelect && (
                 <div
@@ -10114,12 +9988,7 @@ function SantrollerAssignmentList({
               {onSelect && (
                 <SelectToggle variant="subtle" selected={selected} onSelect={onSelect} />
               )}
-              <ActionIcon variant="subtle" onClick={copyAssignment} title={t('common.copy')}>
-                <IconCopy size={18} />
-              </ActionIcon>
-              <ActionIcon variant="subtle" color="red" onClick={open} title={t('common.delete')}>
-                <IconTrash size={18} />
-              </ActionIcon>
+              <CardActionsMenu onCopy={copyAssignment} onDelete={open} />
               {hasEmulation && (
                 <ActionIcon
                   variant="subtle"
@@ -10174,20 +10043,6 @@ function SantrollerAssignmentList({
               output={emulationItem}
               moveRule={moveRule}
             />
-          )}
-
-          {!showEditor && !compact && (
-            <Button
-              size="xs"
-              variant="light"
-              fullWidth
-              mt="xs"
-              leftSection={<IconPencil size={14} />}
-              rightSection={<IconChevronDown size={14} />}
-              onClick={onToggleExpanded}
-            >
-              {t('assignments.expand')}
-            </Button>
           )}
 
           {showEditor && !hasEmulation && (
@@ -10766,787 +10621,6 @@ function readStoredLegendMode(): LegendMode {
   return typeof mode === 'number' ? mode : LegendMode.Xbox360;
 }
 
-function BlankProfileWizard({
-  profile,
-  profileIdx,
-  onSkip,
-  updateProfile,
-}: {
-  profile: proto.IProfile;
-  profileIdx: number;
-  onSkip: () => void;
-  updateProfile: (profile: proto.IProfile, index: number) => void;
-}) {
-  const { t } = useTranslation();
-  const deviceTypes = useDeviceTypes();
-  const lockoutConfirm = useForcedModeLockoutConfirm();
-
-  const hasBluetooth = deviceTypes.includes('bt');
-  const hasWiiEmu = deviceTypes.includes('wiiEmulation');
-  const hasPsxEmu = deviceTypes.includes('psxEmulation');
-  const hasJoybusEmu = deviceTypes.includes('joybusEmulation');
-  const hasSnesEmu = deviceTypes.includes('snesEmulation');
-  const hasWii = deviceTypes.includes('wii');
-  const hasPsx = deviceTypes.includes('psx');
-  const hasSnes = deviceTypes.includes('snes');
-  const hasJoybus = deviceTypes.includes('joybus');
-  const hasUsbHost = deviceTypes.includes('usbHost');
-  const hasMidi = deviceTypes.some(
-    (type) =>
-      type === 'midiSerial' ||
-      type === 'usbHost' ||
-      type === 'wii' ||
-      type === 'bhDrum' ||
-      type === 'worldTourDrum'
-  );
-
-  const initialRule = profile.assignments?.[0]?.assignments ?? [];
-  const initialEmul = initialRule.find((x) =>
-    DeviceProfileAssignmentTypes.some((y) => x[y] != null)
-  );
-  const initialHost = initialRule.filter((x) => getHostSourceType(x) !== null);
-  const initialTrigger = initialRule.find((x) => OtherAssignmentTypes.some((y) => x[y] != null));
-
-  const [name, setName] = useState<string>(profile.opts?.name ?? 'Device');
-  const [deviceToEmulate, setDeviceToEmulate] = useState<proto.SubType>(
-    profile.opts?.deviceToEmulate ?? proto.SubType.Gamepad
-  );
-  const [defaultPreset, setDefaultPreset] = useState('');
-  const presets = presetsFor(deviceToEmulate);
-  const preset = presets.find((p) => p.id === defaultPreset);
-
-  // Step 1: Target Connection
-  const [currentEmulMode, setCurrentEmulMode] = useState<EmulationMode>(
-    initialEmul?.bluetooth != null
-      ? 'bluetooth'
-      : initialEmul?.ps2Emulation != null
-        ? 'ps2Emulation'
-        : initialEmul?.wiiEmulation != null
-          ? 'wiiEmulation'
-          : initialEmul?.joybusEmulation != null
-            ? 'joybusEmulation'
-            : initialEmul?.snesEmulation != null
-              ? 'snesEmulation'
-              : 'consoleType'
-  );
-  const [usbMode, setUsbMode] = useState<'auto' | 'forced' | 'specific'>(
-    initialEmul?.consoleType?.forcedType != null
-      ? 'forced'
-      : initialEmul?.consoleType?.consoleType != null
-        ? 'specific'
-        : 'auto'
-  );
-  const [forcedConsole, setForcedConsole] = useState<proto.ConsoleMode>(
-    initialEmul?.consoleType?.forcedType ?? proto.ConsoleMode.ModeXbox360
-  );
-  const [specificConsole, setSpecificConsole] = useState<proto.ConsoleType>(
-    initialEmul?.consoleType?.consoleType ?? proto.ConsoleType.ConsolePC
-  );
-  const [xinputOnWindows, setXinputOnWindows] = useState<boolean>(
-    initialEmul?.consoleType?.xinputOnWindows ?? true
-  );
-  const [ps4OrPs5Mode, setPs4OrPs5Mode] = useState<Ps4ModeValue>(
-    initialEmul?.consoleType ? ps4ModeValue(initialEmul.consoleType) : 'auto'
-  );
-  const [bluetoothMode, setBluetoothMode] = useState<proto.BluetoothMode>(
-    initialEmul?.bluetooth ?? proto.BluetoothMode.BTStandard
-  );
-
-  // Step 2: Controller Sources
-  const [hostAssignments, setHostAssignments] =
-    useState<proto.IProfileAssignmentInfo[]>(initialHost);
-
-  const buildAssignments = (
-    emulMode: EmulationMode,
-    uMode: 'auto' | 'forced' | 'specific',
-    forced: proto.ConsoleMode,
-    specific: proto.ConsoleType,
-    xinput: boolean,
-    ps4: Ps4ModeValue,
-    btMode: proto.BluetoothMode,
-    hosts: proto.IProfileAssignmentInfo[],
-    claimLocal: boolean,
-    tType: 'always' | 'input' | 'inputAnyTime',
-    tInput: proto.IInput | undefined
-  ): proto.IProfileAssignmentInfo[] => {
-    const assignments: proto.IProfileAssignmentInfo[] = [];
-
-    // Emulation
-    switch (emulMode) {
-      case 'consoleType':
-        assignments.push({
-          consoleType: {
-            consoleType: uMode === 'specific' ? specific : null,
-            forcedType: uMode === 'forced' ? forced : null,
-            xinputOnWindows: xinput,
-            ...ps4ModeFields(ps4),
-          },
-        });
-        break;
-      case 'bluetooth':
-        assignments.push({ bluetooth: btMode });
-        break;
-      case 'ps2Emulation':
-        assignments.push({ ps2Emulation: {} });
-        break;
-      case 'wiiEmulation':
-        assignments.push({ wiiEmulation: {} });
-        break;
-      case 'joybusEmulation':
-        assignments.push({ joybusEmulation: {} });
-        break;
-      case 'snesEmulation':
-        assignments.push({ snesEmulation: {} });
-        break;
-    }
-
-    // Host sources
-    hosts.forEach((item) => {
-      assignments.push(item);
-    });
-    if (claimLocal) {
-      assignments.push({ localInputs: {} });
-    }
-
-    // Trigger
-    if (tType === 'input') {
-      assignments.push({ input: { input: tInput || {} } });
-    } else if (tType === 'inputAnyTime') {
-      assignments.push({ inputAnyTime: { input: tInput || {} } });
-    }
-
-    return assignments;
-  };
-
-  const syncToProfile = (params?: {
-    name?: string;
-    deviceToEmulate?: proto.SubType;
-    currentEmulMode?: EmulationMode;
-    usbMode?: 'auto' | 'forced' | 'specific';
-    forcedConsole?: proto.ConsoleMode;
-    specificConsole?: proto.ConsoleType;
-    xinputOnWindows?: boolean;
-    ps4OrPs5Mode?: Ps4ModeValue;
-    bluetoothMode?: proto.BluetoothMode;
-    hostAssignments?: proto.IProfileAssignmentInfo[];
-    claimLocalInputs?: boolean;
-    triggerType?: 'always' | 'input' | 'inputAnyTime';
-    triggerInput?: proto.IInput | undefined;
-  }) => {
-    const updatedName = params && 'name' in params ? params.name! : name;
-    const updatedDeviceToEmulate =
-      params && 'deviceToEmulate' in params ? params.deviceToEmulate! : deviceToEmulate;
-    const updatedEmulMode =
-      params && 'currentEmulMode' in params ? params.currentEmulMode! : currentEmulMode;
-    const updatedUsbMode = params && 'usbMode' in params ? params.usbMode! : usbMode;
-    const updatedForcedConsole =
-      params && 'forcedConsole' in params ? params.forcedConsole! : forcedConsole;
-    const updatedSpecificConsole =
-      params && 'specificConsole' in params ? params.specificConsole! : specificConsole;
-    const updatedXinputOnWindows =
-      params && 'xinputOnWindows' in params ? params.xinputOnWindows! : xinputOnWindows;
-    const updatedPs4OrPs5Mode =
-      params && 'ps4OrPs5Mode' in params ? params.ps4OrPs5Mode! : ps4OrPs5Mode;
-    const updatedBluetoothMode =
-      params && 'bluetoothMode' in params ? params.bluetoothMode! : bluetoothMode;
-    const updatedHostAssignments =
-      params && 'hostAssignments' in params ? params.hostAssignments! : hostAssignments;
-    const updatedClaimLocalInputs =
-      params && 'claimLocalInputs' in params ? params.claimLocalInputs! : claimLocalInputs;
-    const updatedTriggerType =
-      params && 'triggerType' in params ? params.triggerType! : triggerType;
-    const updatedTriggerInput =
-      params && 'triggerInput' in params ? params.triggerInput : triggerInput;
-
-    const finalAssignments = buildAssignments(
-      updatedEmulMode,
-      updatedUsbMode,
-      updatedForcedConsole,
-      updatedSpecificConsole,
-      updatedXinputOnWindows,
-      updatedPs4OrPs5Mode,
-      updatedBluetoothMode,
-      updatedHostAssignments,
-      updatedClaimLocalInputs,
-      updatedTriggerType,
-      updatedTriggerInput
-    );
-
-    const apply = () => {
-      const currentProfile = useConfigStore.getState().config.profiles![profileIdx] || profile;
-      updateProfile(
-        {
-          ...currentProfile,
-          opts: {
-            ...currentProfile.opts,
-            deviceSlotIdVersion: SLOT_ID_VERSION_LATEST,
-            name: truncateProfileName(updatedName),
-            deviceToEmulate: updatedDeviceToEmulate,
-          },
-          assignments: [{ assignments: finalAssignments }],
-        },
-        profileIdx
-      );
-    };
-    const previousAssignments = buildAssignments(
-      currentEmulMode,
-      usbMode,
-      forcedConsole,
-      specificConsole,
-      xinputOnWindows,
-      ps4OrPs5Mode,
-      bluetoothMode,
-      hostAssignments,
-      claimLocalInputs,
-      triggerType,
-      triggerInput
-    );
-    if (
-      !forcedModeLocksOutTool(previousAssignments, deviceToEmulate) &&
-      forcedModeLocksOutTool(finalAssignments, updatedDeviceToEmulate)
-    ) {
-      // Callers set their state before syncing, so put back what this change touched (this
-      // closure still holds the values from before it) if it is turned down
-      lockoutConfirm.confirm(apply, () => {
-        const has = (key: keyof NonNullable<typeof params>) => !!params && key in params;
-        if (has('name')) {
-          setName(name);
-        }
-        if (has('deviceToEmulate')) {
-          setDeviceToEmulate(deviceToEmulate);
-        }
-        if (has('currentEmulMode')) {
-          setCurrentEmulMode(currentEmulMode);
-        }
-        if (has('usbMode')) {
-          setUsbMode(usbMode);
-        }
-        if (has('forcedConsole')) {
-          setForcedConsole(forcedConsole);
-        }
-        if (has('specificConsole')) {
-          setSpecificConsole(specificConsole);
-        }
-        if (has('xinputOnWindows')) {
-          setXinputOnWindows(xinputOnWindows);
-        }
-        if (has('ps4OrPs5Mode')) {
-          setPs4OrPs5Mode(ps4OrPs5Mode);
-        }
-        if (has('bluetoothMode')) {
-          setBluetoothMode(bluetoothMode);
-        }
-        if (has('hostAssignments')) {
-          setHostAssignments(hostAssignments);
-        }
-        if (has('claimLocalInputs')) {
-          setClaimLocalInputs(claimLocalInputs);
-        }
-        if (has('triggerType')) {
-          setTriggerType(triggerType);
-        }
-        if (has('triggerInput')) {
-          setTriggerInput(triggerInput);
-        }
-      });
-      return;
-    }
-    apply();
-  };
-
-  // Profiles that only use the board's own pins claim them unless told otherwise, so a second such
-  // profile (Bluetooth, a keyboard layout) takes turns with this one instead of showing up as a
-  // second controller. A profile reading a connected controller is copied for each one plugged in,
-  // and the copies couldn't all claim the pins, so those don't.
-  const [claimLocalInputs, setClaimLocalInputs] = useState<boolean>(
-    initialHost.length === 0 || initialRule.some((x) => x.localInputs != null)
-  );
-  // Once the switch has been changed by hand it no longer follows the connected controllers
-  const [claimLocalInputsSet, setClaimLocalInputsSet] = useState(false);
-
-  const updateHostAssignments = (updated: proto.IProfileAssignmentInfo[]) => {
-    setHostAssignments(updated);
-    if (claimLocalInputsSet) {
-      syncToProfile({ hostAssignments: updated });
-      return;
-    }
-    const claim = updated.length === 0;
-    setClaimLocalInputs(claim);
-    syncToProfile({ hostAssignments: updated, claimLocalInputs: claim });
-  };
-
-  const addHostSource = (sourceType: string) => {
-    const next = defaultHostSource(sourceType);
-    if (next) {
-      updateHostAssignments([...hostAssignments, next]);
-    }
-  };
-
-  const removeHostSource = (idx: number) => {
-    updateHostAssignments(hostAssignments.filter((_, i) => i !== idx));
-  };
-
-  const updateHostSource = (idx: number, updated: proto.IProfileAssignmentInfo) => {
-    const next = hostAssignments.map((item, i) => (i === idx ? updated : item));
-    setHostAssignments(next);
-    syncToProfile({ hostAssignments: next });
-  };
-
-  // Step 3: Activation Trigger
-  const [triggerType, setTriggerType] = useState<'always' | 'input' | 'inputAnyTime'>(
-    initialTrigger?.input != null
-      ? 'input'
-      : initialTrigger?.inputAnyTime != null
-        ? 'inputAnyTime'
-        : 'always'
-  );
-  const [triggerInput, setTriggerInput] = useState<proto.IInput | undefined>(
-    initialTrigger?.input?.input ?? initialTrigger?.inputAnyTime?.input ?? undefined
-  );
-
-  const targetOptions = [
-    { label: t('assignments.emulation_mode.usb'), value: 'consoleType' },
-    ...(hasBluetooth
-      ? [{ label: t('assignments.emulation_mode.bluetooth'), value: 'bluetooth' }]
-      : []),
-    ...(hasPsxEmu ? [{ label: t('assignments.emulation_mode.ps2'), value: 'ps2Emulation' }] : []),
-    ...(hasWiiEmu ? [{ label: t('assignments.emulation_mode.wii'), value: 'wiiEmulation' }] : []),
-    ...(hasJoybusEmu
-      ? [{ label: t('assignments.emulation_mode.joybus'), value: 'joybusEmulation' }]
-      : []),
-    ...(hasSnesEmu
-      ? [{ label: t('assignments.emulation_mode.snes'), value: 'snesEmulation' }]
-      : []),
-  ];
-
-  const handleApply = () => {
-    const { deviceStatus } = useConfigStore.getState();
-    const finalAssignments = buildAssignments(
-      currentEmulMode,
-      usbMode,
-      forcedConsole,
-      specificConsole,
-      xinputOnWindows,
-      ps4OrPs5Mode,
-      bluetoothMode,
-      hostAssignments,
-      claimLocalInputs,
-      triggerType,
-      triggerInput
-    );
-
-    // Generate mappings, converted by the chosen preset if there is one, which also labels the
-    // keys it sends
-    const keyLabels: { key: number; names: string[] }[] = [];
-    const defaultsFor = (
-      type: string,
-      deviceId?: number,
-      status?: DeviceStatusLike,
-      hostType?: proto.SubType
-    ) => {
-      if (!preset) {
-        return getDefaultMappings(type, deviceToEmulate, deviceId, status, hostType);
-      }
-      keyLabels.push(...getPresetKeyLabels(preset, type, deviceId, status, hostType));
-      return getPresetMappings(preset, type, deviceId, status, hostType);
-    };
-    const newMappings: proto.IMapping[] = [];
-    if (hostAssignments.length === 0) {
-      newMappings.push(...defaultsFor('gpio'));
-    } else {
-      const hostSlotIds = getProfileWideSlotIds([hostAssignments])[0];
-      hostAssignments.forEach((item, idx) => {
-        const slotId = hostSlotIds[idx];
-        if (item.wiiExt != null) {
-          const wiiDev = Object.values(deviceStatus).find((d) => d.type === 'wii');
-          const wiiSlotId = slotId !== -1 ? slotId : wiiDev ? parseInt(wiiDev.id, 10) : 0;
-          newMappings.push(
-            ...moveWiiDrumNotesToMidiSlot(
-              [finalAssignments],
-              2,
-              wiiSlotId,
-              defaultsFor(
-                'wii',
-                wiiSlotId,
-                wiiDev ? { ...wiiDev, wiiExtType: item.wiiExt } : { wiiExtType: item.wiiExt }
-              )
-            )
-          );
-        } else if (item.ps2Cnt != null) {
-          const psxDev = Object.values(deviceStatus).find((d) => d.type === 'psx');
-          newMappings.push(
-            ...defaultsFor(
-              'psx',
-              slotId !== -1 ? slotId : psxDev ? parseInt(psxDev.id, 10) : 0,
-              psxDev ? { ...psxDev, ps2CntType: item.ps2Cnt } : { ps2CntType: item.ps2Cnt }
-            )
-          );
-        } else if (item.midiChannel != null || item.midiProGuitar != null) {
-          const midiDev = Object.values(deviceStatus).find(
-            (d) =>
-              !isMidiOutDevice(d.device) &&
-              (d.type === 'midiSerial' || d.type === 'bhDrum' || d.type === 'worldTourDrum')
-          );
-          newMappings.push(
-            ...defaultsFor(
-              midiDev ? midiDev.type : 'midiSerial',
-              slotId !== -1 ? slotId : midiDev ? parseInt(midiDev.id, 10) : 0,
-              midiDev
-            )
-          );
-        } else if (item.usbType != null || item.usbDevice != null) {
-          const usbDev = Object.values(deviceStatus).find((d) => d.type === 'usbHost');
-          const hostType = getAssignmentHostType(item, preset?.source ?? deviceToEmulate);
-          newMappings.push(
-            ...defaultsFor(
-              'usbHost',
-              slotId !== -1 ? slotId : usbDev ? parseInt(usbDev.id, 10) : 0,
-              usbDev,
-              hostType
-            )
-          );
-        } else if (item.bluetoothType != null || item.bluetoothDevice != null) {
-          const btDev = Object.values(deviceStatus).find((d) => d.type === 'bt');
-          const hostType = getAssignmentHostType(item, preset?.source ?? deviceToEmulate);
-          newMappings.push(
-            ...defaultsFor(
-              'bt',
-              slotId !== -1 ? slotId : btDev ? parseInt(btDev.id, 10) : 0,
-              btDev,
-              hostType
-            )
-          );
-        }
-      });
-      if (newMappings.length === 0) {
-        newMappings.push(...defaultsFor('gpio'));
-      }
-    }
-
-    if (keyLabels.length) {
-      useConfigStore.getState().addPresetKeyLabels(keyLabels, profile.opts.uid);
-    }
-    const currentProfile = useConfigStore.getState().config.profiles![profileIdx] || profile;
-    updateProfile(
-      {
-        ...currentProfile,
-        opts: {
-          ...currentProfile.opts,
-          deviceSlotIdVersion: SLOT_ID_VERSION_LATEST,
-          name: truncateProfileName(name),
-          deviceToEmulate,
-          setUp: true,
-        },
-        assignments: [{ assignments: finalAssignments }],
-        mappings: newMappings,
-      },
-      profileIdx
-    );
-  };
-
-  return (
-    <Card shadow="sm" padding="lg" radius="md" withBorder maw={560} mx="auto" my="md">
-      {lockoutConfirm.modal}
-      <Stack gap="md">
-        <Group justify="space-between" align="flex-start">
-          <Group gap="xs">
-            <ThemeIcon size="lg" radius="md" variant="light" color="blue">
-              <IconAdjustmentsHorizontal size={20} />
-            </ThemeIcon>
-            <Stack gap={0}>
-              <Title order={4}>{t('assignments.setup_wizard_title')}</Title>
-              <Text size="xs" c="dimmed">
-                {t('assignments.setup_wizard_desc')}
-              </Text>
-            </Stack>
-          </Group>
-        </Group>
-
-        <Divider />
-
-        <TextInput
-          value={name}
-          onChange={(e) => {
-            const next = truncateProfileName(e.currentTarget.value);
-            setName(next);
-            syncToProfile({ name: next });
-          }}
-          label={t('main.profile_name.label')}
-          size="xs"
-        />
-
-        <DropdownBox
-          title="main.device_to_emulate.label"
-          description="main.device_to_emulate.description"
-          e={proto.SubType}
-          exclude={[proto.SubType.Unknown]}
-          val={deviceToEmulate}
-          label="subType"
-          dispatch={(val) => {
-            setDeviceToEmulate(val);
-            setDefaultPreset('');
-            // A microphone plays what a USB microphone on the host port picks up, and a portal passes
-            // on the one plugged in there, so the profile follows one being plugged in
-            if (
-              (val === proto.SubType.Microphone || isToyPortal(val)) &&
-              !hostAssignments.some((a) => a.usbType === val)
-            ) {
-              const hosts = [{ usbType: val }];
-              setHostAssignments(hosts);
-              setClaimLocalInputs(false);
-              syncToProfile({
-                deviceToEmulate: val,
-                hostAssignments: hosts,
-                claimLocalInputs: false,
-              });
-              return;
-            }
-            syncToProfile({ deviceToEmulate: val });
-          }}
-        />
-
-        {presets.length > 0 && (
-          <Select
-            label={t('defaults_dialog.preset')}
-            description={t('defaults_dialog.preset_desc')}
-            data={[
-              { value: '', label: t('defaults_dialog.preset_none') },
-              ...presets.map((p) => ({
-                value: p.id,
-                label: t(`defaults_dialog.presets.${p.id}`),
-              })),
-            ]}
-            value={defaultPreset}
-            onChange={(value) => setDefaultPreset(value ?? '')}
-            allowDeselect={false}
-          />
-        )}
-
-        <Divider />
-
-        {/* Step 1: Target Connection */}
-        <Stack gap={4}>
-          <Input.Wrapper
-            size="xs"
-            label={t('assignments.step1_title')}
-            description={t('assignments.step1_desc')}
-          >
-            <SegmentedControl
-              fullWidth
-              size="xs"
-              value={currentEmulMode}
-              onChange={(val) => {
-                const mode = val as EmulationMode;
-                setCurrentEmulMode(mode);
-                syncToProfile({ currentEmulMode: mode });
-              }}
-              data={targetOptions}
-            />
-          </Input.Wrapper>
-          {currentEmulMode === 'consoleType' && (
-            <Stack gap={4} mt="xs">
-              <Select
-                size="xs"
-                label={t('assignments.usb_mode.label')}
-                value={usbMode}
-                onChange={(val) => {
-                  const mode = (val as 'auto' | 'forced' | 'specific') ?? 'auto';
-                  setUsbMode(mode);
-                  syncToProfile({ usbMode: mode });
-                }}
-                data={[
-                  { value: 'auto', label: t('assignments.usb_mode.auto') },
-                  { value: 'forced', label: t('assignments.usb_mode.forced') },
-                  { value: 'specific', label: t('assignments.usb_mode.specific') },
-                ]}
-              />
-              {usbMode === 'forced' && (
-                <DropdownBox
-                  title="activation.forcedType"
-                  e={proto.ConsoleMode}
-                  exclude={hiddenForcedModes(deviceToEmulate, forcedConsole)}
-                  val={forcedConsole}
-                  label="consoleMode"
-                  dispatch={(mode) => {
-                    setForcedConsole(mode);
-                    syncToProfile({ forcedConsole: mode });
-                  }}
-                />
-              )}
-              {usbMode === 'forced' &&
-                forcedModeHidesTool(forcedConsole, deviceToEmulate) &&
-                (triggerType === 'always' || getSelectedInput(triggerInput) === undefined) && (
-                  <ForcedModeLockoutAlert />
-                )}
-              {usbMode === 'specific' && (
-                <DropdownBox
-                  title="activation.consoleType"
-                  e={proto.ConsoleType}
-                  val={specificConsole}
-                  label="consoleType"
-                  dispatch={(tVal) => {
-                    setSpecificConsole(tVal);
-                    syncToProfile({ specificConsole: tVal });
-                  }}
-                />
-              )}
-              {usbMode === 'auto' && (
-                <>
-                  {!hidOnlySubtypes.includes(deviceToEmulate) && (
-                    <Input.Wrapper
-                      size="xs"
-                      label={t('main.xinput_on_windows.label')}
-                      description={<XInputOnWindowsDescription />}
-                    >
-                      <SegmentedControl
-                        fullWidth
-                        size="xs"
-                        data={[
-                          { label: t('main.xinput_on_windows.XInput'), value: 'true' },
-                          { label: t('main.xinput_on_windows.HID'), value: 'false' },
-                        ]}
-                        value={xinputOnWindows ? 'true' : 'false'}
-                        onChange={(val) => {
-                          const isXinput = val === 'true';
-                          setXinputOnWindows(isXinput);
-                          syncToProfile({ xinputOnWindows: isXinput });
-                        }}
-                      />
-                    </Input.Wrapper>
-                  )}
-                  {ps3FallbackSubtypes.includes(deviceToEmulate) && (
-                    <Input.Wrapper
-                      size="xs"
-                      label={t('main.ps4EmulationMode.label')}
-                      description={t('main.ps4EmulationMode.description')}
-                    >
-                      <SegmentedControl
-                        fullWidth
-                        size="xs"
-                        data={[
-                          { label: t('main.ps4EmulationMode.Auto'), value: 'auto' },
-                          { label: t('main.ps4EmulationMode.PS3'), value: 'false' },
-                          { label: t('main.ps4EmulationMode.PS4'), value: 'true' },
-                        ]}
-                        value={ps4OrPs5Mode}
-                        onChange={(val) => {
-                          const mode = val as Ps4ModeValue;
-                          setPs4OrPs5Mode(mode);
-                          syncToProfile({ ps4OrPs5Mode: mode });
-                        }}
-                      />
-                    </Input.Wrapper>
-                  )}
-                </>
-              )}
-            </Stack>
-          )}
-          {currentEmulMode === 'bluetooth' && (
-            <DropdownBox
-              title="activation.bluetooth"
-              e={proto.BluetoothMode}
-              val={bluetoothMode}
-              label="bluetooth"
-              dispatch={(mode) => {
-                setBluetoothMode(mode);
-                syncToProfile({ bluetoothMode: mode });
-              }}
-            />
-          )}
-        </Stack>
-
-        <Divider />
-
-        {/* Step 2: Controller Sources */}
-        <ControllerSourcesEditor
-          assignments={hostAssignments}
-          slotIds={getProfileWideSlotIds([hostAssignments])[0]}
-          onAddSource={addHostSource}
-          onRemoveSource={removeHostSource}
-          onUpdateSource={updateHostSource}
-          hasUsbHost={hasUsbHost}
-          hasBluetooth={hasBluetooth}
-          hasMidi={hasMidi}
-          hasWii={hasWii}
-          hasPsx={hasPsx}
-          hasSnes={hasSnes}
-          hasJoybus={hasJoybus}
-        />
-
-        <Switch
-          size="xs"
-          label={t('assignments.localInputs')}
-          description={t('assignments.localInputsDesc')}
-          checked={claimLocalInputs}
-          onChange={(evt) => {
-            const claim = evt.currentTarget.checked;
-            setClaimLocalInputs(claim);
-            setClaimLocalInputsSet(true);
-            syncToProfile({ claimLocalInputs: claim });
-          }}
-        />
-
-        <Divider />
-
-        {/* Step 3: Activation Trigger */}
-        <Stack gap={4}>
-          <Text size="sm" fw={600}>
-            {t('assignments.step3_title')}
-          </Text>
-          <Select
-            size="xs"
-            value={triggerType}
-            onChange={(val) => {
-              const mode = (val as 'always' | 'input' | 'inputAnyTime') ?? 'always';
-              setTriggerType(mode);
-              syncToProfile({ triggerType: mode });
-            }}
-            data={[
-              { value: 'always', label: t('assignments.trigger.always') },
-              { value: 'input', label: t('assignments.trigger.boot') },
-              { value: 'inputAnyTime', label: t('assignments.trigger.anytime') },
-            ]}
-          />
-          {triggerType !== 'always' && (
-            <Stack gap={4} mt="xs">
-              <SantrollerInput
-                axis={false}
-                button
-                type={deviceToEmulate}
-                mode={
-                  profile.opts?.faceButtonMappingMode ?? proto.FaceButtonMappingMode.LegendBased
-                }
-                legendMode={readStoredLegendMode()}
-                input={triggerInput ?? {}}
-                dispatch={(input) => {
-                  setTriggerInput(input);
-                  syncToProfile({ triggerInput: input });
-                }}
-              />
-            </Stack>
-          )}
-        </Stack>
-
-        <Divider />
-
-        <Group justify="space-between" mt="sm">
-          <Button variant="subtle" color="gray" onClick={onSkip}>
-            {t('assignments.setup_wizard_skip')}
-          </Button>
-          <Button
-            variant="filled"
-            color="blue"
-            leftSection={<IconCheck size={16} />}
-            onClick={handleApply}
-          >
-            {t('assignments.setup_wizard_apply')}
-          </Button>
-        </Group>
-      </Stack>
-    </Card>
-  );
-}
-
 // Buttons to load the defaults for each device. Device labels show live status, so this is its own
 // component to keep status updates from re-rendering the whole profile.
 // The devices and profile slots defaults can be loaded for, under one heading in the load
@@ -11676,25 +10750,10 @@ function useExpandedCards(profileIdx: number, count: number) {
   };
 }
 
-// Compact cards drop the edit button off collapsed cards (the summary, title and chevron all open them) and
-// tighten the padding, so more of a long list fits on screen. One setting for every list, kept between runs.
-function useCompactCards() {
-  return useLocalStorage({ key: 'compactCards', defaultValue: false });
-}
-
 function ExpandCollapseAll({ cards }: { cards: ReturnType<typeof useExpandedCards> }) {
   const { t } = useTranslation();
-  const [compact, setCompact] = useCompactCards();
   return (
     <Group gap={4}>
-      <Button
-        size="xs"
-        variant={compact ? 'light' : 'subtle'}
-        leftSection={<IconLayoutList size={14} />}
-        onClick={() => setCompact(!compact)}
-      >
-        {t('main.compact')}
-      </Button>
       <Button
         size="xs"
         variant="subtle"
@@ -11717,36 +10776,38 @@ function ExpandCollapseAll({ cards }: { cards: ReturnType<typeof useExpandedCard
   );
 }
 
-function Profile({ profileIdx }: { profileIdx: number }) {
-  const errorIcon = <IconExclamationCircle />;
-  const [opened, { open, close }] = useDisclosure(false);
-  const [deleteProfileOpened, { open: openDeleteProfile, close: closeDeleteProfile }] =
-    useDisclosure(false);
+const GUITAR_SUBTYPES: (proto.SubType | null | undefined)[] = [
+  proto.SubType.GuitarHeroGuitar,
+  proto.SubType.RockBandGuitar,
+  proto.SubType.LiveGuitar,
+];
+
+// A profile's own options. Settings shared by every profile are on the Controller Settings page.
+function ProfileSettings({
+  profileIdx,
+  legendMode,
+  setLegendMode,
+}: {
+  profileIdx: number;
+  legendMode: LegendMode;
+  setLegendMode: (mode: LegendMode) => void;
+}) {
+  const { t } = useTranslation();
   // A device type change that would drop mappings the new type has no outputs for, held until confirmed
   const [pendingSubType, setPendingSubType] = useState<{
     subType: proto.SubType;
     dropped: number;
   } | null>(null);
-  const { t } = useTranslation();
   const profiles = useConfigStore((state) => state.config.profiles!);
   const updateProfile = useConfigStore((state) => state.updateProfile);
-  const deleteProfile = useConfigStore((state) => state.deleteProfile);
-  const cloneProfile = useConfigStore((state) => state.cloneProfile);
-  const loadDefaults = useConfigStore((state) => state.loadDefaults);
-  const connected = useConfigStore((state) => state.connected);
-  const testLed = useConfigStore((state) => state.testLed);
-  const [legendMode, setLegendMode] = useState<LegendMode>(readStoredLegendMode);
-  const deviceTypes = useDeviceTypes();
-  const [defaultTarget, setDefaultTarget] = useState<DeviceStatus | ProfileSlot | undefined>(
-    undefined
-  );
-  const [defaultPreset, setDefaultPreset] = useState<string>('');
   const simpleMode = useConfigStore((state) => state.simpleMode);
+  const deviceTypes = useDeviceTypes();
+  const hasBluetooth = deviceTypes.includes('bt');
+  const hasWii = deviceTypes.includes('wii');
+  const hasPsx = deviceTypes.includes('psx');
   const profile = profiles[profileIdx];
-  // Only lights its LEDs while no other profile is active, so it has no rules or inputs
-  const standby = !!profile?.opts.standbyLighting;
-  // Its mappings and LEDs are added to every other profile, so it has no rules or output of its own
-  const isGlobal = !!profile?.opts.globalProfile;
+  const standby = !!profile.opts.standbyLighting;
+  const isGlobal = !!profile.opts.globalProfile;
   const hasGlobalProfile = profiles.some((x) => x.opts.globalProfile);
   const mic = profile.opts.deviceToEmulate === proto.SubType.Microphone;
   const standbySources = (profile?.assignments ?? []).flatMap((list) => list.assignments ?? []);
@@ -11760,222 +10821,17 @@ function Profile({ profileIdx }: { profileIdx: number }) {
       { ...profile, assignments: sources.map((source) => ({ assignments: [source] })) },
       profileIdx
     );
-  const profileSlots = useMemo(() => getProfileSlots(profile, t), [profile, t]);
-  const ruleCards = useExpandedCards(profileIdx, profile?.assignments?.length ?? 0);
-  const mappingCards = useExpandedCards(profileIdx, profile?.mappings?.length ?? 0);
-  const ledCards = useExpandedCards(profileIdx, profile?.leds?.length ?? 0);
-  const ruleSelection = useIndexSelection(profileIdx, profile?.assignments?.length ?? 0);
-  const mappingSelection = useIndexSelection(profileIdx, profile?.mappings?.length ?? 0);
-  const ledSelection = useIndexSelection(profileIdx, profile?.leds?.length ?? 0);
-  // The selected mappings or LEDs being copied to another profile
-  const [copying, setCopying] = useState<{ mappings?: number[]; leds?: number[] } | null>(null);
-  const [groupDrag, setGroupDrag] = useState<{
-    key: 'assignments' | 'mappings' | 'leds';
-    active: number;
-    group: number[];
-  } | null>(null);
-  const cardsRootRef = useSkipOffscreenCards();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor)
+  const guitar = GUITAR_SUBTYPES.includes(profile.opts.deviceToEmulate);
+  const rpcs3Passthrough = RPCS3_PASSTHROUGH_SUBTYPES.includes(profile.opts.deviceToEmulate);
+  const hasAdvanced = !simpleMode && !standby && !isGlobal && (!mic || rpcs3Passthrough);
+  // Starts open when something in it was changed, so it isn't missed
+  const [advancedOpened, { toggle: toggleAdvanced }] = useDisclosure(
+    (!mic && !!profile.opts.minReportIntervalMs) ||
+      (guitar && !!profile.opts.queueInputs) ||
+      (rpcs3Passthrough && profile.opts.ps3OnRpcs3 === false)
   );
-  const hasBluetooth = deviceTypes.includes('bt');
-  const hasWii = deviceTypes.includes('wii');
-  const hasPsx = deviceTypes.includes('psx');
-  useEffect(() => {
-    localStorage.setItem('legendMode', LegendMode[legendMode]);
-  }, [legendMode]);
-  const lists = {
-    assignments: {
-      cards: ruleCards,
-      selection: ruleSelection,
-      i18n: 'rules',
-      title: 'assignments.rule_title',
-    },
-    mappings: {
-      cards: mappingCards,
-      selection: mappingSelection,
-      i18n: 'inputs',
-      title: 'inputs.mapping_title',
-    },
-    leds: { cards: ledCards, selection: ledSelection, i18n: 'leds', title: 'leds.item_title' },
-  } as const;
-  type ListKey = keyof typeof lists;
-  // Reorders (or deletes from) one of the profile's lists, keeping the open and selected cards on
-  // the items they were on
-  const reorderList = (key: ListKey, order: number[]) => {
-    lists[key].cards.reorder(order);
-    lists[key].selection.reorder(order);
-    updateProfile(
-      { ...profile, [key]: applyOrder<unknown>(profile[key] ?? [], order) },
-      profileIdx
-    );
-  };
-  const deleteFromList = (key: ListKey, idx: number) =>
-    reorderList(key, withoutGroupOrder(profile[key]?.length ?? 0, [idx]));
-  // Dragging a selected card brings the rest of the selection with it
-  const dragEndFor = (key: ListKey) => (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) {
-      return;
-    }
-    reorderList(
-      key,
-      dragOrder(
-        profile[key]?.length ?? 0,
-        lists[key].selection.selected,
-        active.id as number,
-        over.id as number
-      )
-    );
-  };
-  const selectionBar = (key: ListKey) => {
-    const { selection, i18n } = lists[key];
-    const count = profile[key]?.length ?? 0;
-    // Rules make the slots the other lists read, so only those lists are copied
-    const copyable = key !== 'assignments' && profiles.length > 1;
-    // Turns the selected inputs off, or back on once they all are
-    const enabling =
-      key === 'mappings' && selection.selected.every((idx) => profile.mappings?.[idx]?.disabled);
-    return (
-      !simpleMode && (
-        <SelectionBar
-          total={count}
-          selected={selection.selected.length}
-          onSelectAll={selection.selectAll}
-          onMoveToStart={() => reorderList(key, groupToStartOrder(count, selection.selected))}
-          onMoveToEnd={() => reorderList(key, groupToEndOrder(count, selection.selected))}
-          onDelete={() => reorderList(key, withoutGroupOrder(count, selection.selected))}
-          deleteTitle={t(`selection.${i18n}.deleteTitle`)}
-          deleteDesc={t(`selection.${i18n}.deleteDesc`, { count: selection.selected.length })}
-          sticky={false}
-        >
-          {key === 'mappings' && (
-            <Button
-              size="xs"
-              variant="light"
-              leftSection={enabling ? <IconPlayerPlay size={14} /> : <IconPlayerPause size={14} />}
-              onClick={() =>
-                updateProfile(
-                  {
-                    ...profile,
-                    mappings: profile.mappings?.map((mapping, idx) =>
-                      selection.isSelected(idx)
-                        ? { ...mapping, disabled: enabling ? undefined : true }
-                        : mapping
-                    ),
-                  },
-                  profileIdx
-                )
-              }
-            >
-              {enabling ? t('selection.enable') : t('selection.disable')}
-            </Button>
-          )}
-          {copyable && (
-            <Button
-              size="xs"
-              variant="light"
-              leftSection={<IconCopy size={14} />}
-              onClick={() => setCopying({ [key]: selection.selected })}
-            >
-              {t('selection.copyTo.button')}
-            </Button>
-          )}
-        </SelectionBar>
-      )
-    );
-  };
-  // Props that make a list's card selectable, outside the customer tool
-  const selectProps = (key: ListKey, idx: number) =>
-    simpleMode
-      ? {}
-      : {
-          selected: lists[key].selection.isSelected(idx),
-          onSelect: (on: boolean) => lists[key].selection.select(idx, on),
-          placeholder: inGroupDrag(key, idx),
-        };
-  // Dragging a selected card while others are selected moves them all. They stay where they are,
-  // faded, while a preview of the group follows the pointer.
-  const inGroupDrag = (key: ListKey, idx: number) =>
-    groupDrag?.key === key && groupDrag.group.includes(idx);
-  // Group drags preview the whole group moving, the way it'll be dropped
-  const sortingStrategy = (key: ListKey) =>
-    groupDrag?.key === key ? groupSortingStrategy(groupDrag.group) : rectSortingStrategy;
-  const dndProps = (key: ListKey) => ({
-    sensors,
-    // The group preview hangs off the pointer rather than standing in for the card, so its centre
-    // isn't where the group is being dropped. Aim with the pointer instead.
-    collisionDetection: groupDrag?.key === key ? closestToPointer : closestCenter,
-    onDragStart: ({ active }: DragStartEvent) => {
-      const group = lists[key].selection.selected;
-      if (group.length > 1 && group.includes(active.id as number)) {
-        setGroupDrag({ key, active: active.id as number, group });
-      }
-    },
-    onDragCancel: () => setGroupDrag(null),
-    onDragEnd: (event: DragEndEvent) => {
-      setGroupDrag(null);
-      dragEndFor(key)(event);
-    },
-  });
-  // Only mounted for group drags, as a mounted overlay replaces the card that follows the pointer
-  // when dragging a single card
-  const dragPreview = (key: ListKey) =>
-    groupDrag?.key === key && (
-      <DragOverlay modifiers={[anchorPreviewToPointer]}>
-        <GroupDragPreview
-          titles={groupDrag.group.map((idx) => t(lists[key].title, { num: idx + 1 }))}
-        />
-      </DragOverlay>
-    );
   return (
-    <div ref={cardsRootRef} className={pageClasses.cardsRoot}>
-      {copying && (
-        <CopyToProfileModal
-          opened
-          onClose={() => setCopying(null)}
-          profileIdx={profileIdx}
-          items={copying}
-        />
-      )}
-      <Modal opened={opened} onClose={close} title={t('defaults_dialog.title')} centered>
-        {t('defaults_dialog.desc')}
-        <Space h="md" />
-        {presetsFor(profile.opts.deviceToEmulate).length > 0 && (
-          <>
-            <Select
-              label={t('defaults_dialog.preset')}
-              description={t('defaults_dialog.preset_desc')}
-              data={[
-                { value: '', label: t('defaults_dialog.preset_none') },
-                ...presetsFor(profile.opts.deviceToEmulate).map((preset) => ({
-                  value: preset.id,
-                  label: t(`defaults_dialog.presets.${preset.id}`),
-                })),
-              ]}
-              value={defaultPreset}
-              onChange={(value) => setDefaultPreset(value ?? '')}
-              allowDeselect={false}
-            />
-            <Space h="md" />
-          </>
-        )}
-        <Flex justify="flex-end">
-          <Group align="flex-end">
-            <Button
-              onClick={() => {
-                loadDefaults(defaultTarget, defaultPreset || undefined);
-                close();
-              }}
-              color="red"
-            >
-              {t('defaults_dialog.confirm')}
-            </Button>
-            <Button onClick={close}>{t('common.cancel')}</Button>
-          </Group>
-        </Flex>
-      </Modal>
+    <Box maw={720}>
       <Modal
         opened={pendingSubType != null}
         onClose={() => setPendingSubType(null)}
@@ -12011,62 +10867,8 @@ function Profile({ profileIdx }: { profileIdx: number }) {
           </Group>
         </Flex>
       </Modal>
-      <Modal
-        opened={deleteProfileOpened}
-        onClose={closeDeleteProfile}
-        title={t('delete_profile_dialog.title')}
-        centered
-      >
-        {profile?.opts?.name
-          ? t('delete_profile_dialog.desc_named', {
-              name: profile.opts.name,
-              defaultValue: t('delete_profile_dialog.desc'),
-            })
-          : t('delete_profile_dialog.desc')}
-        <Space h="md" />
-        <Flex justify="flex-end">
-          <Group align="flex-end">
-            <Button
-              onClick={() => {
-                deleteProfile(profileIdx);
-                closeDeleteProfile();
-              }}
-              color="red"
-            >
-              {t('delete_profile_dialog.confirm')}
-            </Button>
-            <Button onClick={closeDeleteProfile}>{t('common.cancel')}</Button>
-          </Group>
-        </Flex>
-      </Modal>
-      <Space h="md" />
       {!simpleMode && (
         <>
-          <Group gap="xs" align="center">
-            <Title order={2}>{t('main.settings')}</Title>
-            {!standby && !isGlobal && (
-              <ActionIcon
-                color="blue"
-                title={t('main.clone_profile')}
-                onClick={() => cloneProfile(profileIdx)}
-              >
-                <IconCopy style={{ width: '70%', height: '70%' }} />
-              </ActionIcon>
-            )}
-            <ActionIcon color="red" title={t('main.delete_profile')} onClick={openDeleteProfile}>
-              <IconTrash style={{ width: '70%', height: '70%' }} />
-            </ActionIcon>
-          </Group>
-          {/* Device wide settings that are about the controller, which is never standby lighting */}
-          {!standby && !isGlobal && !mic && (
-            <>
-              <Space h="md" />
-              <DeviceIdentitySettings />
-              <Space h="md" />
-              <XboxOneLegacyAdapterSetting />
-            </>
-          )}
-          <Space h="md" />
           <TextInput
             value={profile.opts.name}
             onChange={(e) =>
@@ -12105,16 +10907,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
             </>
           )}
         </>
-      )}
-      {standby && (
-        <Alert variant="light" icon={<IconMoon size={16} />} mt="md">
-          {t('main.standbyLighting.description')}
-        </Alert>
-      )}
-      {isGlobal && (
-        <Alert variant="light" icon={<IconWorld size={16} />} mt="md">
-          {t('main.globalProfile.description')}
-        </Alert>
       )}
       {!standby && !isGlobal && !simpleMode && hasGlobalProfile && (
         <>
@@ -12327,12 +11119,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
           </>
         )}
 
-      {!simpleMode && !mic && (
-        <>
-          <Space h="md" />
-          <InactivitySettings />
-        </>
-      )}
       {hasBluetooth && !simpleMode && !standby && !isGlobal && !mic && (
         <>
           <Space h="md" />
@@ -12347,32 +11133,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                   opts: {
                     ...profile.opts,
                     disconnectBluetoothOnSuspend: event.currentTarget.checked,
-                  },
-                },
-                profileIdx
-              )
-            }
-          />
-        </>
-      )}
-      {!simpleMode && !standby && !isGlobal && !mic && (
-        <>
-          <Space h="md" />
-          <NumberInput
-            label={t('main.minReportInterval.label')}
-            description={t('main.minReportInterval.description')}
-            min={0}
-            max={50}
-            step={1}
-            allowDecimal={false}
-            value={profile.opts.minReportIntervalMs ?? 0}
-            onChange={(val) =>
-              updateProfile(
-                {
-                  ...profile,
-                  opts: {
-                    ...profile.opts,
-                    minReportIntervalMs: Math.min(50, Math.max(0, Math.round(Number(val) || 0))),
                   },
                 },
                 profileIdx
@@ -12408,67 +11168,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                     profileIdx
                   );
                 }}
-              />
-              <Space h="md" />
-              <Switch
-                label={t('main.queueInputs.label')}
-                description={t('main.queueInputs.description')}
-                checked={!!profile.opts.queueInputs}
-                onChange={(event) =>
-                  updateProfile(
-                    {
-                      ...profile,
-                      opts: { ...profile.opts, queueInputs: event.currentTarget.checked },
-                    },
-                    profileIdx
-                  )
-                }
-              />
-              {profile.opts.queueInputs && (
-                <>
-                  <Space h="md" />
-                  <NumberInput
-                    label={t('main.dequeueInterval.label')}
-                    description={t('main.dequeueInterval.description', {
-                      fps: Math.floor(10000 / Math.max(profile.opts.dequeueInterval100us ?? 10, 1)),
-                    })}
-                    decimalScale={1}
-                    step={0.1}
-                    min={0.1}
-                    value={(profile.opts.dequeueInterval100us ?? 10) / 10}
-                    onChange={(val) =>
-                      updateProfile(
-                        {
-                          ...profile,
-                          opts: {
-                            ...profile.opts,
-                            dequeueInterval100us: Math.max(1, Math.round(Number(val) * 10)),
-                          },
-                        },
-                        profileIdx
-                      )
-                    }
-                  />
-                </>
-              )}
-            </>
-          )}
-          {RPCS3_PASSTHROUGH_SUBTYPES.includes(profile.opts.deviceToEmulate) && (
-            <>
-              <Space h="md" />
-              <Switch
-                label={t('main.ps3OnRpcs3.label')}
-                description={t('main.ps3OnRpcs3.description')}
-                checked={profile.opts.ps3OnRpcs3 ?? true}
-                onChange={(event) =>
-                  updateProfile(
-                    {
-                      ...profile,
-                      opts: { ...profile.opts, ps3OnRpcs3: event.currentTarget.checked },
-                    },
-                    profileIdx
-                  )
-                }
               />
             </>
           )}
@@ -12532,8 +11231,571 @@ function Profile({ profileIdx }: { profileIdx: number }) {
               />
             </>
           )}
+        </>
+      )}
+      {hasAdvanced && (
+        <>
+          <Space h="lg" />
+          <Button
+            variant="subtle"
+            size="xs"
+            px={4}
+            aria-expanded={advancedOpened}
+            rightSection={
+              <IconChevronDown
+                size={14}
+                style={{ transform: advancedOpened ? 'rotate(180deg)' : undefined }}
+              />
+            }
+            onClick={toggleAdvanced}
+          >
+            {t('main.advanced_settings')}
+          </Button>
+          {advancedOpened && (
+            <>
+              {guitar && (
+                <>
+                  {' '}
+                  <Space h="md" />
+                  <Switch
+                    label={t('main.queueInputs.label')}
+                    description={t('main.queueInputs.description')}
+                    checked={!!profile.opts.queueInputs}
+                    onChange={(event) =>
+                      updateProfile(
+                        {
+                          ...profile,
+                          opts: { ...profile.opts, queueInputs: event.currentTarget.checked },
+                        },
+                        profileIdx
+                      )
+                    }
+                  />
+                  {profile.opts.queueInputs && (
+                    <>
+                      <Space h="md" />
+                      <NumberInput
+                        label={t('main.dequeueInterval.label')}
+                        description={t('main.dequeueInterval.description', {
+                          fps: Math.floor(
+                            10000 / Math.max(profile.opts.dequeueInterval100us ?? 10, 1)
+                          ),
+                        })}
+                        decimalScale={1}
+                        step={0.1}
+                        min={0.1}
+                        value={(profile.opts.dequeueInterval100us ?? 10) / 10}
+                        onChange={(val) =>
+                          updateProfile(
+                            {
+                              ...profile,
+                              opts: {
+                                ...profile.opts,
+                                dequeueInterval100us: Math.max(1, Math.round(Number(val) * 10)),
+                              },
+                            },
+                            profileIdx
+                          )
+                        }
+                      />
+                    </>
+                  )}
+                </>
+              )}
+              {RPCS3_PASSTHROUGH_SUBTYPES.includes(profile.opts.deviceToEmulate) && (
+                <>
+                  <Space h="md" />
+                  <Switch
+                    label={t('main.ps3OnRpcs3.label')}
+                    description={t('main.ps3OnRpcs3.description')}
+                    checked={profile.opts.ps3OnRpcs3 ?? true}
+                    onChange={(event) =>
+                      updateProfile(
+                        {
+                          ...profile,
+                          opts: { ...profile.opts, ps3OnRpcs3: event.currentTarget.checked },
+                        },
+                        profileIdx
+                      )
+                    }
+                  />
+                </>
+              )}
+              {!mic && (
+                <>
+                  <Space h="md" />
+                  <NumberInput
+                    label={t('main.minReportInterval.label')}
+                    description={t('main.minReportInterval.description')}
+                    min={0}
+                    max={50}
+                    step={1}
+                    allowDecimal={false}
+                    value={profile.opts.minReportIntervalMs ?? 0}
+                    onChange={(val) =>
+                      updateProfile(
+                        {
+                          ...profile,
+                          opts: {
+                            ...profile.opts,
+                            minReportIntervalMs: Math.min(
+                              50,
+                              Math.max(0, Math.round(Number(val) || 0))
+                            ),
+                          },
+                        },
+                        profileIdx
+                      )
+                    }
+                  />
+                </>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </Box>
+  );
+}
 
-          <Divider my="xl" />
+const PROFILE_TAB_LABELS: Record<ProfileTab, string> = {
+  inputs: 'inputs.title',
+  leds: 'leds.section_title',
+  assignments: 'assignments.title',
+  settings: 'main.settings',
+};
+
+function Profile({ profileIdx }: { profileIdx: number }) {
+  const errorIcon = <IconExclamationCircle />;
+  const [opened, { open, close }] = useDisclosure(false);
+  const [deleteProfileOpened, { open: openDeleteProfile, close: closeDeleteProfile }] =
+    useDisclosure(false);
+  const { t } = useTranslation();
+  const profiles = useConfigStore((state) => state.config.profiles!);
+  const updateProfile = useConfigStore((state) => state.updateProfile);
+  const deleteProfile = useConfigStore((state) => state.deleteProfile);
+  const cloneProfile = useConfigStore((state) => state.cloneProfile);
+  const loadDefaults = useConfigStore((state) => state.loadDefaults);
+  const connected = useConfigStore((state) => state.connected);
+  const testLed = useConfigStore((state) => state.testLed);
+  const [legendMode, setLegendMode] = useState<LegendMode>(readStoredLegendMode);
+  const deviceTypes = useDeviceTypes();
+  const [defaultTarget, setDefaultTarget] = useState<DeviceStatus | ProfileSlot | undefined>(
+    undefined
+  );
+  const [defaultPreset, setDefaultPreset] = useState<string>('');
+  const simpleMode = useConfigStore((state) => state.simpleMode);
+  const profile = profiles[profileIdx];
+  // Only lights its LEDs while no other profile is active, so it has no rules or inputs
+  const standby = !!profile?.opts.standbyLighting;
+  // Its mappings and LEDs are added to every other profile, so it has no rules or output of its own
+  const isGlobal = !!profile?.opts.globalProfile;
+  const tabs = profileTabs(profile, simpleMode);
+  // In the URL so that guides can link to one, and it stays the same when switching profiles
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = pickProfileTab(tabs, searchParams.get('tab'));
+  // Flagged on the tab, as the warnings themselves are only seen once it's open
+  const assignmentProblem = useMemo(
+    () =>
+      !profile.assignments?.length ||
+      (profile.opts.deviceSlotIdVersion ?? 0) < 2 ||
+      profile.assignments.some(
+        (list, listIdx) =>
+          !list.assignments?.some(isTarget) || !!findRuleShadow(profiles, profileIdx, listIdx)
+      ) ||
+      isGhostProfile(profiles, profileIdx),
+    [profile, profiles, profileIdx]
+  );
+  const profileSlots = useMemo(() => getProfileSlots(profile, t), [profile, t]);
+  const ruleCards = useExpandedCards(profileIdx, profile?.assignments?.length ?? 0);
+  const activeInput = useActiveIndex(profile?.mappings?.length ?? 0);
+  const activeLed = useActiveIndex(profile?.leds?.length ?? 0);
+  // With no room beside the list, the editor slides over it once an item is picked
+  const splitFits = useMediaQuery('(min-width: 68em)', true, { getInitialValueInEffect: false });
+  const [editorOpened, { open: openEditor, close: closeEditor }] = useDisclosure(false);
+  const ruleSelection = useIndexSelection(profileIdx, profile?.assignments?.length ?? 0);
+  const mappingSelection = useIndexSelection(profileIdx, profile?.mappings?.length ?? 0);
+  const ledSelection = useIndexSelection(profileIdx, profile?.leds?.length ?? 0);
+  // The selected mappings or LEDs being copied to another profile
+  const [copying, setCopying] = useState<{ mappings?: number[]; leds?: number[] } | null>(null);
+  const [groupDrag, setGroupDrag] = useState<{
+    key: 'assignments' | 'mappings' | 'leds';
+    active: number;
+    group: number[];
+  } | null>(null);
+  const cardsRootRef = useSkipOffscreenCards();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor)
+  );
+  const hasBluetooth = deviceTypes.includes('bt');
+  const hasWii = deviceTypes.includes('wii');
+  const hasPsx = deviceTypes.includes('psx');
+  useEffect(() => {
+    localStorage.setItem('legendMode', LegendMode[legendMode]);
+  }, [legendMode]);
+  const lists = {
+    assignments: {
+      cards: ruleCards,
+      selection: ruleSelection,
+      i18n: 'rules',
+      title: 'assignments.rule_title',
+    },
+    mappings: {
+      cards: activeInput,
+      selection: mappingSelection,
+      i18n: 'inputs',
+      title: 'inputs.mapping_title',
+    },
+    leds: { cards: activeLed, selection: ledSelection, i18n: 'leds', title: 'leds.item_title' },
+  } as const;
+  type ListKey = keyof typeof lists;
+  // Reorders (or deletes from) one of the profile's lists, keeping the open and selected cards on
+  // the items they were on
+  const reorderList = (key: ListKey, order: number[]) => {
+    lists[key].cards.reorder(order);
+    lists[key].selection.reorder(order);
+    updateProfile(
+      { ...profile, [key]: applyOrder<unknown>(profile[key] ?? [], order) },
+      profileIdx
+    );
+  };
+  const deleteFromList = (key: ListKey, idx: number) =>
+    reorderList(key, withoutGroupOrder(profile[key]?.length ?? 0, [idx]));
+  // Dragging a selected card brings the rest of the selection with it
+  const dragEndFor = (key: ListKey) => (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) {
+      return;
+    }
+    reorderList(
+      key,
+      dragOrder(
+        profile[key]?.length ?? 0,
+        lists[key].selection.selected,
+        active.id as number,
+        over.id as number
+      )
+    );
+  };
+  const selectionBar = (key: ListKey) => {
+    const { selection, i18n } = lists[key];
+    const count = profile[key]?.length ?? 0;
+    // Rules make the slots the other lists read, so only those lists are copied
+    const copyable = key !== 'assignments' && profiles.length > 1;
+    // Turns the selected inputs off, or back on once they all are
+    const enabling =
+      key === 'mappings' && selection.selected.every((idx) => profile.mappings?.[idx]?.disabled);
+    return (
+      !simpleMode && (
+        <SelectionBar
+          total={count}
+          selected={selection.selected.length}
+          onSelectAll={selection.selectAll}
+          onMoveToStart={() => reorderList(key, groupToStartOrder(count, selection.selected))}
+          onMoveToEnd={() => reorderList(key, groupToEndOrder(count, selection.selected))}
+          onDelete={() => reorderList(key, withoutGroupOrder(count, selection.selected))}
+          deleteTitle={t(`selection.${i18n}.deleteTitle`)}
+          deleteDesc={t(`selection.${i18n}.deleteDesc`, { count: selection.selected.length })}
+          sticky={false}
+        >
+          {key === 'mappings' && (
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={enabling ? <IconPlayerPlay size={14} /> : <IconPlayerPause size={14} />}
+              onClick={() =>
+                updateProfile(
+                  {
+                    ...profile,
+                    mappings: profile.mappings?.map((mapping, idx) =>
+                      selection.isSelected(idx)
+                        ? { ...mapping, disabled: enabling ? undefined : true }
+                        : mapping
+                    ),
+                  },
+                  profileIdx
+                )
+              }
+            >
+              {enabling ? t('selection.enable') : t('selection.disable')}
+            </Button>
+          )}
+          {copyable && (
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<IconCopy size={14} />}
+              onClick={() => setCopying({ [key]: selection.selected })}
+            >
+              {t('selection.copyTo.button')}
+            </Button>
+          )}
+        </SelectionBar>
+      )
+    );
+  };
+  // Props that make a list's card selectable, outside the customer tool
+  const selectProps = (key: ListKey, idx: number) =>
+    simpleMode
+      ? {}
+      : {
+          selected: lists[key].selection.isSelected(idx),
+          onSelect: (on: boolean) => lists[key].selection.select(idx, on),
+          placeholder: inGroupDrag(key, idx),
+        };
+  // Dragging a selected card while others are selected moves them all. They stay where they are,
+  // faded, while a preview of the group follows the pointer.
+  const inGroupDrag = (key: ListKey, idx: number) =>
+    groupDrag?.key === key && groupDrag.group.includes(idx);
+  // Group drags preview the whole group moving, the way it'll be dropped
+  const sortingStrategy = (key: ListKey) =>
+    groupDrag?.key === key ? groupSortingStrategy(groupDrag.group) : rectSortingStrategy;
+  const dndProps = (key: ListKey) => ({
+    sensors,
+    // The group preview hangs off the pointer rather than standing in for the card, so its centre
+    // isn't where the group is being dropped. Aim with the pointer instead.
+    collisionDetection: groupDrag?.key === key ? closestToPointer : closestCenter,
+    onDragStart: ({ active }: DragStartEvent) => {
+      const group = lists[key].selection.selected;
+      if (group.length > 1 && group.includes(active.id as number)) {
+        setGroupDrag({ key, active: active.id as number, group });
+      }
+    },
+    onDragCancel: () => setGroupDrag(null),
+    onDragEnd: (event: DragEndEvent) => {
+      setGroupDrag(null);
+      dragEndFor(key)(event);
+    },
+  });
+  // Only mounted for group drags, as a mounted overlay replaces the card that follows the pointer
+  // when dragging a single card
+  const dragPreview = (key: ListKey) =>
+    groupDrag?.key === key && (
+      <DragOverlay modifiers={[anchorPreviewToPointer]}>
+        <GroupDragPreview
+          titles={groupDrag.group.map((idx) => t(lists[key].title, { num: idx + 1 }))}
+        />
+      </DragOverlay>
+    );
+  const editedInput = profile.mappings?.[activeInput.active];
+  const inputEditor = editedInput && (
+    <SantrollerMapping
+      // So nothing half edited carries over to another input
+      key={activeInput.active}
+      mapping={editedInput}
+      type={profile.opts.deviceToEmulate}
+      profileIdx={profileIdx}
+      mappingIdx={activeInput.active}
+      mode={profile.opts.faceButtonMappingMode}
+      legendMode={legendMode}
+      dispatch={(val) =>
+        updateProfile(
+          {
+            ...profile,
+            mappings: profile.mappings!.map((x, i) => (i === activeInput.active ? val : x)),
+          },
+          profileIdx
+        )
+      }
+      deleteInput={() => {
+        closeEditor();
+        deleteFromList('mappings', activeInput.active);
+      }}
+      copyInput={() =>
+        updateProfile(
+          { ...profile, mappings: [...profile.mappings!, { ...editedInput }] },
+          profileIdx
+        )
+      }
+    />
+  );
+  const editedLed = profile.leds?.[activeLed.active];
+  const ledEditor = editedLed && (
+    <SantrollerLed
+      key={activeLed.active}
+      led={editedLed}
+      profileIdx={profileIdx}
+      ledIdx={activeLed.active}
+      mode={profile.opts.faceButtonMappingMode}
+      type={profile.opts.deviceToEmulate}
+      standby={standby}
+      legendMode={legendMode}
+      dispatch={(val) =>
+        updateProfile(
+          { ...profile, leds: profile.leds!.map((x, i) => (i === activeLed.active ? val : x)) },
+          profileIdx
+        )
+      }
+      deleteLed={() => {
+        closeEditor();
+        deleteFromList('leds', activeLed.active);
+      }}
+      copyInput={() =>
+        updateProfile({ ...profile, leds: [...profile.leds!, { ...editedLed }] }, profileIdx)
+      }
+    />
+  );
+  // Props for a list's row
+  const rowProps = (key: 'mappings' | 'leds', idx: number) => ({
+    ...selectProps(key, idx),
+    active: (splitFits || editorOpened) && lists[key].cards.active === idx,
+    onOpen: () => {
+      lists[key].cards.open(idx);
+      openEditor();
+    },
+  });
+  return (
+    <div ref={cardsRootRef} className={pageClasses.cardsRoot}>
+      {copying && (
+        <CopyToProfileModal
+          opened
+          onClose={() => setCopying(null)}
+          profileIdx={profileIdx}
+          items={copying}
+        />
+      )}
+      <Modal opened={opened} onClose={close} title={t('defaults_dialog.title')} centered>
+        {t('defaults_dialog.desc')}
+        <Space h="md" />
+        {presetsFor(profile.opts.deviceToEmulate).length > 0 && (
+          <>
+            <Select
+              label={t('defaults_dialog.preset')}
+              description={t('defaults_dialog.preset_desc')}
+              data={[
+                { value: '', label: t('defaults_dialog.preset_none') },
+                ...presetsFor(profile.opts.deviceToEmulate).map((preset) => ({
+                  value: preset.id,
+                  label: t(`defaults_dialog.presets.${preset.id}`),
+                })),
+              ]}
+              value={defaultPreset}
+              onChange={(value) => setDefaultPreset(value ?? '')}
+              allowDeselect={false}
+            />
+            <Space h="md" />
+          </>
+        )}
+        <Flex justify="flex-end">
+          <Group align="flex-end">
+            <Button
+              onClick={() => {
+                loadDefaults(defaultTarget, defaultPreset || undefined);
+                close();
+              }}
+              color="red"
+            >
+              {t('defaults_dialog.confirm')}
+            </Button>
+            <Button onClick={close}>{t('common.cancel')}</Button>
+          </Group>
+        </Flex>
+      </Modal>
+      <Modal
+        opened={deleteProfileOpened}
+        onClose={closeDeleteProfile}
+        title={t('delete_profile_dialog.title')}
+        centered
+      >
+        {profile?.opts?.name
+          ? t('delete_profile_dialog.desc_named', {
+              name: profile.opts.name,
+              defaultValue: t('delete_profile_dialog.desc'),
+            })
+          : t('delete_profile_dialog.desc')}
+        <Space h="md" />
+        <Flex justify="flex-end">
+          <Group align="flex-end">
+            <Button
+              onClick={() => {
+                deleteProfile(profileIdx);
+                closeDeleteProfile();
+              }}
+              color="red"
+            >
+              {t('delete_profile_dialog.confirm')}
+            </Button>
+            <Button onClick={closeDeleteProfile}>{t('common.cancel')}</Button>
+          </Group>
+        </Flex>
+      </Modal>
+      <Group gap="xs" align="center" wrap="nowrap" mb="sm">
+        <Title order={1} size="h2" style={{ overflowWrap: 'anywhere' }}>
+          {profile.opts.name || t('profileDefaults.name')}
+        </Title>
+        {!simpleMode && (
+          <>
+            {!standby && !isGlobal && (
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                title={t('main.clone_profile')}
+                aria-label={t('main.clone_profile')}
+                onClick={() => cloneProfile(profileIdx)}
+              >
+                <IconCopy size={18} />
+              </ActionIcon>
+            )}
+            <ActionIcon
+              variant="subtle"
+              color="red"
+              title={t('main.delete_profile')}
+              aria-label={t('main.delete_profile')}
+              onClick={openDeleteProfile}
+            >
+              <IconTrash size={18} />
+            </ActionIcon>
+          </>
+        )}
+      </Group>
+      {standby && (
+        <Alert variant="light" icon={<IconMoon size={16} />} mb="sm">
+          {t('main.standbyLighting.description')}
+        </Alert>
+      )}
+      {isGlobal && (
+        <Alert variant="light" icon={<IconWorld size={16} />} mb="sm">
+          {t('main.globalProfile.description')}
+        </Alert>
+      )}
+      {tabs.length > 0 && (
+        <Tabs
+          value={tab}
+          onChange={(value) => value && setSearchParams({ tab: value }, { replace: true })}
+          mb="md"
+        >
+          <Tabs.List>
+            {tabs.map((key) => (
+              <Tabs.Tab
+                key={key}
+                value={key}
+                rightSection={
+                  key === 'assignments' &&
+                  assignmentProblem && (
+                    <IconAlertTriangle
+                      size={14}
+                      color="var(--mantine-color-orange-6)"
+                      aria-label={t('main.needs_attention')}
+                    />
+                  )
+                }
+              >
+                {t(PROFILE_TAB_LABELS[key])}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs>
+      )}
+      {tab === 'settings' && (
+        <ProfileSettings
+          profileIdx={profileIdx}
+          legendMode={legendMode}
+          setLegendMode={setLegendMode}
+        />
+      )}
+      {tab === 'assignments' && (
+        <>
           <Table
             stickyHeader
             stickyHeaderOffset={STICKY_HEADER_OFFSET}
@@ -12546,9 +11808,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                   {/* Section header, sticky so adding stays in reach on long lists */}
                   <Group justify="space-between" align="center" gap="sm">
                     <Group gap="sm" align="center">
-                      <Title order={2} size="h3">
-                        {t('assignments.title')}
-                      </Title>
                       <Menu shadow="md" width={240}>
                         <Menu.Target>
                           <Button variant="filled" rightSection={<IconChevronDown size={14} />}>
@@ -12788,7 +12047,9 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                       </Menu>
                     </Group>
                     <Group gap="md" align="center">
-                      <ExpandCollapseAll cards={ruleCards} />
+                      {(profile.assignments?.length ?? 0) > 1 && (
+                        <ExpandCollapseAll cards={ruleCards} />
+                      )}
                       <Anchor
                         component={Link}
                         to="/guides/using-santroller?step=assignments"
@@ -12895,9 +12156,8 @@ function Profile({ profileIdx }: { profileIdx: number }) {
         </>
       )}
 
-      {!standby && !mic && (
+      {tab === 'inputs' && (
         <>
-          <Divider my="xl" />
           <Table
             stickyHeader
             stickyHeaderOffset={STICKY_HEADER_OFFSET}
@@ -12909,15 +12169,13 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                 <Table.Th>
                   <Group justify="space-between" align="center" gap="sm">
                     <Group gap="sm" align="center">
-                      <Title order={2} size="h3">
-                        {t('inputs.title')}
-                      </Title>
                       <DrumKitLayoutButton profileIdx={profileIdx} />
                       {!simpleMode && (
                         <>
                           <Button
                             variant="filled"
-                            onClick={() =>
+                            onClick={() => {
+                              openEditor();
                               updateProfile(
                                 {
                                   ...profile,
@@ -12936,8 +12194,8 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                                   ],
                                 },
                                 profileIdx
-                              )
-                            }
+                              );
+                            }}
                           >
                             {t('inputs.add')}
                           </Button>
@@ -12971,7 +12229,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                         </>
                       )}
                     </Group>
-                    <ExpandCollapseAll cards={mappingCards} />
                   </Group>
                   {selectionBar('mappings')}
                 </Table.Th>
@@ -12981,101 +12238,47 @@ function Profile({ profileIdx }: { profileIdx: number }) {
               <Table.Tr>
                 <Table.Td>
                   <Space h="md" />
-                  <div className={pageClasses.cardGrid}>
-                    {simpleMode &&
-                      profile.mappings?.map((mapping, mappingIdx) => (
-                        <SantrollerMapping
-                          key={mappingIdx}
-                          mapping={mapping}
-                          type={profile.opts.deviceToEmulate}
-                          profileIdx={profileIdx}
-                          mappingIdx={mappingIdx}
-                          expanded={mappingCards.isOpen(mappingIdx)}
-                          onToggleExpanded={() => mappingCards.toggle(mappingIdx)}
-                          legendMode={legendMode}
-                          mode={profile.opts.faceButtonMappingMode}
-                          dispatch={(val) => {
-                            updateProfile(
-                              {
-                                ...profile,
-                                mappings: [
-                                  ...profile.mappings!.map((cMapping, cMappingIdx) =>
-                                    cMappingIdx === mappingIdx ? val : cMapping
-                                  ),
-                                ],
-                              },
-                              profileIdx
-                            );
-                          }}
-                          deleteInput={() => deleteFromList('mappings', mappingIdx)}
-                          copyInput={() =>
-                            updateProfile(
-                              {
-                                ...profile,
-                                mappings: [...profile.mappings!, { ...mapping }],
-                              },
-                              profileIdx
-                            )
-                          }
-                        />
-                      ))}
-                    {!simpleMode && (
-                      <DndContext {...dndProps('mappings')}>
-                        <SortableContext
-                          items={profile.mappings!.map((_, mappingIdx) => mappingIdx)}
-                          strategy={sortingStrategy('mappings')}
-                        >
-                          {profile.mappings?.map((mapping, mappingIdx) => (
-                            <SantrollerMapping
-                              key={mappingIdx}
-                              mapping={mapping}
-                              type={profile.opts.deviceToEmulate}
-                              profileIdx={profileIdx}
-                              mappingIdx={mappingIdx}
-                              expanded={mappingCards.isOpen(mappingIdx)}
-                              onToggleExpanded={() => mappingCards.toggle(mappingIdx)}
-                              mode={profile.opts.faceButtonMappingMode}
-                              legendMode={legendMode}
-                              dispatch={(val) => {
-                                updateProfile(
-                                  {
-                                    ...profile,
-                                    mappings: [
-                                      ...profile.mappings!.map((cMapping, cMappingIdx) =>
-                                        cMappingIdx === mappingIdx ? val : cMapping
-                                      ),
-                                    ],
-                                  },
-                                  profileIdx
-                                );
-                              }}
-                              deleteInput={() => deleteFromList('mappings', mappingIdx)}
-                              {...selectProps('mappings', mappingIdx)}
-                              copyInput={() =>
-                                updateProfile(
-                                  {
-                                    ...profile,
-                                    mappings: [...profile.mappings!, { ...mapping }],
-                                  },
-                                  profileIdx
-                                )
-                              }
-                            />
-                          ))}
-                        </SortableContext>
-                        {dragPreview('mappings')}
-                      </DndContext>
+                  <ListWithEditor
+                    split={splitFits}
+                    editor={inputEditor}
+                    editorTitle={t('inputs.expand')}
+                    opened={editorOpened}
+                    onClose={closeEditor}
+                  >
+                    {!profile.mappings?.length && (
+                      <Text size="sm" c="dimmed">
+                        {t('inputs.empty')}
+                      </Text>
                     )}
-                  </div>
+                    <DndContext {...dndProps('mappings')}>
+                      <SortableContext
+                        items={(profile.mappings ?? []).map((_, idx) => idx)}
+                        strategy={sortingStrategy('mappings')}
+                      >
+                        {profile.mappings?.map((mapping, mappingIdx) => (
+                          <MappingRow
+                            key={mappingIdx}
+                            mapping={mapping}
+                            type={profile.opts.deviceToEmulate}
+                            profileIdx={profileIdx}
+                            mappingIdx={mappingIdx}
+                            mode={profile.opts.faceButtonMappingMode}
+                            legendMode={legendMode}
+                            {...rowProps('mappings', mappingIdx)}
+                          />
+                        ))}
+                      </SortableContext>
+                      {dragPreview('mappings')}
+                    </DndContext>
+                  </ListWithEditor>
                 </Table.Td>
               </Table.Tr>
             </Table.Tbody>
           </Table>
         </>
       )}
-      {(!simpleMode || !!profile.leds?.length) && !mic && (
+      {tab === 'leds' && (
         <>
-          <Divider my="xl" />
           <Table
             stickyHeader
             stickyHeaderOffset={STICKY_HEADER_OFFSET}
@@ -13087,14 +12290,12 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                 <Table.Th>
                   <Group justify="space-between" align="center" gap="sm">
                     <Group gap="sm" align="center">
-                      <Title order={2} size="h3">
-                        {t('leds.section_title')}
-                      </Title>
                       {!simpleMode && (
                         <>
                           <Button
                             variant="filled"
-                            onClick={() =>
+                            onClick={() => {
+                              openEditor();
                               updateProfile(
                                 {
                                   ...profile,
@@ -13124,8 +12325,8 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                                   ],
                                 },
                                 profileIdx
-                              )
-                            }
+                              );
+                            }}
                           >
                             {t('leds.add')}
                           </Button>
@@ -13139,7 +12340,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
                         </>
                       )}
                     </Group>
-                    <ExpandCollapseAll cards={ledCards} />
                   </Group>
                   {selectionBar('leds')}
                 </Table.Th>
@@ -13149,54 +12349,39 @@ function Profile({ profileIdx }: { profileIdx: number }) {
               <Table.Tr>
                 <Table.Td>
                   <Space h="md" />
-                  <div className={pageClasses.cardGrid}>
+                  <ListWithEditor
+                    split={splitFits}
+                    editor={ledEditor}
+                    editorTitle={t('leds.expand')}
+                    opened={editorOpened}
+                    onClose={closeEditor}
+                  >
+                    {!profile.leds?.length && (
+                      <Text size="sm" c="dimmed">
+                        {t('leds.empty')}
+                      </Text>
+                    )}
                     <DndContext {...dndProps('leds')}>
                       <SortableContext
-                        items={profile.leds!.map((_, ledIdx) => ledIdx)}
+                        items={(profile.leds ?? []).map((_, idx) => idx)}
                         strategy={sortingStrategy('leds')}
                       >
                         {profile.leds?.map((led, ledIdx) => (
-                          <SantrollerLed
+                          <LedRow
                             key={ledIdx}
                             led={led}
+                            type={profile.opts.deviceToEmulate}
                             profileIdx={profileIdx}
                             ledIdx={ledIdx}
-                            expanded={ledCards.isOpen(ledIdx)}
-                            onToggleExpanded={() => ledCards.toggle(ledIdx)}
                             mode={profile.opts.faceButtonMappingMode}
-                            type={profile.opts.deviceToEmulate}
-                            standby={standby}
                             legendMode={legendMode}
-                            dispatch={(val) =>
-                              updateProfile(
-                                {
-                                  ...profile,
-                                  leds: [
-                                    ...profile.leds!.map((cLed, cLedIdx) =>
-                                      cLedIdx === ledIdx ? val : cLed
-                                    ),
-                                  ],
-                                },
-                                profileIdx
-                              )
-                            }
-                            deleteLed={() => deleteFromList('leds', ledIdx)}
-                            {...selectProps('leds', ledIdx)}
-                            copyInput={() =>
-                              updateProfile(
-                                {
-                                  ...profile,
-                                  leds: [...profile.leds!, { ...led }],
-                                },
-                                profileIdx
-                              )
-                            }
+                            {...rowProps('leds', ledIdx)}
                           />
                         ))}
                       </SortableContext>
                       {dragPreview('leds')}
                     </DndContext>
-                  </div>
+                  </ListWithEditor>
                 </Table.Td>
               </Table.Tr>
             </Table.Tbody>
@@ -13210,7 +12395,6 @@ function Profile({ profileIdx }: { profileIdx: number }) {
 export function InputsPage() {
   const activeProfile = useConfigStore((state) => state.currentProfile);
   const profiles = useConfigStore((state) => state.config.profiles!);
-  const updateProfile = useConfigStore((state) => state.updateProfile);
   const pollInputs = useConfigStore((state) => state.pollInputs);
 
   const [loaded, setLoaded] = useState(false);
@@ -13228,45 +12412,16 @@ export function InputsPage() {
   }
   if (!loaded) {
     return (
-      <Layout>
-        <RequireDevice>
-          <Loader />
-        </RequireDevice>
-      </Layout>
+      <RequireDevice>
+        <Loader />
+      </RequireDevice>
     );
   }
 
   const profile = profiles[activeProfile];
-  // Profiles from before setUp count as set up once they have mappings. Microphones never have any.
-  // Standby lighting and the global profile have no rules or output, so there's nothing for the wizard to
-  // set up.
-  const isBlank =
-    !isPinnedProfile(profile) &&
-    (profile.opts?.setUp != null
-      ? !profile.opts.setUp
-      : profile.opts?.deviceToEmulate !== proto.SubType.Microphone &&
-        (!profile.mappings || profile.mappings.length === 0));
-
   return (
-    <Layout>
-      <RequireDevice>
-        {isBlank ? (
-          <BlankProfileWizard
-            key={`wizard-${profile.opts?.uid ?? activeProfile}`}
-            profile={profile}
-            profileIdx={activeProfile}
-            onSkip={() =>
-              updateProfile({ ...profile, opts: { ...profile.opts, setUp: true } }, activeProfile)
-            }
-            updateProfile={updateProfile}
-          />
-        ) : (
-          <Profile
-            key={`profile-${profile.opts?.uid ?? activeProfile}`}
-            profileIdx={activeProfile}
-          />
-        )}
-      </RequireDevice>
-    </Layout>
+    <RequireDevice>
+      <Profile key={`profile-${profile.opts?.uid ?? activeProfile}`} profileIdx={activeProfile} />
+    </RequireDevice>
   );
 }

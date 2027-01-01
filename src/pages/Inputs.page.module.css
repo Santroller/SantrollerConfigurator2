@@ -17,11 +17,26 @@
     0 3px 0 rgba(0, 0, 0, 0.2);
 }
 
-/* Input and LED cards: as many columns as fit at 380px or more, stretched to fill the row, so a window
+/* Rule cards: as many columns as fit at 380px or more, stretched to fill the row, so a window
    that's a bit short of another column doesn't leave a band of empty space on the right */
 .cardGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
   gap: var(--mantine-spacing-md);
   align-items: start;
+}
+
+/* Lights up while the input is pressed */
+.pressedDot {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--mantine-color-dimmed);
+  border-radius: 50%;
+}
+
+.pressedDot[data-pressed] {
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-filled);
+  box-shadow: 0 0 0 3px var(--mantine-primary-color-light);
 }

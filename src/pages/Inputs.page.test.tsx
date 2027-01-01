@@ -1,3 +1,5 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -96,8 +98,6 @@ const renderMapping = (
           dispatch={vi.fn()}
           deleteInput={vi.fn()}
           copyInput={vi.fn()}
-          expanded
-          onToggleExpanded={vi.fn()}
         />
       </MantineProvider>
     </MemoryRouter>
@@ -106,18 +106,76 @@ const renderMapping = (
 describe('disabled inputs', () => {
   const output = { gamepadButton: proto.GamepadButtonType.Gamepad_A };
 
-  it('shows as disabled in place of its live state, and can be enabled again', () => {
+  it('shows as disabled in place of its live state', () => {
     testState.simpleMode = false;
     try {
       const html = renderMapping(output, undefined, 0, { disabled: true });
       expect(html).toContain('inputs.disabled');
-      expect(html).toContain('inputs.enable"');
       expect(html).not.toContain('state.pressed');
       const enabled = renderMapping(output);
       expect(enabled).toContain('state.pressed');
-      expect(enabled).toContain('inputs.disable"');
       expect(enabled).not.toContain('inputs.disabled');
     } finally {
+      testState.simpleMode = true;
+    }
+  });
+
+  it.each([
+    { disabled: true, item: 'inputs.enable', result: undefined },
+    { disabled: undefined, item: 'inputs.disable', result: true },
+  ])('offers $item in the actions menu', async ({ disabled, item, result }) => {
+    testState.simpleMode = false;
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const dispatch = vi.fn<(mapping: proto.IMapping) => void>();
+    try {
+      await act(() =>
+        root.render(
+          <MemoryRouter>
+            <MantineProvider env="test">
+              <SantrollerMapping
+                mapping={{ input: { fixed: { value: 0 } }, mapping: output, disabled }}
+                type={proto.SubType.Gamepad}
+                profileIdx={0}
+                mappingIdx={0}
+                mode={proto.FaceButtonMappingMode.LegendBased}
+                legendMode={LegendMode.Xbox360}
+                dispatch={dispatch}
+                deleteInput={vi.fn()}
+                copyInput={vi.fn()}
+              />
+            </MantineProvider>
+          </MemoryRouter>
+        )
+      );
+      const click = (selector: string, text = '') =>
+        act(() =>
+          Array.from(document.querySelectorAll<HTMLElement>(selector))
+            .find((x) => x.textContent?.includes(text))!
+            .click()
+        );
+      await click('button[title="common.actions"]');
+      await click('[role="menuitem"]', item);
+      expect(dispatch).toHaveBeenCalledOnce();
+      expect(dispatch.mock.calls[0][0].disabled).toBe(result);
+    } finally {
+      await act(() => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
       testState.simpleMode = true;
     }
   });

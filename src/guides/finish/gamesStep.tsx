@@ -1,27 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconAlertTriangle, IconCheck } from '@tabler/icons-react';
+import { IconCheck } from '@tabler/icons-react';
 import { Trans, useTranslation } from 'react-i18next';
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Group,
-  Paper,
-  Select,
-  SimpleGrid,
-  Stack,
-  Text,
-} from '@mantine/core';
+import { Alert, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { StepActions } from '../components/StepActions';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { GuideStepProps } from '../types';
+import { FestivalButtons, FestivalGames } from './FestivalChoices';
 import {
-  addConsoleFestivalProfile,
-  addPcFestivalRule,
+  applyFestival,
   FestivalChoice,
-  FestivalPart,
   festivalPlan,
   festivalProfileName,
   instrumentOf,
@@ -47,15 +36,12 @@ function FestivalCard({
     state.config.profiles?.find((p) => p.opts?.uid === uid)
   );
   const plan = festivalPlan(profile, choice);
-  const { drums, buttons, allParts, parts, partChoice, pcChoice, wantConsole, wantPc, clash } =
-    plan;
+  const { drums, buttons, parts, partChoice, pcChoice } = plan;
   const G = 'guides.finish.games';
   // What's said about the guitar or drums themselves
   const I = `${G}.${drums ? 'drums' : 'guitar'}`;
   const labelFor = (name: string | null) =>
     t(buttons.find((button) => button.name === name)?.label ?? []);
-  const buttonData = buttons.map(({ name, label }) => ({ value: name, label: t(label) }));
-  const set = (change: Partial<FestivalChoice>) => onChange({ ...choice, ...change });
 
   return (
     <Paper withBorder radius="md" p="md">
@@ -68,101 +54,18 @@ function FestivalCard({
             {t(`subType.${proto.SubType[profile?.opts?.deviceToEmulate ?? proto.SubType.Gamepad]}`)}
           </Text>
         </Group>
-        <Checkbox.Group value={choice.games} onChange={(games) => set({ games })}>
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-            {['console', 'pc'].map((game) => (
-              <Checkbox.Card
-                key={game}
-                value={game}
-                radius="md"
-                p="md"
-                style={{ display: 'flex', alignItems: 'flex-start' }}
-              >
-                <Group align="flex-start" gap="sm" wrap="nowrap">
-                  <Checkbox.Indicator mt={2} />
-                  <div>
-                    <Text size="sm" fw={600}>
-                      {t(`${G}.${game}.title`)}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {t(game === 'pc' ? `${I}.pcBody` : `${G}.console.body`)}
-                    </Text>
-                  </div>
-                </Group>
-              </Checkbox.Card>
-            ))}
-          </SimpleGrid>
-        </Checkbox.Group>
-        {(wantConsole || wantPc) &&
-          (buttons.length === 0 ? (
-            <Alert variant="light" color="orange" icon={<IconAlertTriangle size={18} />}>
-              {t(`${G}.${drums ? 'noButtons' : 'noFrets'}`)}
-            </Alert>
-          ) : (
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-              {wantConsole && (
-                <Stack gap="sm">
-                  {/* Each part ticked gets a keyboard profile of its own, picked by its own button */}
-                  <Checkbox.Group
-                    label={t(`${G}.console.partsLabel`)}
-                    description={t(`${G}.console.holdDesc`)}
-                    value={parts}
-                    onChange={(value) =>
-                      value.length > 0 && set({ parts: value as FestivalPart[] })
-                    }
-                  >
-                    <Group gap="md" mt={6}>
-                      {allParts.map((part) => (
-                        <Checkbox
-                          key={part}
-                          value={part}
-                          label={t(`defaults_dialog.presets.${part}`)}
-                        />
-                      ))}
-                    </Group>
-                  </Checkbox.Group>
-                  {parts.map((part) => (
-                    <Select
-                      key={part}
-                      label={t(`${G}.console.holdLabel`, {
-                        part: t(`defaults_dialog.presets.${part}`),
-                      })}
-                      data={buttonData}
-                      value={partChoice(part)}
-                      onChange={(button) =>
-                        set({ partButtons: { ...choice.partButtons, [part]: button } })
-                      }
-                      allowDeselect={false}
-                    />
-                  ))}
-                </Stack>
-              )}
-              {wantPc && (
-                <Select
-                  label={t(`${G}.pc.holdLabel`)}
-                  description={t(`${G}.pc.holdDesc`)}
-                  data={buttonData}
-                  value={pcChoice}
-                  onChange={(pcButton) => set({ pcButton })}
-                  allowDeselect={false}
-                />
-              )}
-            </SimpleGrid>
-          ))}
-        {clash && (
-          <Alert variant="light" color="orange" icon={<IconAlertTriangle size={18} />}>
-            {t(`${G}.clash`)}
-          </Alert>
-        )}
-        {result?.failed && (
-          <Alert variant="light" color="orange" icon={<IconAlertTriangle size={18} />}>
-            <Trans
-              i18nKey={`${G}.convertFailed`}
-              values={{ name: profile?.opts?.name }}
-              components={strong}
-            />
-          </Alert>
-        )}
+        <FestivalGames
+          value={choice.games}
+          onChange={(games) => onChange({ ...choice, games })}
+          pcBody={t(`${I}.pcBody`)}
+        />
+        <FestivalButtons
+          profile={profile}
+          choice={choice}
+          onChange={onChange}
+          noButtons={t(`${G}.${drums ? 'noButtons' : 'noFrets'}`)}
+          failed={result?.failed}
+        />
         {!!result?.done.length && (
           <Alert variant="light" color="teal" icon={<IconCheck size={18} />}>
             <Stack gap={4}>
@@ -240,20 +143,7 @@ export function GamesStep(props: GuideStepProps) {
       if (plan.buttons.length === 0) {
         continue;
       }
-      const idx = () =>
-        (useConfigStore.getState().config.profiles ?? []).findIndex((p) => p.opts?.uid === uid);
-      const pcInput = plan.inputFor(plan.pcChoice);
-      if (plan.wantPc && pcInput) {
-        addPcFestivalRule(idx(), pcInput);
-      }
-      // Each part's profile goes above the guitar's, so they're redone one at a time
-      let converted = true;
-      for (const part of plan.wantConsole ? plan.parts : []) {
-        const input = plan.inputFor(plan.partChoice(part));
-        if (input) {
-          converted &&= addConsoleFestivalProfile(idx(), part, input);
-        }
-      }
+      const converted = applyFestival(uid, choiceFor(uid));
       ok &&= converted;
       const games = choiceFor(uid).games;
       next[uid] = {

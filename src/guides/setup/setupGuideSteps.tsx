@@ -339,10 +339,10 @@ export function SetupOverviewStep(props: GuideStepProps) {
 const LAYOUT_REGIONS = ['save', 'main', 'board', 'profiles', 'docs'] as const;
 
 const PROFILE_SECTIONS = [
-  { key: 'settings', label: 'main.settings' },
-  { key: 'assignments', label: 'assignments.title' },
   { key: 'inputs', label: 'inputs.title' },
   { key: 'leds', label: 'leds.section_title' },
+  { key: 'assignments', label: 'assignments.title' },
+  { key: 'settings', label: 'main.settings' },
 ] as const;
 
 // The example profile's rule, built the same way the profile editor builds them
@@ -413,7 +413,7 @@ export function LayoutMarkerList({
   );
 }
 
-// A profile page section in the sketch: its heading, add button and contents
+// A profile page tab in the sketch: its heading, add button and contents
 function MockSection({
   n,
   title,
@@ -469,20 +469,33 @@ function ProfileSketch() {
   return (
     <Paper withBorder radius="md" p="sm">
       <Stack gap="sm">
-        <MockSection n={1} title={t('main.settings')}>
-          <SimpleGrid cols={2} spacing="xs">
-            <MockField
-              label={t('main.profile_name.label')}
-              value={t('gettingStarted.layout.mock.profileWii')}
-            />
-            <MockField
-              label={t('main.device_to_emulate.label')}
-              value={t('subType.GuitarHeroGuitar')}
-            />
-          </SimpleGrid>
+        <MockSection n={1} title={t('inputs.title')} add={t('inputs.add')}>
+          {MOCK_INPUTS.map((output) => (
+            <Group key={output} justify="space-between" gap="xs" px="xs" py={4} style={row}>
+              <Text size="xs" fw={600}>
+                {t(`outputs.${output}`)}
+              </Text>
+              <Badge size="sm" variant="light" color={SLOT_COLOR} tt="none">
+                {wiiSlot}
+              </Badge>
+            </Group>
+          ))}
         </MockSection>
         <Divider />
-        <MockSection n={2} title={t('assignments.title')} add={t('assignments.add')}>
+        <MockSection n={2} title={t('leds.section_title')} add={t('leds.add')}>
+          <Group gap="xs" px="xs" py={4} style={row}>
+            <Box
+              w={10}
+              h={10}
+              bg="green"
+              style={{ borderRadius: '50%', flexShrink: 0 }}
+              aria-hidden
+            />
+            <Text size="xs">{t('gettingStarted.layout.mock.ledRow')}</Text>
+          </Group>
+        </MockSection>
+        <Divider />
+        <MockSection n={3} title={t('assignments.title')} add={t('assignments.add')}>
           <Group gap={6} px="xs" py={6} style={row}>
             <Text size="xs" fw={700}>
               {t('assignments.rule_title', { num: 1 })}
@@ -503,30 +516,17 @@ function ProfileSketch() {
           </Group>
         </MockSection>
         <Divider />
-        <MockSection n={3} title={t('inputs.title')} add={t('inputs.add')}>
-          {MOCK_INPUTS.map((output) => (
-            <Group key={output} justify="space-between" gap="xs" px="xs" py={4} style={row}>
-              <Text size="xs" fw={600}>
-                {t(`outputs.${output}`)}
-              </Text>
-              <Badge size="sm" variant="light" color={SLOT_COLOR} tt="none">
-                {wiiSlot}
-              </Badge>
-            </Group>
-          ))}
-        </MockSection>
-        <Divider />
-        <MockSection n={4} title={t('leds.section_title')} add={t('leds.add')}>
-          <Group gap="xs" px="xs" py={4} style={row}>
-            <Box
-              w={10}
-              h={10}
-              bg="green"
-              style={{ borderRadius: '50%', flexShrink: 0 }}
-              aria-hidden
+        <MockSection n={4} title={t('main.settings')}>
+          <SimpleGrid cols={2} spacing="xs">
+            <MockField
+              label={t('main.profile_name.label')}
+              value={t('gettingStarted.layout.mock.profileWii')}
             />
-            <Text size="xs">{t('gettingStarted.layout.mock.ledRow')}</Text>
-          </Group>
+            <MockField
+              label={t('main.device_to_emulate.label')}
+              value={t('subType.GuitarHeroGuitar')}
+            />
+          </SimpleGrid>
         </MockSection>
       </Stack>
     </Paper>
@@ -589,6 +589,7 @@ export function SetupLayoutStep(props: GuideStepProps) {
         >
           <MockNavItem Icon={IconSettings} label={t('nav.main')} marker={2} />
           <MockNavItem Icon={IconSettings} label={t('nav.devices')} marker={3} />
+          <MockNavItem Icon={IconAdjustments} label={t('nav.controller')} />
           <MockNavItem Icon={IconTag} label={t('nav.pinLabels')} />
           <MockNavItem Icon={IconPiano} label={t('nav.debug')} />
           <MockNavItem Icon={IconDeviceGamepad3} label={t('nav.profiles')} marker={4} />
@@ -772,7 +773,7 @@ export function SetupDevicesIntroStep(props: GuideStepProps) {
   );
 }
 
-// What's inside a profile, from top to bottom, ending on the assignments the next step explains
+// What's inside a profile, tab by tab. The next step explains the assignments
 export function SetupProfilesIntroStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const P = 'gettingStarted.profilePage';
@@ -1040,7 +1041,6 @@ function ProfileList() {
   const profiles = useConfigStore((state) => state.config.profiles);
   const activeProfiles = useConfigStore((state) => state.activeProfiles);
   const setActiveProfile = useConfigStore((state) => state.setActiveProfile);
-  const addProfile = useConfigStore((state) => state.addProfile);
   return (
     <Paper withBorder radius="md" p="xs">
       <Text fw={700} size="sm" px="xs" pb={4}>
@@ -1065,7 +1065,7 @@ function ProfileList() {
       <NavLink
         label={t('guides.setup.actions.addProfile')}
         leftSection={<IconPlus size={16} stroke={1.5} />}
-        onClick={addProfile}
+        onClick={() => navigate('/profiles/new')}
       />
     </Paper>
   );
@@ -1231,7 +1231,7 @@ function buildSubType(build: SetupBuild): proto.SubType | undefined {
 }
 
 // Adds a profile for a build, named after it. A build that only uses the board's own pins claims
-// them, as the profile wizard does for a profile with no connected controller.
+// them, as Add profile does for a direct-wired controller.
 function addBuildProfile(build: SetupBuild) {
   const store = useConfigStore.getState();
   store.addProfile();

@@ -1,6 +1,10 @@
 import i18next from 'i18next';
 import { DeviceStatusLike, getDefaultMappings } from '@/components/Defaults/defaultMappings';
-import { getProfileSlotIds, moveWiiDrumNotesToMidiSlot } from '@/components/Inputs/inputRegistry';
+import {
+  getHostSourceType,
+  getProfileSlotIds,
+  moveWiiDrumNotesToMidiSlot,
+} from '@/components/Inputs/inputRegistry';
 import { proto } from '@/components/SettingsContext/config';
 import { isPinnedProfile } from '@/components/SettingsContext/pinnedProfiles';
 import { truncateProfileName } from '@/components/SettingsContext/profileName';
@@ -19,13 +23,20 @@ export interface HostDevice {
   type: proto.SubType;
   slot: proto.IProfileAssignmentInfo;
   // Where its default mappings come from
-  defaults: 'usbHost' | 'midiSerial' | 'wii' | 'psx' | 'bt';
+  defaults: 'usbHost' | 'midiSerial' | 'wii' | 'psx' | 'snes' | 'joybus' | 'bt' | 'gpio';
   // The translation for its name, when it isn't just the kind of controller
   label?: string;
   // The translation its profile is named with, given the name, eg Wii {{name}}
   profileName?: string;
-  // Wii and PS2 defaults follow the controller that's plugged in, so this says which to give
+  // The defaults for these ports follow the controller that's plugged in, so this says which to give
   plugged?: DeviceStatusLike;
+}
+
+export interface HostDeviceGroup {
+  key: string;
+  devices: HostDevice[];
+  // Only one of these can be used at a time, so there's no selecting all of them
+  takeTurns?: boolean;
 }
 
 const usbDevice = (type: proto.SubType): HostDevice => ({
@@ -45,6 +56,18 @@ export const USB_DEVICES = [
   proto.SubType.DjHeroTurntable,
   proto.SubType.ProKeys,
   proto.SubType.Gamepad,
+].map(usbDevice);
+
+// The rest of what the port can read, which fewer people have
+const USB_MORE_DEVICES = [
+  proto.SubType.Dancepad,
+  proto.SubType.Taiko,
+  proto.SubType.Wheel,
+  proto.SubType.DrawingTablet,
+  proto.SubType.KeyboardMouse,
+  proto.SubType.Skylanders,
+  proto.SubType.DisneyInfinity,
+  proto.SubType.LegoDimensions,
 ].map(usbDevice);
 
 // A USB microphone, passed through as a microphone of its own
@@ -120,6 +143,35 @@ export const PS2_DEVICES = [
   ps2Device(proto.PS2ControllerType.PS2ControllerTypeDrumMania, proto.SubType.DrumMania),
 ];
 
+const snesDevice = (cnt: proto.SNESControllerType, type: proto.SubType): HostDevice => ({
+  key: `snes-${proto.SNESControllerType[cnt]}`,
+  type,
+  slot: { snesCnt: cnt },
+  defaults: 'snes',
+  label: `snesCnt.${proto.SNESControllerType[cnt]}`,
+  plugged: { snesCntType: cnt },
+});
+
+// SNES and NES controllers, through a controller port
+export const SNES_DEVICES = [
+  snesDevice(proto.SNESControllerType.SNESControllerSNES, proto.SubType.Gamepad),
+  snesDevice(proto.SNESControllerType.SNESControllerNES, proto.SubType.Gamepad),
+  snesDevice(proto.SNESControllerType.SNESControllerMouse, proto.SubType.KeyboardMouse),
+];
+
+// GameCube and N64 controllers, through a controller port
+export const JOYBUS_DEVICES = [
+  proto.JoybusControllerType.JoybusControllerGameCube,
+  proto.JoybusControllerType.JoybusControllerN64,
+].map((cnt): HostDevice => ({
+  key: `joybus-${proto.JoybusControllerType[cnt]}`,
+  type: proto.SubType.Gamepad,
+  slot: { joybusCnt: cnt },
+  defaults: 'joybus',
+  label: `joybusCnt.${proto.JoybusControllerType[cnt]}`,
+  plugged: { joybusCntType: cnt },
+}));
+
 // The wireless controllers made for the Xbox 360, which reach the board through an RF module's
 // receiver on the USB host port, so they're read the same as USB controllers
 export const XBOX360_RF_DEVICES = USB_DEVICES.filter((device) =>
@@ -151,12 +203,85 @@ export const BT_DEVICES = [
   profileName: 'guides.finish.hostDevices.names.bluetooth',
 }));
 
+const wiredDevice = (type: proto.SubType): HostDevice => ({
+  key: `wired-${proto.SubType[type]}`,
+  type,
+  // Claims the board's own pins, so a second wired profile takes turns with this one instead of
+  // showing up as a second controller
+  slot: { localInputs: {} },
+  defaults: 'gpio',
+});
+
+// Controllers built on the board itself, with their buttons on its pins
+// The common ones come first, in the same order as the USB ones.
+const WIRED_TYPES = new Set([
+  ...USB_DEVICES.map((device) => device.type),
+  ...Object.values(proto.SubType).filter((type): type is proto.SubType => typeof type === 'number'),
+]);
+// These only pass on what's plugged into a USB port
+const USB_ONLY_TYPES = [
+  proto.SubType.Unknown,
+  proto.SubType.Microphone,
+  proto.SubType.Skylanders,
+  proto.SubType.DisneyInfinity,
+  proto.SubType.LegoDimensions,
+];
+export const WIRED_DEVICES = [...WIRED_TYPES]
+  .filter((type) => !USB_ONLY_TYPES.includes(type))
+  .map(wiredDevice);
+
+// What a Wii Remote's extension port has an equivalent of: a guitar, drums, turntable or Classic Controller
+const WII_TYPES = [
+  proto.SubType.GuitarHeroGuitar,
+  proto.SubType.GuitarHeroDrums,
+  proto.SubType.DjHeroTurntable,
+  proto.SubType.Gamepad,
+];
+
+// The kinds of controller that can be read with these types of device set up, by how they connect, and
+// that the output can show up as
+export function hostDeviceGroups(deviceTypes: string[], output: ProfileOutput = 'usb') {
+  const has = (...types: string[]) => types.some((type) => deviceTypes.includes(type));
+  const groups: HostDeviceGroup[] = [
+    ...(has('usbHost')
+      ? [
+          { key: 'usb', devices: [...USB_DEVICES, ...USB_MORE_DEVICES] },
+          { key: 'usbAudio', devices: USB_AUDIO_DEVICES },
+        ]
+      : []),
+    // MIDI gear is read the same whichever way it's plugged in
+    ...(has('midiSerial', 'usbHost')
+      ? [{ key: has('midiSerial') ? 'midi' : 'midiOverUsb', devices: MIDI_DEVICES }]
+      : has('bhDrum', 'worldTourDrum')
+        ? [{ key: 'midi', devices: [MIDI_DRUMS] }]
+        : []),
+    ...(has('wii') ? [{ key: 'wii', devices: WII_DEVICES }] : []),
+    ...(has('psx') ? [{ key: 'ps2', devices: PS2_DEVICES }] : []),
+    ...(has('snes') ? [{ key: 'snes', devices: SNES_DEVICES }] : []),
+    ...(has('joybus') ? [{ key: 'joybus', devices: JOYBUS_DEVICES }] : []),
+    ...(has('bt') ? [{ key: 'bluetooth', devices: BT_DEVICES }] : []),
+    { key: 'wired', devices: WIRED_DEVICES, takeTurns: true },
+  ];
+  if (output !== 'wiimote' && output !== 'wii') {
+    return groups;
+  }
+  return groups
+    .map((group) => ({
+      ...group,
+      devices: group.devices.filter((device) => WII_TYPES.includes(device.type)),
+    }))
+    .filter((group) => group.devices.length > 0);
+}
+
 const ALL_DEVICES = () => [
   ...USB_DEVICES,
+  ...USB_MORE_DEVICES,
   ...USB_AUDIO_DEVICES,
   ...MIDI_DEVICES,
   ...WII_DEVICES,
   ...PS2_DEVICES,
+  ...SNES_DEVICES,
+  ...JOYBUS_DEVICES,
   ...BT_DEVICES,
 ];
 
@@ -171,12 +296,70 @@ const AUTO: proto.IProfileAssignmentInfo = {
     ps4OrPs5Auto: true,
   },
 };
+
+// What a profile can show up as a controller on. The names match assignments.emulation_mode.
+export const OUTPUTS = {
+  usb: AUTO,
+  bluetooth: { bluetooth: proto.BluetoothMode.BTStandard },
+  wiimote: { bluetooth: proto.BluetoothMode.BTWiimote },
+  ps2: { ps2Emulation: {} },
+  wii: { wiiEmulation: {} },
+  joybus: { joybusEmulation: {} },
+  snes: { snesEmulation: {} },
+} satisfies Record<string, proto.IProfileAssignmentInfo>;
+export type ProfileOutput = keyof typeof OUTPUTS;
+
+// The outputs there are with these types of device set up. USB is always there.
+export function profileOutputs(deviceTypes: string[]): ProfileOutput[] {
+  const needs: Record<ProfileOutput, string | undefined> = {
+    usb: undefined,
+    bluetooth: 'bt',
+    wiimote: 'bt',
+    ps2: 'psxEmulation',
+    wii: 'wiiEmulation',
+    joybus: 'joybusEmulation',
+    snes: 'snesEmulation',
+  };
+  return (Object.keys(OUTPUTS) as ProfileOutput[]).filter((output) => {
+    const type = needs[output];
+    return !type || deviceTypes.includes(type);
+  });
+}
+
+// The rules of a profile that are for an output, or all of them without one
+export function rulesFor(profile: proto.IProfile, output?: ProfileOutput) {
+  const rules = (profile.assignments ?? []).map((list) => list.assignments ?? []);
+  if (!output) {
+    return rules;
+  }
+  const field = Object.keys(OUTPUTS[output])[0] as keyof proto.IProfileAssignmentInfo;
+  return rules.filter((rule) =>
+    rule.some(
+      (item) =>
+        item[field] != null &&
+        // A Wii Remote is an output of its own. The other Bluetooth modes are both a gamepad.
+        (field !== 'bluetooth' ||
+          (item.bluetooth === proto.BluetoothMode.BTWiimote) === (output === 'wiimote'))
+    )
+  );
+}
+
+// How many profiles use just the board's own pins for an output
+export function wiredProfileCount(
+  profiles: proto.IProfile[] | null | undefined,
+  output: ProfileOutput
+) {
+  return (profiles ?? []).filter((profile) =>
+    rulesFor(profile, output).some((rule) => rule.every((item) => getHostSourceType(item) == null))
+  ).length;
+}
+
 const GAMEPAD: proto.IProfileAssignmentInfo = { usbType: proto.SubType.Gamepad };
 
-// Whether a profile already reads this kind of controller. Any drum profile reading MIDI counts as
+// Whether a profile already reads this kind of controller, for one output if it's given. Any drum profile reading MIDI counts as
 // the MIDI drum kit, whichever channel the MIDI DIN guide put it on.
-function reads(profile: proto.IProfile, device: HostDevice) {
-  const items = (profile.assignments ?? []).flatMap((list) => list.assignments ?? []);
+function reads(profile: proto.IProfile, device: HostDevice, output?: ProfileOutput) {
+  const items = rulesFor(profile, output).flat();
   if (device === MIDI_DRUMS) {
     return (
       DRUM_TYPES.includes(profile.opts?.deviceToEmulate ?? proto.SubType.Gamepad) &&
@@ -195,14 +378,19 @@ function reads(profile: proto.IProfile, device: HostDevice) {
       (device.slot.midiProGuitar != null && item.midiProGuitar != null) ||
       (device.slot.wiiExt != null && item.wiiExt === device.slot.wiiExt) ||
       (device.slot.ps2Cnt != null && item.ps2Cnt === device.slot.ps2Cnt) ||
+      (device.slot.snesCnt != null && item.snesCnt === device.slot.snesCnt) ||
+      (device.slot.joybusCnt != null && item.joybusCnt === device.slot.joybusCnt) ||
       (device.slot.bluetoothType != null && item.bluetoothType === device.slot.bluetoothType)
   );
 }
 
-export function devicesWithProfiles(profiles: proto.IProfile[] | null | undefined) {
+export function devicesWithProfiles(
+  profiles: proto.IProfile[] | null | undefined,
+  output?: ProfileOutput
+) {
   return new Set(
     ALL_DEVICES()
-      .filter((device) => (profiles ?? []).some((profile) => reads(profile, device)))
+      .filter((device) => (profiles ?? []).some((profile) => reads(profile, device, output)))
       .map((device) => device.key)
   );
 }
@@ -281,58 +469,92 @@ export function addGamepadNavigation(profileIdx: number) {
   );
 }
 
-// Adds a profile for each kind of controller that doesn't have one yet, reading it from its slot,
-// with that controller's default mappings
-export function addHostDeviceProfiles(devices: HostDevice[]) {
+// A profile reading a kind of controller from its slot, with that controller's default mappings. The
+// rest comes from base, a profile that's just been added, or nothing to see what one would be like.
+export function hostDeviceProfile(
+  device: HostDevice,
+  output: ProfileOutput = 'usb',
+  base?: proto.IProfile
+): proto.IProfile {
+  const label = i18next.t(device.label ?? `subType.${proto.SubType[device.type]}`);
+  const rule = [OUTPUTS[output], device.slot];
+  const name = device.profileName ? i18next.t(device.profileName, { name: label }) : label;
+  const profile: proto.IProfile = {
+    ...base,
+    opts: {
+      uid: 0,
+      faceButtonMappingMode: proto.FaceButtonMappingMode.LegendBased,
+      ...base?.opts,
+      name: truncateProfileName(
+        // Told apart from the same controller's USB profile
+        output !== 'usb'
+          ? i18next.t('addProfiles.outputName', {
+              name,
+              output: i18next.t(
+                output === 'wiimote'
+                  ? 'addProfiles.wiimoteName'
+                  : `assignments.emulation_mode.${output}`
+              ),
+            })
+          : name
+      ),
+      deviceToEmulate: device.type,
+      setUp: true,
+    },
+    assignments: [{ assignments: rule }],
+  };
+  const slotId = slotIdOf(profile, device.slot);
+  let mappings = getDefaultMappings(
+    device.defaults,
+    device.type,
+    slotId,
+    device.defaults === 'usbHost'
+      ? findDeviceStatus(useConfigStore.getState(), 'usbHost')
+      : device.plugged
+  );
+  // Wii drum pads arrive as MIDI notes, so they go on a MIDI slot added to the rule, the same as
+  // loading the defaults on the profile page does
+  if (device.defaults === 'wii') {
+    mappings = moveWiiDrumNotesToMidiSlot(
+      [rule],
+      profile.opts?.deviceSlotIdVersion ?? 0,
+      slotId,
+      mappings
+    );
+  }
+  return { ...profile, mappings };
+}
+
+// Adds a profile for each kind of controller that doesn't have one yet. Returns where the first new
+// one is.
+export function addHostDeviceProfiles(devices: HostDevice[], output?: ProfileOutput) {
   const store = useConfigStore.getState();
-  const usbHost = findDeviceStatus(store, 'usbHost');
-  const have = devicesWithProfiles(store.config.profiles);
+  const have = devicesWithProfiles(store.config.profiles, output);
+  const first = profileInsertIndex(store.config.profiles);
   const before = store.config.profiles?.[store.currentProfile];
   // The profile being edited stays selected, unless there wasn't one, as a build that only adds a
   // driver makes none. Then the first new one is, which an adapter guide's live test reads.
-  const editing =
-    before && !isPinnedProfile(before)
-      ? store.currentProfile
-      : profileInsertIndex(store.config.profiles);
+  const editing = before && !isPinnedProfile(before) ? store.currentProfile : first;
   for (const device of devices.filter((device) => !have.has(device.key))) {
     store.addProfile();
     const { config, currentProfile } = useConfigStore.getState();
     const added = config.profiles![currentProfile];
-    const label = i18next.t(device.label ?? `subType.${proto.SubType[device.type]}`);
-    const rule = [AUTO, device.slot];
-    const profile: proto.IProfile = {
-      ...added,
-      opts: {
-        ...added.opts,
-        name: truncateProfileName(
-          device.profileName ? i18next.t(device.profileName, { name: label }) : label
-        ),
-        deviceToEmulate: device.type,
-        setUp: true,
-      },
-      assignments: [{ assignments: rule }],
-    };
-    const slotId = slotIdOf(profile, device.slot);
-    let mappings = getDefaultMappings(
-      device.defaults,
-      device.type,
-      slotId,
-      device.defaults === 'usbHost' ? usbHost : device.plugged
-    );
-    // Wii drum pads arrive as MIDI notes, so they go on a MIDI slot added to the rule, the same as
-    // loading the defaults on the profile page does
-    if (device.defaults === 'wii') {
-      mappings = moveWiiDrumNotesToMidiSlot(
-        [rule],
-        profile.opts?.deviceSlotIdVersion ?? 0,
-        slotId,
-        mappings
-      );
-    }
-    store.updateProfile({ ...profile, mappings }, currentProfile);
+    store.updateProfile(hostDeviceProfile(device, output, added), currentProfile);
   }
   // New profiles go below the existing ones, so the one being edited stays where it was
   if (useConfigStore.getState().config.profiles?.[editing]) {
     useConfigStore.getState().setActiveProfile(editing.toString(), 0);
   }
+  return first;
+}
+
+// Adds a profile with nothing mapped, for anything the kinds above don't cover. Returns where it is.
+export function addEmptyProfile(output: ProfileOutput) {
+  useConfigStore.getState().addProfile();
+  const { config, currentProfile, updateProfile } = useConfigStore.getState();
+  updateProfile(
+    { ...config.profiles![currentProfile], assignments: [{ assignments: [OUTPUTS[output]] }] },
+    currentProfile
+  );
+  return currentProfile;
 }

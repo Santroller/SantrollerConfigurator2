@@ -9,6 +9,8 @@ export interface DeviceStatusLike {
   type?: string;
   wiiExtType?: proto.WiiExtType;
   ps2CntType?: proto.PS2ControllerType;
+  snesCntType?: proto.SNESControllerType;
+  joybusCntType?: proto.JoybusControllerType;
   device?: proto.IDevice;
 }
 
@@ -3680,6 +3682,191 @@ export function getAssignmentHostType(
 // ---------------------------------------------------------------------------
 // 8. Central Defaults Dispatcher
 // ---------------------------------------------------------------------------
+// SNES and N64 / GameCube controllers are plain gamepads, so to anything else they do what a gamepad would
+function fromGamepad(subType: proto.SubType, mappings: proto.IMapping[]): proto.IMapping[] {
+  if (isTablet(subType)) {
+    return [];
+  }
+  return mappings.flatMap((m) => {
+    const mapping = convertHostOutput(m.mapping, proto.SubType.Gamepad, subType);
+    return mapping ? [{ ...m, mapping }] : [];
+  });
+}
+
+export function getSnesDefaults(
+  subType: proto.SubType,
+  deviceid: number,
+  deviceStatus?: DeviceStatusLike
+): proto.IMapping[] {
+  const S = proto.SNESButtonType;
+  const G = proto.GamepadButtonType;
+  const cntType = deviceStatus?.snesCntType;
+
+  if (cntType === proto.SNESControllerType.SNESControllerMouse) {
+    const mouse = subType === proto.SubType.KeyboardMouse;
+    const axis = (
+      input: proto.SNESAxisType,
+      mapping: proto.IOutput,
+      flip: boolean
+    ): proto.IMapping => ({
+      mapping,
+      input: { snesAxis: { axis: input, deviceid } },
+      min: flip ? 65535 : 0,
+      max: flip ? 0 : 65535,
+      // The firmware reads a still mouse as 127 of 255
+      center: 127 << 8,
+    });
+    const button = (input: proto.SNESButtonType, mapping: proto.IOutput): proto.IMapping => ({
+      mapping,
+      input: { snesButton: { button: input, deviceid } },
+    });
+    if (mouse) {
+      return [
+        axis(
+          proto.SNESAxisType.SNESAxisMouseX,
+          { mouseAxis: proto.MouseAxisType.Mouse_MoveX },
+          false
+        ),
+        axis(
+          proto.SNESAxisType.SNESAxisMouseY,
+          { mouseAxis: proto.MouseAxisType.Mouse_MoveY },
+          false
+        ),
+        button(S.SNESButtonMouseLeft, { mouseButton: proto.MouseButtonType.Mouse_Left }),
+        button(S.SNESButtonMouseRight, { mouseButton: proto.MouseButtonType.Mouse_Right }),
+      ];
+    }
+    return fromGamepad(subType, [
+      axis(
+        proto.SNESAxisType.SNESAxisMouseX,
+        { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickX },
+        false
+      ),
+      // Moving the mouse up reads low, and a stick's up is high
+      axis(
+        proto.SNESAxisType.SNESAxisMouseY,
+        { gamepadAxis: proto.GamepadAxisType.Gamepad_LeftStickY },
+        true
+      ),
+      button(S.SNESButtonMouseLeft, { gamepadButton: G.Gamepad_A }),
+      button(S.SNESButtonMouseRight, { gamepadButton: G.Gamepad_B }),
+    ]);
+  }
+
+  // By legend, the same as a Wii Classic Controller. A NES pad only has the first set.
+  const buttons: [proto.SNESButtonType, proto.GamepadButtonType][] = [
+    [S.SNESButtonA, G.Gamepad_A],
+    [S.SNESButtonB, G.Gamepad_B],
+    [S.SNESButtonDpadUp, G.Gamepad_DpadUp],
+    [S.SNESButtonDpadDown, G.Gamepad_DpadDown],
+    [S.SNESButtonDpadLeft, G.Gamepad_DpadLeft],
+    [S.SNESButtonDpadRight, G.Gamepad_DpadRight],
+    [S.SNESButtonSelect, G.Gamepad_Back],
+    [S.SNESButtonStart, G.Gamepad_Start],
+  ];
+  if (cntType !== proto.SNESControllerType.SNESControllerNES) {
+    buttons.push(
+      [S.SNESButtonX, G.Gamepad_X],
+      [S.SNESButtonY, G.Gamepad_Y],
+      [S.SNESButtonL, G.Gamepad_LeftShoulder],
+      [S.SNESButtonR, G.Gamepad_RightShoulder]
+    );
+  }
+  return fromGamepad(
+    subType,
+    buttons.map(([button, gamepadButton]) => ({
+      mapping: { gamepadButton },
+      input: { snesButton: { button, deviceid } },
+    }))
+  );
+}
+
+// How far the sticks travel either side of their centre, out of 128. An N64 stick stops around 80, and the
+// GameCube's is the range the firmware starts from for USB GameCube adapters. Its triggers use the same one.
+const N64_RANGE = 80;
+const GAMECUBE_RANGE = 88;
+
+export function getJoybusDefaults(
+  subType: proto.SubType,
+  deviceid: number,
+  deviceStatus?: DeviceStatusLike
+): proto.IMapping[] {
+  const J = proto.JoybusButtonType;
+  const A = proto.JoybusAxisType;
+  const G = proto.GamepadButtonType;
+  const X = proto.GamepadAxisType;
+  const n64 = deviceStatus?.joybusCntType === proto.JoybusControllerType.JoybusControllerN64;
+
+  const axis = (
+    input: proto.JoybusAxisType,
+    gamepadAxis: proto.GamepadAxisType,
+    range: number,
+    center = 128 << 8
+  ): proto.IMapping => ({
+    mapping: { gamepadAxis },
+    input: { joybusAxis: { axis: input, deviceid } },
+    min: (128 - range) << 8,
+    max: Math.min((128 + range) << 8, 65535),
+    center,
+  });
+  const button = (
+    input: proto.JoybusButtonType,
+    gamepadButton: proto.GamepadButtonType
+  ): proto.IMapping => ({
+    mapping: { gamepadButton },
+    input: { joybusButton: { button: input, deviceid } },
+  });
+  // A button pressing a trigger all the way
+  const triggerButton = (
+    input: proto.JoybusButtonType,
+    gamepadAxis: proto.GamepadAxisType
+  ): proto.IMapping => ({
+    mapping: { gamepadAxis },
+    input: { joybusButton: { button: input, deviceid } },
+    min: 0,
+    max: 65535,
+  });
+
+  const stickRange = n64 ? N64_RANGE : GAMECUBE_RANGE;
+  const common = [
+    axis(A.JoybusAxisStickX, X.Gamepad_LeftStickX, stickRange),
+    axis(A.JoybusAxisStickY, X.Gamepad_LeftStickY, stickRange),
+    button(J.JoybusButtonA, G.Gamepad_A),
+    button(J.JoybusButtonB, G.Gamepad_B),
+    button(J.JoybusButtonStart, G.Gamepad_Start),
+    button(J.JoybusButtonDpadUp, G.Gamepad_DpadUp),
+    button(J.JoybusButtonDpadDown, G.Gamepad_DpadDown),
+    button(J.JoybusButtonDpadLeft, G.Gamepad_DpadLeft),
+    button(J.JoybusButtonDpadRight, G.Gamepad_DpadRight),
+  ];
+  if (n64) {
+    return fromGamepad(subType, [
+      ...common,
+      // The firmware reads the C buttons as a stick too, pushed all the way
+      axis(A.JoybusAxisCStickX, X.Gamepad_RightStickX, 128),
+      axis(A.JoybusAxisCStickY, X.Gamepad_RightStickY, 128),
+      button(J.JoybusButtonL, G.Gamepad_LeftShoulder),
+      button(J.JoybusButtonR, G.Gamepad_RightShoulder),
+      triggerButton(J.JoybusButtonZ, X.Gamepad_LeftTrigger),
+    ]);
+  }
+  return fromGamepad(subType, [
+    ...common,
+    axis(A.JoybusAxisCStickX, X.Gamepad_RightStickX, GAMECUBE_RANGE),
+    axis(A.JoybusAxisCStickY, X.Gamepad_RightStickY, GAMECUBE_RANGE),
+    button(J.JoybusButtonX, G.Gamepad_X),
+    button(J.JoybusButtonY, G.Gamepad_Y),
+    // Above R, as the firmware has it for USB GameCube adapters
+    button(J.JoybusButtonZ, G.Gamepad_RightShoulder),
+    axis(A.JoybusAxisLeftTrigger, X.Gamepad_LeftTrigger, GAMECUBE_RANGE, 0),
+    axis(A.JoybusAxisRightTrigger, X.Gamepad_RightTrigger, GAMECUBE_RANGE, 0),
+    // The click at the end of a trigger is all the way in, whatever the analog part says. These come after
+    // it, as the last mapping that's pressed wins.
+    triggerButton(J.JoybusButtonL, X.Gamepad_LeftTrigger),
+    triggerButton(J.JoybusButtonR, X.Gamepad_RightTrigger),
+  ]);
+}
+
 export function getDefaultMappings(
   deviceType: string,
   subType: proto.SubType,
@@ -3693,6 +3880,10 @@ export function getDefaultMappings(
       return getWiiDefaults(subType, deviceId, deviceStatus);
     case 'psx':
       return getPs2Defaults(subType, deviceId, deviceStatus);
+    case 'snes':
+      return getSnesDefaults(subType, deviceId, deviceStatus);
+    case 'joybus':
+      return getJoybusDefaults(subType, deviceId, deviceStatus);
     case 'crkdNeck':
       return getCrkdNeckDefaults(subType, deviceId);
     case 'crkdDrum':

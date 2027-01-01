@@ -29,7 +29,6 @@ import {
   desktopOs,
   RELEASES_URL,
 } from '@/components/DesktopDownload/DesktopDownloadButton';
-import { Layout } from '@/components/Layout/Layout';
 import { LegacyImportButton } from '@/components/Legacy/LegacyImportButton';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
 import { LoadConfigButton } from '@/components/LoadConfig/LoadConfigButton';
@@ -176,657 +175,655 @@ export function ConnectPage() {
   }, []);
   return (
     <>
-      <Layout>
-        <Modal
-          opened={advancedModalOpened}
-          onClose={closeAdvancedModal}
-          title={t('connect.advancedMode.title')}
-          centered
+      <Modal
+        opened={advancedModalOpened}
+        onClose={closeAdvancedModal}
+        title={t('connect.advancedMode.title')}
+        centered
+      >
+        <Text size="sm">{t('connect.advancedMode.desc')}</Text>
+        <Space h="md" />
+        <Alert
+          variant="light"
+          color="orange"
+          title={t('connect.advancedMode.warningTitle')}
+          icon={<IconAlertTriangle size={16} />}
         >
-          <Text size="sm">{t('connect.advancedMode.desc')}</Text>
-          <Space h="md" />
-          <Alert
-            variant="light"
-            color="orange"
-            title={t('connect.advancedMode.warningTitle')}
-            icon={<IconAlertTriangle size={16} />}
-          >
-            {t('connect.advancedMode.warningDesc')}
-          </Alert>
-          <Space h="md" />
-          <Flex justify="flex-end">
-            <Group align="flex-end">
-              <Button
-                onClick={() => {
-                  setSimpleMode(false);
-                  closeAdvancedModal();
-                }}
-                color="orange"
-              >
-                {t('connect.advancedMode.confirm')}
-              </Button>
-              <Button variant="default" onClick={closeAdvancedModal}>
-                {t('connect.advancedMode.cancel')}
-              </Button>
-            </Group>
-          </Flex>
-        </Modal>
-        <Modal
-          opened={resetModalOpened}
-          onClose={closeResetModal}
-          title={t('connect.factoryReset.title')}
-          centered
-        >
-          <Text size="sm">{t('connect.factoryReset.desc')}</Text>
-          <Space h="md" />
-          <Flex justify="flex-end">
-            <Group align="flex-end">
-              <Button
-                onClick={() => {
-                  factoryReset();
-                  closeResetModal();
-                }}
-                color="red"
-              >
-                {t('connect.factoryReset.confirm')}
-              </Button>
-              <Button variant="default" onClick={closeResetModal}>
-                {t('common.cancel')}
-              </Button>
-            </Group>
-          </Flex>
-        </Modal>
-        <Modal
-          opened={udevModalOpened}
-          onClose={closeUdevModal}
-          title={t('connect.linuxWebUdevModalTitle')}
-          size="lg"
-          centered
-        >
-          <Text size="sm">{t('connect.linuxWebUdevModalIntro')}</Text>
-          <Space h="md" />
-          <Text size="sm" fw={600}>
-            {t('connect.linuxWebUdevOption1')}
-          </Text>
-          <Space h="xs" />
-          <Text size="xs" c="dimmed">
-            {t('connect.linuxWebUdevOption1Desc')}
-          </Text>
-          <Space h="xs" />
-          <Group align="flex-start" gap="xs">
-            <Code block style={{ flex: 1 }}>
-              {`curl -fsSL ${window.location.origin}/70-santroller.rules | sudo tee /etc/udev/rules.d/70-santroller.rules\nsudo udevadm control --reload-rules && sudo udevadm trigger`}
-            </Code>
-            <CopyButton
-              value={`curl -fsSL ${window.location.origin}/70-santroller.rules | sudo tee /etc/udev/rules.d/70-santroller.rules\nsudo udevadm control --reload-rules && sudo udevadm trigger`}
+          {t('connect.advancedMode.warningDesc')}
+        </Alert>
+        <Space h="md" />
+        <Flex justify="flex-end">
+          <Group align="flex-end">
+            <Button
+              onClick={() => {
+                setSimpleMode(false);
+                closeAdvancedModal();
+              }}
+              color="orange"
             >
-              {({ copied, copy }) => (
-                <Button size="xs" variant="default" color={copied ? 'teal' : 'gray'} onClick={copy}>
-                  {copied ? t('connect.copied') : t('connect.copy')}
-                </Button>
-              )}
-            </CopyButton>
+              {t('connect.advancedMode.confirm')}
+            </Button>
+            <Button variant="default" onClick={closeAdvancedModal}>
+              {t('connect.advancedMode.cancel')}
+            </Button>
           </Group>
-          <Space h="md" />
-          <Text size="sm" fw={600}>
-            {t('connect.linuxWebUdevOption2')}
-          </Text>
-          <Space h="xs" />
-          <List type="ordered" size="sm" spacing="xs">
-            <List.Item>
-              {t('connect.linuxWebUdevManualStep1')}{' '}
-              <Button
-                size="compact-xs"
-                variant="subtle"
-                component="a"
-                href="70-santroller.rules"
-                download="70-santroller.rules"
-                leftSection={<IconDownload size={12} />}
-              >
-                70-santroller.rules
-              </Button>
-            </List.Item>
-            <List.Item>
-              <Text size="sm">{t('connect.linuxWebUdevManualStep2')}</Text>
-              <Space h="xs" />
-              <Code block>
-                {`sudo cp ~/Downloads/70-santroller.rules /etc/udev/rules.d/\nsudo udevadm control --reload-rules && sudo udevadm trigger`}
-              </Code>
-            </List.Item>
-            <List.Item>{t('connect.linuxWebUdevManualStep3')}</List.Item>
-          </List>
-          <Space h="xs" />
-          <Text size="xs" c="dimmed">
-            {t('connect.linuxWebUdevNoLogind')}
-          </Text>
-          <Space h="xs" />
-          <Code block>sudo usermod -aG input $USER</Code>
-          <Space h="md" />
-          <Text size="sm" fw={600}>
-            {t('connect.linuxWebUdevOptionNixos')}
-          </Text>
-          <Space h="xs" />
-          <Text size="xs" c="dimmed">
-            {t('connect.nixosUdevDesc')}
-          </Text>
-          <Space h="xs" />
-          <NixosUdevSnippet />
-        </Modal>
-        {webUsbFirmwareTooOld && !connected && (
-          <Alert variant="light" color="red" icon={<IconExclamationCircle />}>
-            {t('connect.webUsbFirmwareTooOld')}
-          </Alert>
-        )}
-        {!usbSupported && !bluetoothSupported && isIos && (
-          <Alert
-            variant="light"
-            color="red"
-            title={t('connect.browserNotSupported')}
-            icon={<IconExclamationCircle />}
-          >
-            <Text size="sm" style={{ whiteSpace: 'pre-line' }}>
-              {t('connect.iosNotSupported')}
-            </Text>
-            <Space h="md" />
-            <Button component="a" href={BLUEFY_URL} target="_blank" rel="noreferrer">
-              {t('connect.getBluefy')}
-            </Button>
-          </Alert>
-        )}
-        {!usbSupported && !bluetoothSupported && !isIos && (
-          <Alert
-            variant="light"
-            color="red"
-            title={t('connect.browserNotSupported')}
-            icon={<IconExclamationCircle />}
-          >
-            {t('connect.webHidNotSupported')}
-            <Space h="md" />
-            <DesktopDownloadButton />
-          </Alert>
-        )}
-        <Group gap="xs">
-          <Text size="sm" c="dimmed">
-            {t('connect.configuratorVersion', {
-              version: `${__CONFIGURATOR_VERSION__} (${__CONFIGURATOR_COMMIT__})`,
-            })}
-          </Text>
-          {/* the website is always the latest version, only the desktop app needs updating */}
-          {isDesktop && (
-            <>
-              <Button
-                size="compact-xs"
-                variant="default"
-                leftSection={<IconRefresh size={14} />}
-                loading={updateCheckStatus === 'checking'}
-                onClick={requestUpdateCheck}
-              >
-                {t('connect.checkForUpdates')}
-              </Button>
-              {updateCheckStatus === 'upToDate' && (
-                <Text size="sm" c="dimmed">
-                  {t('connect.upToDate')}
-                </Text>
-              )}
-              {updateCheckStatus === 'failed' && (
-                <Text size="sm" c="red">
-                  {t('connect.updateCheckFailed')}
-                </Text>
-              )}
-            </>
-          )}
-        </Group>
-        {connected && firmwareVersion && (
-          <Text size="sm" c="dimmed">
-            {t('connect.firmwareVersion', {
-              version: firmwareBuild ? `${firmwareBuild} (${firmwareVersion})` : firmwareVersion,
-            })}
-          </Text>
-        )}
-        {connected && (
-          <>
-            <Space h="md" />
-            <Button disabled={updating} onClick={disconnect}>
-              {t('connect.disconnect')}
-            </Button>
-          </>
-        )}
-        {connected && !simpleMode && (
-          <>
-            <Space h="md" />
-            <Button disabled={updating || hung || configLoadError === 'inUse'} onClick={bootloader}>
-              {t('connect.bootloader')}
-            </Button>
-            <Space h="md" />
-            <Button disabled={updating || !canExport} onClick={exportConfig}>
-              {t('connect.export')}
-            </Button>
-            <Space h="md" />
-            <LoadConfigButton disabled={updating || cantReplace} canMerge={canExport} />
-            <Space h="md" />
-            <LegacyImportButton disabled={updating || cantReplace} />
-            <Space h="md" />
-            <Button disabled={updating || cantReplace} color="red" onClick={openResetModal}>
-              {t('connect.factoryReset.button')}
-            </Button>
-          </>
-        )}
-        {connected && simpleMode && (
-          <>
-            <Space h="md" />
-            <Button disabled={updating || hung} variant="default" onClick={openAdvancedModal}>
-              {t('connect.advancedMode.button')}
-            </Button>
-          </>
-        )}
-        {legacyImportWarnings.length > 0 && (
-          <>
-            <Space h="md" />
-            <Alert
-              variant="light"
-              color="yellow"
-              title={t('connect.legacyImportTitle')}
-              icon={<IconExclamationCircle />}
-              withCloseButton
-              closeButtonLabel={t('connect.legacyImportDismiss')}
-              onClose={clearLegacyImportWarnings}
+        </Flex>
+      </Modal>
+      <Modal
+        opened={resetModalOpened}
+        onClose={closeResetModal}
+        title={t('connect.factoryReset.title')}
+        centered
+      >
+        <Text size="sm">{t('connect.factoryReset.desc')}</Text>
+        <Space h="md" />
+        <Flex justify="flex-end">
+          <Group align="flex-end">
+            <Button
+              onClick={() => {
+                factoryReset();
+                closeResetModal();
+              }}
+              color="red"
             >
-              <List size="sm">
-                {legacyImportWarnings
-                  .map((warning) => translateLegacyWarning(t, warning))
-                  .map((warning) => (
-                    <List.Item key={warning}>{warning}</List.Item>
-                  ))}
-              </List>
-            </Alert>
+              {t('connect.factoryReset.confirm')}
+            </Button>
+            <Button variant="default" onClick={closeResetModal}>
+              {t('common.cancel')}
+            </Button>
+          </Group>
+        </Flex>
+      </Modal>
+      <Modal
+        opened={udevModalOpened}
+        onClose={closeUdevModal}
+        title={t('connect.linuxWebUdevModalTitle')}
+        size="lg"
+        centered
+      >
+        <Text size="sm">{t('connect.linuxWebUdevModalIntro')}</Text>
+        <Space h="md" />
+        <Text size="sm" fw={600}>
+          {t('connect.linuxWebUdevOption1')}
+        </Text>
+        <Space h="xs" />
+        <Text size="xs" c="dimmed">
+          {t('connect.linuxWebUdevOption1Desc')}
+        </Text>
+        <Space h="xs" />
+        <Group align="flex-start" gap="xs">
+          <Code block style={{ flex: 1 }}>
+            {`curl -fsSL ${window.location.origin}/70-santroller.rules | sudo tee /etc/udev/rules.d/70-santroller.rules\nsudo udevadm control --reload-rules && sudo udevadm trigger`}
+          </Code>
+          <CopyButton
+            value={`curl -fsSL ${window.location.origin}/70-santroller.rules | sudo tee /etc/udev/rules.d/70-santroller.rules\nsudo udevadm control --reload-rules && sudo udevadm trigger`}
+          >
+            {({ copied, copy }) => (
+              <Button size="xs" variant="default" color={copied ? 'teal' : 'gray'} onClick={copy}>
+                {copied ? t('connect.copied') : t('connect.copy')}
+              </Button>
+            )}
+          </CopyButton>
+        </Group>
+        <Space h="md" />
+        <Text size="sm" fw={600}>
+          {t('connect.linuxWebUdevOption2')}
+        </Text>
+        <Space h="xs" />
+        <List type="ordered" size="sm" spacing="xs">
+          <List.Item>
+            {t('connect.linuxWebUdevManualStep1')}{' '}
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              component="a"
+              href="70-santroller.rules"
+              download="70-santroller.rules"
+              leftSection={<IconDownload size={12} />}
+            >
+              70-santroller.rules
+            </Button>
+          </List.Item>
+          <List.Item>
+            <Text size="sm">{t('connect.linuxWebUdevManualStep2')}</Text>
+            <Space h="xs" />
+            <Code block>
+              {`sudo cp ~/Downloads/70-santroller.rules /etc/udev/rules.d/\nsudo udevadm control --reload-rules && sudo udevadm trigger`}
+            </Code>
+          </List.Item>
+          <List.Item>{t('connect.linuxWebUdevManualStep3')}</List.Item>
+        </List>
+        <Space h="xs" />
+        <Text size="xs" c="dimmed">
+          {t('connect.linuxWebUdevNoLogind')}
+        </Text>
+        <Space h="xs" />
+        <Code block>sudo usermod -aG input $USER</Code>
+        <Space h="md" />
+        <Text size="sm" fw={600}>
+          {t('connect.linuxWebUdevOptionNixos')}
+        </Text>
+        <Space h="xs" />
+        <Text size="xs" c="dimmed">
+          {t('connect.nixosUdevDesc')}
+        </Text>
+        <Space h="xs" />
+        <NixosUdevSnippet />
+      </Modal>
+      {webUsbFirmwareTooOld && !connected && (
+        <Alert variant="light" color="red" icon={<IconExclamationCircle />}>
+          {t('connect.webUsbFirmwareTooOld')}
+        </Alert>
+      )}
+      {!usbSupported && !bluetoothSupported && isIos && (
+        <Alert
+          variant="light"
+          color="red"
+          title={t('connect.browserNotSupported')}
+          icon={<IconExclamationCircle />}
+        >
+          <Text size="sm" style={{ whiteSpace: 'pre-line' }}>
+            {t('connect.iosNotSupported')}
+          </Text>
+          <Space h="md" />
+          <Button component="a" href={BLUEFY_URL} target="_blank" rel="noreferrer">
+            {t('connect.getBluefy')}
+          </Button>
+        </Alert>
+      )}
+      {!usbSupported && !bluetoothSupported && !isIos && (
+        <Alert
+          variant="light"
+          color="red"
+          title={t('connect.browserNotSupported')}
+          icon={<IconExclamationCircle />}
+        >
+          {t('connect.webHidNotSupported')}
+          <Space h="md" />
+          <DesktopDownloadButton />
+        </Alert>
+      )}
+      <Group gap="xs">
+        <Text size="sm" c="dimmed">
+          {t('connect.configuratorVersion', {
+            version: `${__CONFIGURATOR_VERSION__} (${__CONFIGURATOR_COMMIT__})`,
+          })}
+        </Text>
+        {/* the website is always the latest version, only the desktop app needs updating */}
+        {isDesktop && (
+          <>
+            <Button
+              size="compact-xs"
+              variant="default"
+              leftSection={<IconRefresh size={14} />}
+              loading={updateCheckStatus === 'checking'}
+              onClick={requestUpdateCheck}
+            >
+              {t('connect.checkForUpdates')}
+            </Button>
+            {updateCheckStatus === 'upToDate' && (
+              <Text size="sm" c="dimmed">
+                {t('connect.upToDate')}
+              </Text>
+            )}
+            {updateCheckStatus === 'failed' && (
+              <Text size="sm" c="red">
+                {t('connect.updateCheckFailed')}
+              </Text>
+            )}
           </>
         )}
-        {hung && (
-          <Alert
-            variant="light"
-            color="red"
-            title={t('connect.hungTitle')}
-            icon={<IconExclamationCircle />}
-          >
-            {t('connect.hung')}
-            {canExport && (
-              <>
-                <Space h="xs" />
-                {t('connect.hungExport')}
-                {simpleMode && (
-                  <>
-                    <Space h="xs" />
-                    <Button size="xs" disabled={updating} onClick={exportConfig}>
-                      {t('connect.export')}
-                    </Button>
-                  </>
-                )}
-              </>
-            )}
-          </Alert>
-        )}
-        {!hung && configLoadError === 'inUse' && (
+      </Group>
+      {!connected && <Space h="md" />}
+      {usbSupported && !connected && (
+        <Button disabled={updating} onClick={() => void connectUsb()}>
+          {WebUsbConfigDevice.isSupported() ? t('connect.connectUsb') : t('connect.connect')}
+        </Button>
+      )}
+      {WebUsbConfigDevice.isSupported() && !connected && (
+        <Text size="xs" c="dimmed" mt="xs">
+          {t('connect.connectUsbHint')}
+        </Text>
+      )}
+      {/* Only where WebHID can't be used (like Android), as it works for any controller everywhere else */}
+      {bluetoothSupported && !webHidUsable() && !connected && (
+        <>
+          <Space h="md" />
+          <Button disabled={updating} onClick={connectBluetooth}>
+            {t('connect.connectBluetooth')}
+          </Button>
+        </>
+      )}
+      {!connected && simpleMode && (
+        <>
+          <Space h="md" />
+          <Button disabled={updating} variant="default" onClick={openAdvancedModal}>
+            {t('connect.advancedMode.button')}
+          </Button>
+        </>
+      )}
+      {connected && firmwareVersion && (
+        <Text size="sm" c="dimmed">
+          {t('connect.firmwareVersion', {
+            version: firmwareBuild ? `${firmwareBuild} (${firmwareVersion})` : firmwareVersion,
+          })}
+        </Text>
+      )}
+      {connected && (
+        <>
+          <Space h="md" />
+          <Button disabled={updating} onClick={disconnect}>
+            {t('connect.disconnect')}
+          </Button>
+        </>
+      )}
+      {connected && !simpleMode && (
+        <>
+          <Space h="md" />
+          <Button disabled={updating || hung || configLoadError === 'inUse'} onClick={bootloader}>
+            {t('connect.bootloader')}
+          </Button>
+          <Space h="md" />
+          <Button disabled={updating || !canExport} onClick={exportConfig}>
+            {t('connect.export')}
+          </Button>
+          <Space h="md" />
+          <LoadConfigButton disabled={updating || cantReplace} canMerge={canExport} />
+          <Space h="md" />
+          <LegacyImportButton disabled={updating || cantReplace} />
+          <Space h="md" />
+          <Button disabled={updating || cantReplace} color="red" onClick={openResetModal}>
+            {t('connect.factoryReset.button')}
+          </Button>
+        </>
+      )}
+      {connected && simpleMode && (
+        <>
+          <Space h="md" />
+          <Button disabled={updating || hung} variant="default" onClick={openAdvancedModal}>
+            {t('connect.advancedMode.button')}
+          </Button>
+        </>
+      )}
+      {legacyImportWarnings.length > 0 && (
+        <>
+          <Space h="md" />
           <Alert
             variant="light"
             color="yellow"
-            title={t('connect.inUseTitle')}
-            icon={<IconAlertTriangle />}
+            title={t('connect.legacyImportTitle')}
+            icon={<IconExclamationCircle />}
+            withCloseButton
+            closeButtonLabel={t('connect.legacyImportDismiss')}
+            onClose={clearLegacyImportWarnings}
           >
-            {t('connect.inUse')}
+            <List size="sm">
+              {legacyImportWarnings
+                .map((warning) => translateLegacyWarning(t, warning))
+                .map((warning) => (
+                  <List.Item key={warning}>{warning}</List.Item>
+                ))}
+            </List>
           </Alert>
-        )}
-        {!hung && configLoadError === 'failed' && (
+        </>
+      )}
+      {hung && (
+        <Alert
+          variant="light"
+          color="red"
+          title={t('connect.hungTitle')}
+          icon={<IconExclamationCircle />}
+        >
+          {t('connect.hung')}
+          {canExport && (
+            <>
+              <Space h="xs" />
+              {t('connect.hungExport')}
+              {simpleMode && (
+                <>
+                  <Space h="xs" />
+                  <Button size="xs" disabled={updating} onClick={exportConfig}>
+                    {t('connect.export')}
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+        </Alert>
+      )}
+      {!hung && configLoadError === 'inUse' && (
+        <Alert
+          variant="light"
+          color="yellow"
+          title={t('connect.inUseTitle')}
+          icon={<IconAlertTriangle />}
+        >
+          {t('connect.inUse')}
+        </Alert>
+      )}
+      {!hung && configLoadError === 'failed' && (
+        <Alert
+          variant="light"
+          color="red"
+          title={t('connect.configLoadFailedTitle')}
+          icon={<IconExclamationCircle />}
+        >
+          {t(canReplaceUnreadable ? 'connect.configUnreadable' : 'connect.configLoadFailed')}
+          {configLoadErrorMessage && (
+            <>
+              <Space h="xs" />
+              <Code block>{configLoadErrorMessage}</Code>
+            </>
+          )}
+          <Space h="xs" />
+          <Group gap="xs">
+            <Button
+              size="xs"
+              variant="default"
+              disabled={!hidDevice || updating}
+              onClick={() => hidDevice && connectDevice(hidDevice)}
+            >
+              {t('connect.configLoadRetry')}
+            </Button>
+            {unreadableConfig && (
+              <Button size="xs" variant="default" onClick={exportUnreadableConfig}>
+                {t('connect.exportUnreadable')}
+              </Button>
+            )}
+            {/* Advanced mode has its own button for this */}
+            {canReplaceUnreadable && simpleMode && (
+              <Button size="xs" color="red" disabled={updating} onClick={openResetModal}>
+                {t('connect.factoryReset.button')}
+              </Button>
+            )}
+          </Group>
+        </Alert>
+      )}
+      <Space h="md" />
+      <MigratePrompt />
+      {!connected && <OldFirmwareAlert />}
+      {udevStatus?.rulesNeeded && (
+        <>
+          <Space h="md" />
           <Alert
             variant="light"
-            color="red"
-            title={t('connect.configLoadFailedTitle')}
-            icon={<IconExclamationCircle />}
+            color="blue"
+            title={t('connect.udevRulesTitle')}
+            icon={<IconAlertTriangle />}
           >
-            {t(canReplaceUnreadable ? 'connect.configUnreadable' : 'connect.configLoadFailed')}
-            {configLoadErrorMessage && (
+            <Text size="sm">{t('connect.udevRulesDesc')}</Text>
+            {udevStatus.isNixos && (
               <>
                 <Space h="xs" />
-                <Code block>{configLoadErrorMessage}</Code>
+                <Text size="sm">{t('connect.nixosUdevDesc')}</Text>
+                <Space h="xs" />
+                <NixosUdevSnippet />
               </>
             )}
+            {udevInstallError && (
+              <>
+                <Space h="xs" />
+                <Text size="sm" c="red">
+                  {udevInstallError}
+                </Text>
+              </>
+            )}
+            {!udevStatus.isNixos && (
+              <>
+                <Space h="sm" />
+                <Button
+                  size="xs"
+                  loading={installingUdev}
+                  onClick={async () => {
+                    setInstallingUdev(true);
+                    setUdevInstallError(null);
+                    try {
+                      await installUdevRules();
+                      const status = await checkUdevRules();
+                      setUdevStatus(status);
+                      setUdevInstalledSuccess(true);
+                    } catch (e) {
+                      setUdevInstallError(String(e));
+                    } finally {
+                      setInstallingUdev(false);
+                    }
+                  }}
+                >
+                  {t('connect.installUdevRules')}
+                </Button>
+              </>
+            )}
+          </Alert>
+        </>
+      )}
+
+      {(!!windowsDrivers?.staleInterfaces.length || repairingWindowsDrivers) && (
+        <>
+          <Space h="md" />
+          <Alert
+            variant="light"
+            color="yellow"
+            title={t('connect.windowsDriversTitle')}
+            icon={<IconAlertTriangle />}
+          >
+            <Text size="sm">{t('connect.windowsDriversDesc')}</Text>
+            {windowsDriversError && (
+              <>
+                <Space h="xs" />
+                <Text size="sm" c="red">
+                  {windowsDriversError}
+                </Text>
+              </>
+            )}
+            <Space h="sm" />
+            <Button
+              size="xs"
+              loading={repairingWindowsDrivers}
+              onClick={async () => {
+                setRepairingWindowsDrivers(true);
+                setWindowsDriversError(null);
+                setWindowsDriversFixed(false);
+                try {
+                  await repairWindowsDrivers();
+                  setWindowsDriversFixed(true);
+                  setWindowsDrivers(await checkWindowsDrivers());
+                } catch (e) {
+                  setWindowsDriversError(
+                    String(e) === 'cancelled' ? t('connect.windowsDriversCancelled') : String(e)
+                  );
+                } finally {
+                  setRepairingWindowsDrivers(false);
+                }
+              }}
+            >
+              {t('connect.fixWindowsDrivers')}
+            </Button>
+          </Alert>
+        </>
+      )}
+
+      {windowsDriversFixed && (
+        <>
+          <Space h="md" />
+          <Alert
+            variant="light"
+            color="green"
+            title={t('connect.windowsDriversFixedTitle')}
+            icon={<IconCheck />}
+            withCloseButton
+            onClose={() => setWindowsDriversFixed(false)}
+          >
+            <Text size="sm">{t('connect.windowsDriversFixedDesc')}</Text>
+          </Alert>
+        </>
+      )}
+
+      {udevStatus?.needsInputGroup && (
+        <>
+          <Space h="md" />
+          <Alert
+            variant="light"
+            color="blue"
+            title={t('connect.inputGroupTitle')}
+            icon={<IconAlertTriangle />}
+          >
+            <Text size="sm">{t('connect.inputGroupDesc')}</Text>
             <Space h="xs" />
+            <Group align="flex-start" gap="xs">
+              <Code block style={{ flex: 1 }}>
+                sudo usermod -aG input $USER
+              </Code>
+              <CopyButton value="sudo usermod -aG input $USER">
+                {({ copied, copy }) => (
+                  <Button
+                    size="xs"
+                    variant="default"
+                    color={copied ? 'teal' : 'gray'}
+                    onClick={copy}
+                  >
+                    {copied ? t('connect.copied') : t('connect.copy')}
+                  </Button>
+                )}
+              </CopyButton>
+            </Group>
+          </Alert>
+        </>
+      )}
+
+      {udevInstalledSuccess && (
+        <>
+          <Space h="md" />
+          <Alert
+            variant="light"
+            color="green"
+            title={t('connect.udevRulesInstalledTitle')}
+            icon={<IconCheck />}
+            withCloseButton
+            onClose={() => setUdevInstalledSuccess(false)}
+          >
+            <Text size="sm">{t('connect.udevRulesInstalledDesc')}</Text>
+          </Alert>
+        </>
+      )}
+
+      {isLinuxWeb && !connected && (
+        <>
+          <Space h="md" />
+          <Alert
+            variant="light"
+            color="blue"
+            title={t('connect.linuxWebUdevTitle')}
+            icon={<IconInfoCircle />}
+          >
+            <Text size="sm">{t('connect.linuxWebUdevDesc')}</Text>
+            <Space h="sm" />
             <Group gap="xs">
               <Button
                 size="xs"
                 variant="default"
-                disabled={!hidDevice || updating}
-                onClick={() => hidDevice && connectDevice(hidDevice)}
+                component="a"
+                href="70-santroller.rules"
+                download="70-santroller.rules"
+                leftSection={<IconDownload size={14} />}
               >
-                {t('connect.configLoadRetry')}
+                {t('connect.downloadUdevRules')}
               </Button>
-              {unreadableConfig && (
-                <Button size="xs" variant="default" onClick={exportUnreadableConfig}>
-                  {t('connect.exportUnreadable')}
-                </Button>
-              )}
-              {/* Advanced mode has its own button for this */}
-              {canReplaceUnreadable && simpleMode && (
-                <Button size="xs" color="red" disabled={updating} onClick={openResetModal}>
-                  {t('connect.factoryReset.button')}
-                </Button>
-              )}
+              <Button size="xs" variant="default" onClick={openUdevModal}>
+                {t('connect.udevInstructionsButton')}
+              </Button>
             </Group>
           </Alert>
-        )}
-        <Space h="md" />
-        <MigratePrompt />
-        {!connected && <OldFirmwareAlert />}
-        {udevStatus?.rulesNeeded && (
-          <>
-            <Space h="md" />
-            <Alert
-              variant="light"
-              color="blue"
-              title={t('connect.udevRulesTitle')}
-              icon={<IconAlertTriangle />}
-            >
-              <Text size="sm">{t('connect.udevRulesDesc')}</Text>
-              {udevStatus.isNixos && (
-                <>
-                  <Space h="xs" />
-                  <Text size="sm">{t('connect.nixosUdevDesc')}</Text>
-                  <Space h="xs" />
-                  <NixosUdevSnippet />
-                </>
-              )}
-              {udevInstallError && (
-                <>
-                  <Space h="xs" />
-                  <Text size="sm" c="red">
-                    {udevInstallError}
-                  </Text>
-                </>
-              )}
-              {!udevStatus.isNixos && (
-                <>
-                  <Space h="sm" />
-                  <Button
-                    size="xs"
-                    loading={installingUdev}
-                    onClick={async () => {
-                      setInstallingUdev(true);
-                      setUdevInstallError(null);
-                      try {
-                        await installUdevRules();
-                        const status = await checkUdevRules();
-                        setUdevStatus(status);
-                        setUdevInstalledSuccess(true);
-                      } catch (e) {
-                        setUdevInstallError(String(e));
-                      } finally {
-                        setInstallingUdev(false);
-                      }
-                    }}
-                  >
-                    {t('connect.installUdevRules')}
-                  </Button>
-                </>
-              )}
-            </Alert>
-          </>
-        )}
+        </>
+      )}
 
-        {(!!windowsDrivers?.staleInterfaces.length || repairingWindowsDrivers) && (
-          <>
-            <Space h="md" />
-            <Alert
-              variant="light"
-              color="yellow"
-              title={t('connect.windowsDriversTitle')}
-              icon={<IconAlertTriangle />}
-            >
-              <Text size="sm">{t('connect.windowsDriversDesc')}</Text>
-              {windowsDriversError && (
-                <>
-                  <Space h="xs" />
-                  <Text size="sm" c="red">
-                    {windowsDriversError}
-                  </Text>
-                </>
-              )}
-              <Space h="sm" />
-              <Button
-                size="xs"
-                loading={repairingWindowsDrivers}
-                onClick={async () => {
-                  setRepairingWindowsDrivers(true);
-                  setWindowsDriversError(null);
-                  setWindowsDriversFixed(false);
-                  try {
-                    await repairWindowsDrivers();
-                    setWindowsDriversFixed(true);
-                    setWindowsDrivers(await checkWindowsDrivers());
-                  } catch (e) {
-                    setWindowsDriversError(
-                      String(e) === 'cancelled' ? t('connect.windowsDriversCancelled') : String(e)
-                    );
-                  } finally {
-                    setRepairingWindowsDrivers(false);
-                  }
-                }}
-              >
-                {t('connect.fixWindowsDrivers')}
+      <Space h="md" />
+      {firmwareNewer && connected && !hung && (
+        <Alert
+          variant="light"
+          color="yellow"
+          title={t('connect.firmwareNewerTitle')}
+          icon={<IconExclamationCircle />}
+        >
+          {t('connect.firmwareNewer')}
+          {isDesktop && (
+            <>
+              <Space h="md" />
+              <Button component="a" href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
+                {t('connect.getLatestConfigurator')}
               </Button>
-            </Alert>
-          </>
-        )}
+            </>
+          )}
+        </Alert>
+      )}
 
-        {windowsDriversFixed && (
-          <>
-            <Space h="md" />
-            <Alert
-              variant="light"
-              color="green"
-              title={t('connect.windowsDriversFixedTitle')}
-              icon={<IconCheck />}
-              withCloseButton
-              onClose={() => setWindowsDriversFixed(false)}
-            >
-              <Text size="sm">{t('connect.windowsDriversFixedDesc')}</Text>
-            </Alert>
-          </>
-        )}
-
-        {udevStatus?.needsInputGroup && (
-          <>
-            <Space h="md" />
-            <Alert
-              variant="light"
-              color="blue"
-              title={t('connect.inputGroupTitle')}
-              icon={<IconAlertTriangle />}
-            >
-              <Text size="sm">{t('connect.inputGroupDesc')}</Text>
-              <Space h="xs" />
-              <Group align="flex-start" gap="xs">
-                <Code block style={{ flex: 1 }}>
-                  sudo usermod -aG input $USER
-                </Code>
-                <CopyButton value="sudo usermod -aG input $USER">
-                  {({ copied, copy }) => (
-                    <Button
-                      size="xs"
-                      variant="default"
-                      color={copied ? 'teal' : 'gray'}
-                      onClick={copy}
-                    >
-                      {copied ? t('connect.copied') : t('connect.copy')}
-                    </Button>
-                  )}
-                </CopyButton>
-              </Group>
-            </Alert>
-          </>
-        )}
-
-        {udevInstalledSuccess && (
-          <>
-            <Space h="md" />
-            <Alert
-              variant="light"
-              color="green"
-              title={t('connect.udevRulesInstalledTitle')}
-              icon={<IconCheck />}
-              withCloseButton
-              onClose={() => setUdevInstalledSuccess(false)}
-            >
-              <Text size="sm">{t('connect.udevRulesInstalledDesc')}</Text>
-            </Alert>
-          </>
-        )}
-
-        {isLinuxWeb && !connected && (
-          <>
-            <Space h="md" />
-            <Alert
-              variant="light"
-              color="blue"
-              title={t('connect.linuxWebUdevTitle')}
-              icon={<IconInfoCircle />}
-            >
-              <Text size="sm">{t('connect.linuxWebUdevDesc')}</Text>
-              <Space h="sm" />
-              <Group gap="xs">
-                <Button
-                  size="xs"
-                  variant="default"
-                  component="a"
-                  href="70-santroller.rules"
-                  download="70-santroller.rules"
-                  leftSection={<IconDownload size={14} />}
-                >
-                  {t('connect.downloadUdevRules')}
-                </Button>
-                <Button size="xs" variant="default" onClick={openUdevModal}>
-                  {t('connect.udevInstructionsButton')}
-                </Button>
-              </Group>
-            </Alert>
-          </>
-        )}
-
-        <Space h="md" />
-        {usbSupported && !connected && (
-          <Button disabled={updating} onClick={() => void connectUsb()}>
-            {WebUsbConfigDevice.isSupported() ? t('connect.connectUsb') : t('connect.connect')}
+      {!latest && !firmwareNewer && !uf2Required && connected && !hung && (
+        <Alert
+          variant="light"
+          color="red"
+          title={t('connect.outdatedTitle')}
+          icon={<IconExclamationCircle />}
+        >
+          {t('connect.outdated')}
+          <Space h="md" />
+          <Button disabled={updating} onClick={firmwareUpdate}>
+            {t('connect.startUpdate')}
           </Button>
-        )}
-        {WebUsbConfigDevice.isSupported() && !connected && (
-          <Text size="xs" c="dimmed" mt="xs">
-            {t('connect.connectUsbHint')}
-          </Text>
-        )}
-        {/* Only where WebHID can't be used (like Android), as it works for any controller everywhere else */}
-        {bluetoothSupported && !webHidUsable() && !connected && (
-          <>
-            <Space h="md" />
-            <Button disabled={updating} onClick={connectBluetooth}>
-              {t('connect.connectBluetooth')}
-            </Button>
-          </>
-        )}
-        {!connected && simpleMode && (
-          <>
-            <Space h="md" />
-            <Button disabled={updating} variant="default" onClick={openAdvancedModal}>
-              {t('connect.advancedMode.button')}
-            </Button>
-          </>
-        )}
+          <Progress size="xl" value={updatePercentage} />
+          {applyingUpdate && (
+            <>
+              <Space h="xs" />
+              {t('connect.applyingUpdate')}
+            </>
+          )}
+          {updateError && (
+            <>
+              <Space h="xs" />
+              {updateError === 'notApplied'
+                ? t('connect.updateNotApplied')
+                : t('connect.updateNoReconnect')}
+            </>
+          )}
+        </Alert>
+      )}
 
-        {firmwareNewer && connected && !hung && (
-          <Alert
-            variant="light"
-            color="yellow"
-            title={t('connect.firmwareNewerTitle')}
-            icon={<IconExclamationCircle />}
-          >
-            {t('connect.firmwareNewer')}
-            {isDesktop && (
-              <>
-                <Space h="md" />
-                <Button component="a" href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
-                  {t('connect.getLatestConfigurator')}
-                </Button>
-              </>
-            )}
-          </Alert>
-        )}
+      {uf2Required && connected && !hung && (
+        <>
+          <Space h="md" />
+          <Uf2UpdateAlert flashTooSmall={flashTooSmallForOta} />
+        </>
+      )}
 
-        {!latest && !firmwareNewer && !uf2Required && connected && !hung && (
-          <Alert
-            variant="light"
-            color="red"
-            title={t('connect.outdatedTitle')}
-            icon={<IconExclamationCircle />}
-          >
-            {t('connect.outdated')}
-            <Space h="md" />
-            <Button disabled={updating} onClick={firmwareUpdate}>
-              {t('connect.startUpdate')}
-            </Button>
-            <Progress size="xl" value={updatePercentage} />
-            {applyingUpdate && (
-              <>
-                <Space h="xs" />
-                {t('connect.applyingUpdate')}
-              </>
-            )}
-            {updateError && (
-              <>
-                <Space h="xs" />
-                {updateError === 'notApplied'
-                  ? t('connect.updateNotApplied')
-                  : t('connect.updateNoReconnect')}
-              </>
-            )}
-          </Alert>
-        )}
+      <RadioFirmwareAlert />
 
-        {uf2Required && connected && !hung && (
-          <>
-            <Space h="md" />
-            <Uf2UpdateAlert flashTooSmall={flashTooSmallForOta} />
-          </>
-        )}
-
-        <RadioFirmwareAlert />
-
-        {webHidUsable() && !isDesktop && (
-          <>
-            <Space h="md" />
-            <DesktopDownloadButton />
-          </>
-        )}
-        {/* for anyone who hasn't moved their controllers over yet */}
-        <Space h="md" />
-        <Button
-          component="a"
-          href="https://s1.santroller.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="default"
-          leftSection={<IconHistory size={18} />}
-        >
-          {t('connect.santroller1')}
-        </Button>
-        <Space h="md" />
-        <Button
-          component="a"
-          href="https://discord.gg/CmdYpXKcEU"
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="default"
-          leftSection={<IconBrandDiscord size={18} />}
-        >
-          {t('connect.discord')}
-        </Button>
-      </Layout>
+      {webHidUsable() && !isDesktop && (
+        <>
+          <Space h="md" />
+          <DesktopDownloadButton />
+        </>
+      )}
+      {/* for anyone who hasn't moved their controllers over yet */}
+      <Space h="md" />
+      <Button
+        component="a"
+        href="https://s1.santroller.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        variant="default"
+        leftSection={<IconHistory size={18} />}
+      >
+        {t('connect.santroller1')}
+      </Button>
+      <Space h="md" />
+      <Button
+        component="a"
+        href="https://discord.gg/CmdYpXKcEU"
+        target="_blank"
+        rel="noopener noreferrer"
+        variant="default"
+        leftSection={<IconBrandDiscord size={18} />}
+      >
+        {t('connect.discord')}
+      </Button>
     </>
   );
 }

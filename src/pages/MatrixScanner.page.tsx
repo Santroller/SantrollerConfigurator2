@@ -15,7 +15,6 @@ import {
   Title,
 } from '@mantine/core';
 import { useMounted } from '@mantine/hooks';
-import { Layout } from '@/components/Layout/Layout';
 import {
   analysePinPairs,
   matrixDeviceFromScan,
@@ -105,127 +104,125 @@ export function MatrixScannerPage() {
     return <Loader />;
   }
   return (
-    <Layout>
-      <RequireDevice>
-        <Stack gap="md" maw={900}>
-          <Title order={3}>{t('matrixScanner.title')}</Title>
-          <Text c="dimmed">{t('matrixScanner.intro')}</Text>
-          <MultiSelect
-            label={t('matrixScanner.pins')}
-            description={t('matrixScanner.pinsHint')}
-            data={pinOptions}
-            value={selected}
-            onChange={setPins}
-            disabled={scanning}
-            searchable
-            clearable
-          />
-          <Group>
-            {scanning ? (
-              <Button
-                color="red"
-                leftSection={<IconPlayerStop size={16} />}
-                onClick={() => scanPinPairs(null)}
-              >
-                {t('matrixScanner.stop')}
-              </Button>
-            ) : (
-              <Button
-                leftSection={<IconPlayerPlay size={16} />}
-                disabled={!selectedPins.length}
-                onClick={() => scanPinPairs(selectedPins)}
-              >
-                {t('matrixScanner.start')}
-              </Button>
-            )}
+    <RequireDevice>
+      <Stack gap="md" maw={900}>
+        <Title order={3}>{t('matrixScanner.title')}</Title>
+        <Text c="dimmed">{t('matrixScanner.intro')}</Text>
+        <MultiSelect
+          label={t('matrixScanner.pins')}
+          description={t('matrixScanner.pinsHint')}
+          data={pinOptions}
+          value={selected}
+          onChange={setPins}
+          disabled={scanning}
+          searchable
+          clearable
+        />
+        <Group>
+          {scanning ? (
             <Button
-              variant="default"
-              leftSection={<IconTrash size={16} />}
-              disabled={!list.length}
-              onClick={clearPinPairs}
+              color="red"
+              leftSection={<IconPlayerStop size={16} />}
+              onClick={() => scanPinPairs(null)}
             >
-              {t('matrixScanner.clear')}
+              {t('matrixScanner.stop')}
             </Button>
-          </Group>
-          {scanning && <Text size="sm">{t('matrixScanner.scanning')}</Text>}
-          {analysis.layout !== 'empty' && (
-            <Alert
-              color={analysis.layout === 'network' ? 'yellow' : 'teal'}
-              title={t('matrixScanner.summary.buttons', {
-                count: list.length,
-                pins: analysis.pins.length,
-              })}
-            >
-              <Text size="sm">
-                {t(`matrixScanner.summary.${analysis.layout}`, {
-                  drive: pinList(analysis.drive),
-                  sense: pinList(analysis.sense),
-                })}
-              </Text>
-              {analysis.layout !== 'network' && (
-                <Text size="sm" mt={4}>
-                  {t('matrixScanner.summary.matrixHint')}
-                </Text>
-              )}
-              <Group mt="sm" gap="xs">
-                {analysis.layout !== 'network' && (
-                  <Button size="xs" onClick={() => createDevice('matrix')}>
-                    {t('matrixScanner.create.matrix')}
-                  </Button>
-                )}
-                <Button
-                  size="xs"
-                  variant={analysis.layout === 'network' ? 'filled' : 'default'}
-                  disabled={tooManyButtons}
-                  onClick={() => createDevice('switchNetwork')}
-                >
-                  {t('matrixScanner.create.switchNetwork')}
-                </Button>
-              </Group>
-              {tooManyButtons && (
-                <Text size="sm" mt={4} c="red">
-                  {t('matrixScanner.create.tooMany', { max: SWITCH_NETWORK_MAX_BUTTONS })}
-                </Text>
-              )}
-            </Alert>
-          )}
-          {list.length ? (
-            <Table>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>#</Table.Th>
-                  <Table.Th>{t('matrixScanner.table.pins')}</Table.Th>
-                  <Table.Th>{t('matrixScanner.table.direction')}</Table.Th>
-                  <Table.Th>{t('matrixScanner.table.presses')}</Table.Th>
-                  <Table.Th />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {list.map((pair) => (
-                  <Table.Tr
-                    key={`${pair.a}-${pair.b}`}
-                    bg={pair.held ? 'var(--mantine-color-teal-light)' : undefined}
-                  >
-                    <Table.Td>{pair.order + 1}</Table.Td>
-                    <Table.Td>
-                      {pinName(pair.a)} ↔ {pinName(pair.b)}
-                    </Table.Td>
-                    <Table.Td>{direction(pair)}</Table.Td>
-                    <Table.Td>{pair.presses}</Table.Td>
-                    <Table.Td>
-                      {pair.held ? (
-                        <Badge color="teal">{t('matrixScanner.table.pressed')}</Badge>
-                      ) : null}
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
           ) : (
-            <Text c="dimmed">{t('matrixScanner.empty')}</Text>
+            <Button
+              leftSection={<IconPlayerPlay size={16} />}
+              disabled={!selectedPins.length}
+              onClick={() => scanPinPairs(selectedPins)}
+            >
+              {t('matrixScanner.start')}
+            </Button>
           )}
-        </Stack>
-      </RequireDevice>
-    </Layout>
+          <Button
+            variant="default"
+            leftSection={<IconTrash size={16} />}
+            disabled={!list.length}
+            onClick={clearPinPairs}
+          >
+            {t('matrixScanner.clear')}
+          </Button>
+        </Group>
+        {scanning && <Text size="sm">{t('matrixScanner.scanning')}</Text>}
+        {analysis.layout !== 'empty' && (
+          <Alert
+            color={analysis.layout === 'network' ? 'yellow' : 'teal'}
+            title={t('matrixScanner.summary.buttons', {
+              count: list.length,
+              pins: analysis.pins.length,
+            })}
+          >
+            <Text size="sm">
+              {t(`matrixScanner.summary.${analysis.layout}`, {
+                drive: pinList(analysis.drive),
+                sense: pinList(analysis.sense),
+              })}
+            </Text>
+            {analysis.layout !== 'network' && (
+              <Text size="sm" mt={4}>
+                {t('matrixScanner.summary.matrixHint')}
+              </Text>
+            )}
+            <Group mt="sm" gap="xs">
+              {analysis.layout !== 'network' && (
+                <Button size="xs" onClick={() => createDevice('matrix')}>
+                  {t('matrixScanner.create.matrix')}
+                </Button>
+              )}
+              <Button
+                size="xs"
+                variant={analysis.layout === 'network' ? 'filled' : 'default'}
+                disabled={tooManyButtons}
+                onClick={() => createDevice('switchNetwork')}
+              >
+                {t('matrixScanner.create.switchNetwork')}
+              </Button>
+            </Group>
+            {tooManyButtons && (
+              <Text size="sm" mt={4} c="red">
+                {t('matrixScanner.create.tooMany', { max: SWITCH_NETWORK_MAX_BUTTONS })}
+              </Text>
+            )}
+          </Alert>
+        )}
+        {list.length ? (
+          <Table>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>#</Table.Th>
+                <Table.Th>{t('matrixScanner.table.pins')}</Table.Th>
+                <Table.Th>{t('matrixScanner.table.direction')}</Table.Th>
+                <Table.Th>{t('matrixScanner.table.presses')}</Table.Th>
+                <Table.Th />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {list.map((pair) => (
+                <Table.Tr
+                  key={`${pair.a}-${pair.b}`}
+                  bg={pair.held ? 'var(--mantine-color-teal-light)' : undefined}
+                >
+                  <Table.Td>{pair.order + 1}</Table.Td>
+                  <Table.Td>
+                    {pinName(pair.a)} ↔ {pinName(pair.b)}
+                  </Table.Td>
+                  <Table.Td>{direction(pair)}</Table.Td>
+                  <Table.Td>{pair.presses}</Table.Td>
+                  <Table.Td>
+                    {pair.held ? (
+                      <Badge color="teal">{t('matrixScanner.table.pressed')}</Badge>
+                    ) : null}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        ) : (
+          <Text c="dimmed">{t('matrixScanner.empty')}</Text>
+        )}
+      </Stack>
+    </RequireDevice>
   );
 }

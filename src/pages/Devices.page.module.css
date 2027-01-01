@@ -1,0 +1,4 @@
+/* Most device settings are put straight in the card, one after another, with nothing spacing them out */
+.deviceCard > :global(.mantine-InputWrapper-root) + :global(.mantine-InputWrapper-root) {
+  margin-top: var(--mantine-spacing-sm);
+}

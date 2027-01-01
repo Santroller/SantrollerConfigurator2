@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { Anchor, Stack, Text } from '@mantine/core';
-import { Layout } from '@/components/Layout/Layout';
 import {
   exchangeGithubCode,
   parseDesktopCallbackUrl,
@@ -49,7 +48,7 @@ export function AuthPage() {
     return <Navigate to="/commercial-tool" replace />;
   }
   return (
-    <Layout>
+    <>
       {desktopCallbackUrl && (
         <Stack gap="xs">
           <Text size="sm">{t('commercial.returningToApp')}</Text>
@@ -58,6 +57,6 @@ export function AuthPage() {
           </Anchor>
         </Stack>
       )}
-    </Layout>
+    </>
   );
 }

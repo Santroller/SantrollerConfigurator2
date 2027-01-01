@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getJoybusInputFilters, getSNESInputFilters } from '@/components/Inputs/inputRegistry';
 import { proto } from '@/components/SettingsContext/config';
 import {
   BLUETOOTH_HOST_SUBTYPES,
@@ -719,5 +720,100 @@ describe('Drawing tablet defaults', () => {
       Gamepad_AccelY,
       Gamepad_AccelZ,
     ]);
+  });
+});
+
+describe('SNES and N64 / GameCube defaults', () => {
+  const { Gamepad, KeyboardMouse } = proto.SubType;
+  const S = proto.SNESControllerType;
+  const snes = (snesCntType: proto.SNESControllerType, subType = Gamepad) =>
+    getDefaultMappings('snes', subType, 1, { snesCntType });
+  const joybus = (joybusCntType: proto.JoybusControllerType) =>
+    getDefaultMappings('joybus', Gamepad, 1, { joybusCntType });
+  const n64 = joybus(proto.JoybusControllerType.JoybusControllerN64);
+  const gamecube = joybus(proto.JoybusControllerType.JoybusControllerGameCube);
+
+  // What calibrate_axis in the firmware's calibration.hpp makes of a raw stick value
+  const stick = (m: proto.IMapping, raw: number) => {
+    const [min, max, center] = [m.min!, m.max!, m.center!];
+    const inverted = min > max;
+    const value =
+      raw < center !== inverted
+        ? ((raw - min) / (center - min)) * 32767
+        : 32767 + ((raw - center) / (max - center)) * 32768;
+    return Math.min(65535, Math.max(0, Math.round(value)));
+  };
+  const onAxis = (mappings: proto.IMapping[], axis: proto.GamepadAxisType) =>
+    mappings.filter((m) => m.mapping.gamepadAxis === axis);
+
+  it('only maps what each controller has', () => {
+    for (const [type, mappings] of [
+      [S.SNESControllerSNES, snes(S.SNESControllerSNES)],
+      [S.SNESControllerNES, snes(S.SNESControllerNES)],
+      [S.SNESControllerMouse, snes(S.SNESControllerMouse)],
+    ] as const) {
+      const filters = getSNESInputFilters(type);
+      for (const { input } of mappings) {
+        expect(
+          input.snesButton
+            ? filters.button(proto.SNESButtonType[input.snesButton.button])
+            : filters.axis(proto.SNESAxisType[input.snesAxis!.axis])
+        ).toBe(true);
+      }
+    }
+    for (const [type, mappings] of [
+      [proto.JoybusControllerType.JoybusControllerN64, n64],
+      [proto.JoybusControllerType.JoybusControllerGameCube, gamecube],
+    ] as const) {
+      const filters = getJoybusInputFilters(type);
+      for (const { input } of mappings.filter((m) => m.input.joybusButton)) {
+        expect(filters.button(proto.JoybusButtonType[input.joybusButton!.button])).toBe(true);
+      }
+    }
+    expect(snes(S.SNESControllerSNES)).toHaveLength(12);
+    expect(snes(S.SNESControllerNES)).toHaveLength(8);
+  });
+
+  it('gives every stick its full range and rest', () => {
+    const { Gamepad_LeftStickX, Gamepad_LeftStickY, Gamepad_RightStickX } = proto.GamepadAxisType;
+    for (const [mappings, range] of [
+      [n64, 80],
+      [gamecube, 88],
+    ] as const) {
+      for (const axis of [Gamepad_LeftStickX, Gamepad_LeftStickY]) {
+        const [m] = onAxis(mappings, axis);
+        expect(stick(m, (128 - range) << 8)).toBe(0);
+        expect(stick(m, 0x8000)).toBe(32767);
+        expect(stick(m, (128 + range) << 8)).toBe(65535);
+      }
+    }
+    // the C buttons read as a stick at its ends
+    const [c] = onAxis(n64, Gamepad_RightStickX);
+    expect([0, 0x8000, 65535].map((raw) => stick(c, raw))).toEqual([0, 32767, 65535]);
+  });
+
+  it("presses GameCube triggers fully at their click, after the analog part's mapping", () => {
+    for (const axis of [
+      proto.GamepadAxisType.Gamepad_LeftTrigger,
+      proto.GamepadAxisType.Gamepad_RightTrigger,
+    ]) {
+      const [analog, click] = onAxis(gamecube, axis);
+      expect(analog.input.joybusAxis).toBeDefined();
+      expect(click.input.joybusButton).toBeDefined();
+    }
+  });
+
+  it('moves a pointer with a SNES mouse, or a stick the right way up', () => {
+    const pointer = snes(S.SNESControllerMouse, KeyboardMouse);
+    expect(pointer.map((m) => m.mapping)).toEqual([
+      { mouseAxis: proto.MouseAxisType.Mouse_MoveX },
+      { mouseAxis: proto.MouseAxisType.Mouse_MoveY },
+      { mouseButton: proto.MouseButtonType.Mouse_Left },
+      { mouseButton: proto.MouseButtonType.Mouse_Right },
+    ]);
+    // up is low on the mouse: low for a pointer, high for a stick
+    expect(stick(pointer[1], 0)).toBe(0);
+    const [y] = onAxis(snes(S.SNESControllerMouse), proto.GamepadAxisType.Gamepad_LeftStickY);
+    expect([0, 127 << 8, 65535].map((raw) => stick(y, raw))).toEqual([65535, 32767, 0]);
   });
 });

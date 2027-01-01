@@ -129,8 +129,6 @@ export function InputBehaviorPreview({ kind }: { kind: InputBehaviorKind }) {
     dispatch: noop,
     deleteInput: noop,
     copyInput: noop,
-    expanded: true,
-    onToggleExpanded: noop,
   };
   return (
     <Stack gap="sm">

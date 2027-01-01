@@ -38,7 +38,6 @@ import {
 import { useDisclosure, useMounted } from '@mantine/hooks';
 import { getCycleSlotLabel } from '@/components/Devices/pinUtils';
 import { InputBehaviorHelpLink } from '@/components/InputBehaviorHelpLink';
-import { Layout } from '@/components/Layout/Layout';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
 import {
   DeviceStatus,
@@ -116,6 +115,7 @@ import {
   wirelessChipPins,
 } from '@/devices/pico/pins';
 import { labelPin, pinName, setPinName } from '@/guides/wiredInputs';
+import classes from './Devices.page.module.css';
 
 // Other devices that could be loaded with this one, using the same hardware block on other pins
 function useBusConflicts(type: BusType) {
@@ -524,6 +524,7 @@ function DeviceCard({
       </Modal>
       <Card
         ref={cardRef}
+        className={classes.deviceCard}
         id={deviceId ? deviceAnchorId(deviceId) : undefined}
         shadow="sm"
         padding="lg"
@@ -541,8 +542,13 @@ function DeviceCard({
       >
         <Flex justify="flex-end" gap={4}>
           {selectable && <SelectToggle selected={selected} onSelect={onSelect} />}
-          <ActionIcon color="red">
-            <IconTrash style={{ width: '70%', height: '70%' }} onClick={open} />
+          <ActionIcon
+            color="red"
+            title={t('common.delete')}
+            aria-label={t('common.delete')}
+            onClick={open}
+          >
+            <IconTrash style={{ width: '70%', height: '70%' }} />
           </ActionIcon>
         </Flex>
         <Card.Section>
@@ -4160,64 +4166,60 @@ export function DevicesPage() {
 
   const handleOpenAdd = open;
   return (
-    <>
-      <Layout>
-        <RequireDevice>
-          <Modal
-            opened={opened}
-            onClose={close}
-            title={t('add_device_dialog.title')}
-            size="lg"
-            centered
-          >
-            <AddDevicePicker
-              kinds={availableDeviceKinds}
-              onPick={(kind) => {
-                addDevice(kind);
-                close();
-              }}
-            />
-          </Modal>
-          <SelectionBar
-            total={deviceIds.length}
-            selected={selected.length}
-            onSelectAll={(all) => setSelection(all ? deviceIds : [])}
-            onDelete={() => {
-              selected.forEach(deleteDevice);
-              setSelection([]);
-            }}
-            deleteTitle={t('selection.devices.deleteTitle')}
-            deleteDesc={t('selection.devices.deleteDesc', { count: selected.length })}
-          />
-          <IdSelectionContext.Provider value={selectionContext}>
-            <SimpleGrid cols={{ base: 1, sm: 3 }}>
-              {Object.entries(config).map(([id, type]) => {
-                const DeviceEditor = deviceEditors[type];
-                return (
-                  <DeviceContext.Provider value={id} key={id}>
-                    <DeviceEditor id={id} />
-                  </DeviceContext.Provider>
-                );
-              })}
-            </SimpleGrid>
-          </IdSelectionContext.Provider>
-          <Affix position={{ bottom: 40, right: 40 }}>
-            <Menu trigger="click-hover" shadow="md" width={150}>
-              <Menu.Target>
-                <ActionIcon color="blue" radius="xl" size={60}>
-                  <IconPlus stroke={1.5} size={30} />
-                </ActionIcon>
-              </Menu.Target>
+    <RequireDevice>
+      <Modal
+        opened={opened}
+        onClose={close}
+        title={t('add_device_dialog.title')}
+        size="lg"
+        centered
+      >
+        <AddDevicePicker
+          kinds={availableDeviceKinds}
+          onPick={(kind) => {
+            addDevice(kind);
+            close();
+          }}
+        />
+      </Modal>
+      <SelectionBar
+        total={deviceIds.length}
+        selected={selected.length}
+        onSelectAll={(all) => setSelection(all ? deviceIds : [])}
+        onDelete={() => {
+          selected.forEach(deleteDevice);
+          setSelection([]);
+        }}
+        deleteTitle={t('selection.devices.deleteTitle')}
+        deleteDesc={t('selection.devices.deleteDesc', { count: selected.length })}
+      />
+      <IdSelectionContext.Provider value={selectionContext}>
+        <SimpleGrid cols={{ base: 1, sm: 3 }}>
+          {Object.entries(config).map(([id, type]) => {
+            const DeviceEditor = deviceEditors[type];
+            return (
+              <DeviceContext.Provider value={id} key={id}>
+                <DeviceEditor id={id} />
+              </DeviceContext.Provider>
+            );
+          })}
+        </SimpleGrid>
+      </IdSelectionContext.Provider>
+      <Affix position={{ bottom: 40, right: 40 }}>
+        <Menu trigger="click-hover" shadow="md" width={150}>
+          <Menu.Target>
+            <ActionIcon color="blue" radius="xl" size={60}>
+              <IconPlus stroke={1.5} size={30} />
+            </ActionIcon>
+          </Menu.Target>
 
-              <Menu.Dropdown>
-                <Menu.Item leftSection={<IconPlus size={14} />} onClick={handleOpenAdd}>
-                  {t('add_device_dialog.title')}
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Affix>
-        </RequireDevice>
-      </Layout>
-    </>
+          <Menu.Dropdown>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={handleOpenAdd}>
+              {t('add_device_dialog.title')}
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Affix>
+    </RequireDevice>
   );
 }

@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconPlus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { Button, Checkbox, Group, Paper, SimpleGrid, Stack, Switch, Text } from '@mantine/core';
-import { proto } from '@/components/SettingsContext/config';
+import { Button, Group, Paper, Stack, Switch, Text } from '@mantine/core';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { StepActions } from '../components/StepActions';
 import { StepWorkbench } from '../components/StepWorkbench';
 import { findDeviceStatus } from '../guideConfig';
 import { PlugIn } from '../setup/setupPath';
 import { GuideStepProps } from '../types';
+import { HostDevicePicker } from './HostDevicePicker';
 import {
   addGamepadNavigation,
   addHostDeviceProfiles,
   BT_DEVICES,
   devicesWithProfiles,
   hasGamepadNavigation,
-  HostDevice,
   MIDI_DEVICES,
   MIDI_DRUMS,
   midiDrumsProfile,
@@ -85,53 +84,10 @@ export function HostDevicesStep({ plugIn, ...props }: GuideStepProps & { plugIn:
   };
   useEffect(() => () => leave.current(), []);
 
-  const card = (device: HostDevice) => (
-    <Checkbox.Card
-      key={device.key}
-      value={device.key}
-      radius="md"
-      p="sm"
-      disabled={have.has(device.key)}
-      style={{ display: 'flex', alignItems: 'center' }}
-    >
-      <Group gap="sm" wrap="nowrap">
-        <Checkbox.Indicator disabled={have.has(device.key)} />
-        <div>
-          <Text size="sm" fw={600}>
-            {t(device.label ?? `subType.${proto.SubType[device.type]}`)}
-          </Text>
-          {have.has(device.key) && (
-            <Text size="xs" c="dimmed">
-              {t(`${H}.haveProfile`)}
-            </Text>
-          )}
-        </div>
-      </Group>
-    </Checkbox.Card>
-  );
-
   const guideContent = (
     <Stack gap="md">
       <Text size="sm">{t(`${H}.intro`)}</Text>
-      <Checkbox.Group
-        value={[...picked, ...have]}
-        onChange={(value) => setPicked(value.filter((key) => !have.has(key)))}
-      >
-        <Stack gap="md">
-          {groups.map(({ key, devices }) => (
-            <div key={key}>
-              {groups.length > 1 && (
-                <Text size="sm" fw={700} mb="xs">
-                  {t(`${H}.groups.${key}`)}
-                </Text>
-              )}
-              <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="sm">
-                {devices.map(card)}
-              </SimpleGrid>
-            </div>
-          ))}
-        </Stack>
-      </Checkbox.Group>
+      <HostDevicePicker groups={groups} have={have} picked={picked} onChange={setPicked} />
       {drumsComing && (
         <Paper withBorder radius="md" p="md">
           <Switch

@@ -10,7 +10,11 @@ import type {} from '@redux-devtools/extension';
 
 import { Reader } from 'protobufjs/minimal';
 import { decodeBlock, encodeBlock, UF2BlockData } from 'uf2';
-import { getAssignmentHostType, getDefaultMappings } from '@/components/Defaults/defaultMappings';
+import {
+  DeviceStatusLike,
+  getAssignmentHostType,
+  getDefaultMappings,
+} from '@/components/Defaults/defaultMappings';
 import {
   getPresetKeyLabels,
   getPresetMappings,
@@ -2224,7 +2228,7 @@ const configStore = create<ConfigState & Actions>()(
         const profile = state.config.profiles![state.currentProfile];
         let type = 'gpio';
         let targetDeviceId: number | undefined = undefined;
-        let deviceStatusObj: DeviceStatus | undefined = undefined;
+        let deviceStatusObj: DeviceStatusLike | undefined = undefined;
         let assignment: proto.IProfileAssignmentInfo | undefined = undefined;
 
         if (device && 'slotId' in device && 'deviceKind' in device) {
@@ -2263,6 +2267,20 @@ const configStore = create<ConfigState & Actions>()(
             }
           }
           deviceStatusObj = devStatus;
+        }
+
+        // A slot only matches the controller it's for, so its defaults are for that one, whatever is
+        // plugged in now
+        if (assignment) {
+          deviceStatusObj = {
+            id: deviceStatusObj?.id,
+            type: deviceStatusObj?.type,
+            device: deviceStatusObj?.device,
+            wiiExtType: assignment.wiiExt ?? deviceStatusObj?.wiiExtType,
+            ps2CntType: assignment.ps2Cnt ?? deviceStatusObj?.ps2CntType,
+            snesCntType: assignment.snesCnt ?? deviceStatusObj?.snesCntType,
+            joybusCntType: assignment.joybusCnt ?? deviceStatusObj?.joybusCntType,
+          };
         }
 
         const preset = MAPPING_PRESETS.find((p) => p.id === presetId);
@@ -2631,7 +2649,8 @@ const configStore = create<ConfigState & Actions>()(
             deviceSlotIdVersion: SLOT_ID_VERSION_LATEST,
             name: i18next.t('profileDefaults.name'),
             uid: Math.max(0, ...(state.config.profiles?.map((x) => x.opts.uid) || [])) + 1,
-            setUp: false,
+            // Older versions of the tool open a wizard for profiles without this
+            setUp: true,
           },
           assignments: [defaultAssignment],
           mappings: [],

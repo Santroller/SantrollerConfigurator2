@@ -35,7 +35,6 @@ import {
   peripheralBootValid,
 } from '@/components/Devices/peripheralUf2';
 import { DeviceContext, PinBox } from '@/components/Devices/Pins';
-import { Layout } from '@/components/Layout/Layout';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
 import { IdSelectionContext, SelectionBar } from '@/components/Selection/Selection';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
@@ -111,11 +110,9 @@ export function PeripheralsPage() {
 
   if ((!status || !status.device || !status.device.peripheral) && !status?.rebooting) {
     return (
-      <Layout>
-        <RequireDevice>
-          <Title order={2}>{t('peripherals.not_found')}</Title>
-        </RequireDevice>
-      </Layout>
+      <RequireDevice>
+        <Title order={2}>{t('peripherals.not_found')}</Title>
+      </RequireDevice>
     );
   }
 
@@ -143,187 +140,185 @@ export function PeripheralsPage() {
   const handleOpenAdd = open;
 
   return (
-    <Layout>
-      <RequireDevice>
-        <Group justify="space-between" mb="md">
-          <Title order={2}>
-            {t('peripherals.title', {
-              address: peripheral?.address != null ? peripheral.address.toString(16) : '??',
-            })}
-          </Title>
-          <Button leftSection={<IconDownload size={16} />} variant="light" onClick={openUf2}>
-            {t('peripherals.download_uf2')}
-          </Button>
-        </Group>
+    <RequireDevice>
+      <Group justify="space-between" mb="md">
+        <Title order={2}>
+          {t('peripherals.title', {
+            address: peripheral?.address != null ? peripheral.address.toString(16) : '??',
+          })}
+        </Title>
+        <Button leftSection={<IconDownload size={16} />} variant="light" onClick={openUf2}>
+          {t('peripherals.download_uf2')}
+        </Button>
+      </Group>
 
-        {status.updating && (
-          <Alert
-            variant="light"
-            color="blue"
-            title={t('peripherals.updating_title')}
-            icon={<Loader size="sm" />}
-            mb="md"
-          >
-            <Stack gap="xs">
-              <Text size="sm">
-                {t('peripherals.updating_notice', { percent: status.updateProgress ?? 0 })}
-              </Text>
-              <Progress
-                value={status.updateProgress ?? 0}
-                animated
-                size="lg"
-                radius="xl"
-                color="blue"
-              />
-            </Stack>
-          </Alert>
-        )}
-
-        {status.rebooting && (
-          <Alert
-            variant="light"
-            color="yellow"
-            title={t('peripherals.rebooting_title')}
-            icon={<Loader size="sm" />}
-            mb="md"
-          >
-            {t('peripherals.rebooting_notice')}
-          </Alert>
-        )}
-
-        {status.wrongChip && (
-          <Alert
-            variant="light"
-            color="red"
-            title={t('peripherals.wrong_chip_title')}
-            icon={<IconAlertTriangle size={16} />}
-            mb="md"
-          >
-            {t('peripherals.wrong_chip_notice')}
-          </Alert>
-        )}
-
-        <Modal
-          opened={opened}
-          onClose={close}
-          title={t('add_device_dialog.title')}
-          size="lg"
-          centered
+      {status.updating && (
+        <Alert
+          variant="light"
+          color="blue"
+          title={t('peripherals.updating_title')}
+          icon={<Loader size="sm" />}
+          mb="md"
         >
-          <AddDevicePicker
-            kinds={availableSubDeviceKinds}
-            onPick={(kind) => {
-              addSubDevice(kind);
-              close();
-            }}
-          />
-        </Modal>
-
-        <Modal
-          opened={uf2Opened}
-          onClose={closeUf2}
-          title={t('peripherals.uf2_modal_title')}
-          centered
-        >
-          <Stack gap="md">
-            <PinBox
-              label="peripherals.sda_pin"
-              pin={sdaPin}
-              valid={picoPins(SdaPins)}
-              parentId={id}
-              dispatch={setSdaPin}
-            />
-            <PinBox
-              label="peripherals.scl_pin"
-              pin={sclPin}
-              valid={picoPins(SclPins)}
-              parentId={id}
-              error={I2CGroups[sdaPin] !== I2CGroups[sclPin] ? 'i2c.incorrect_group' : undefined}
-              dispatch={setSclPin}
-            />
-            <PinBox
-              label="peripherals.id_pin"
-              pin={idPin}
-              valid={picoPins(AllPinsNamed, [sdaPin, sclPin])}
-              parentId={id}
-              optional
-              dispatch={setIdPin}
-            />
-            <Text size="xs" c="dimmed" mt={-8}>
-              {t('peripherals.id_pin_desc')}
+          <Stack gap="xs">
+            <Text size="sm">
+              {t('peripherals.updating_notice', { percent: status.updateProgress ?? 0 })}
             </Text>
-            <Select
-              label={t('peripherals.target_board')}
-              value={pico2 ? 'pico2' : 'pico1'}
-              onChange={(val) => setPico2(val === 'pico2')}
-              data={[
-                { value: 'pico1', label: 'Raspberry Pi Pico 1 (RP2040)' },
-                { value: 'pico2', label: 'Raspberry Pi Pico 2 (RP2350)' },
-              ]}
+            <Progress
+              value={status.updateProgress ?? 0}
+              animated
+              size="lg"
+              radius="xl"
+              color="blue"
             />
-            <PeripheralFlashButton pins={bootPins} disabled={!peripheralBootValid(bootPins)} />
-            <Flex justify="flex-end">
-              <Button
-                onClick={handleDownloadUf2}
-                disabled={!peripheralBootValid(bootPins)}
-                color="blue"
-                leftSection={<IconDownload size={16} />}
-              >
-                {t('peripherals.download_confirm')}
-              </Button>
-            </Flex>
           </Stack>
-        </Modal>
+        </Alert>
+      )}
 
-        {subDevices.length === 0 ? (
-          <Text c="dimmed">{t('peripherals.empty')}</Text>
-        ) : (
-          <>
-            <SelectionBar
-              total={subDeviceIds.length}
-              selected={selected.length}
-              onSelectAll={(all) => setSelection(all ? subDeviceIds : [])}
-              onDelete={() => {
-                selected.forEach(deleteDevice);
-                setSelection([]);
-              }}
-              deleteTitle={t('selection.devices.deleteTitle')}
-              deleteDesc={t('selection.devices.deleteDesc', { count: selected.length })}
-            />
-            <IdSelectionContext.Provider value={selectionContext}>
-              <SimpleGrid cols={3}>
-                {subDevices.map((subStatus) => {
-                  const DeviceEditor = deviceEditors[subStatus.type];
-                  if (!DeviceEditor) {
-                    return null;
-                  }
-                  return (
-                    <DeviceContext.Provider value={subStatus.id} key={subStatus.id}>
-                      <DeviceEditor id={subStatus.id} />
-                    </DeviceContext.Provider>
-                  );
-                })}
-              </SimpleGrid>
-            </IdSelectionContext.Provider>
-          </>
-        )}
+      {status.rebooting && (
+        <Alert
+          variant="light"
+          color="yellow"
+          title={t('peripherals.rebooting_title')}
+          icon={<Loader size="sm" />}
+          mb="md"
+        >
+          {t('peripherals.rebooting_notice')}
+        </Alert>
+      )}
 
-        <Affix position={{ bottom: 40, right: 40 }}>
-          <Menu trigger="click-hover" shadow="md" width={150}>
-            <Menu.Target>
-              <ActionIcon color="blue" radius="xl" size={60}>
-                <IconPlus stroke={1.5} size={30} />
-              </ActionIcon>
-            </Menu.Target>
+      {status.wrongChip && (
+        <Alert
+          variant="light"
+          color="red"
+          title={t('peripherals.wrong_chip_title')}
+          icon={<IconAlertTriangle size={16} />}
+          mb="md"
+        >
+          {t('peripherals.wrong_chip_notice')}
+        </Alert>
+      )}
 
-            <Menu.Dropdown>
-              <Menu.Item leftSection={<IconPlus size={14} />} onClick={handleOpenAdd}>
-                {t('add_device_dialog.title')}
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        </Affix>
-      </RequireDevice>
-    </Layout>
+      <Modal
+        opened={opened}
+        onClose={close}
+        title={t('add_device_dialog.title')}
+        size="lg"
+        centered
+      >
+        <AddDevicePicker
+          kinds={availableSubDeviceKinds}
+          onPick={(kind) => {
+            addSubDevice(kind);
+            close();
+          }}
+        />
+      </Modal>
+
+      <Modal
+        opened={uf2Opened}
+        onClose={closeUf2}
+        title={t('peripherals.uf2_modal_title')}
+        centered
+      >
+        <Stack gap="md">
+          <PinBox
+            label="peripherals.sda_pin"
+            pin={sdaPin}
+            valid={picoPins(SdaPins)}
+            parentId={id}
+            dispatch={setSdaPin}
+          />
+          <PinBox
+            label="peripherals.scl_pin"
+            pin={sclPin}
+            valid={picoPins(SclPins)}
+            parentId={id}
+            error={I2CGroups[sdaPin] !== I2CGroups[sclPin] ? 'i2c.incorrect_group' : undefined}
+            dispatch={setSclPin}
+          />
+          <PinBox
+            label="peripherals.id_pin"
+            pin={idPin}
+            valid={picoPins(AllPinsNamed, [sdaPin, sclPin])}
+            parentId={id}
+            optional
+            dispatch={setIdPin}
+          />
+          <Text size="xs" c="dimmed" mt={-8}>
+            {t('peripherals.id_pin_desc')}
+          </Text>
+          <Select
+            label={t('peripherals.target_board')}
+            value={pico2 ? 'pico2' : 'pico1'}
+            onChange={(val) => setPico2(val === 'pico2')}
+            data={[
+              { value: 'pico1', label: 'Raspberry Pi Pico 1 (RP2040)' },
+              { value: 'pico2', label: 'Raspberry Pi Pico 2 (RP2350)' },
+            ]}
+          />
+          <PeripheralFlashButton pins={bootPins} disabled={!peripheralBootValid(bootPins)} />
+          <Flex justify="flex-end">
+            <Button
+              onClick={handleDownloadUf2}
+              disabled={!peripheralBootValid(bootPins)}
+              color="blue"
+              leftSection={<IconDownload size={16} />}
+            >
+              {t('peripherals.download_confirm')}
+            </Button>
+          </Flex>
+        </Stack>
+      </Modal>
+
+      {subDevices.length === 0 ? (
+        <Text c="dimmed">{t('peripherals.empty')}</Text>
+      ) : (
+        <>
+          <SelectionBar
+            total={subDeviceIds.length}
+            selected={selected.length}
+            onSelectAll={(all) => setSelection(all ? subDeviceIds : [])}
+            onDelete={() => {
+              selected.forEach(deleteDevice);
+              setSelection([]);
+            }}
+            deleteTitle={t('selection.devices.deleteTitle')}
+            deleteDesc={t('selection.devices.deleteDesc', { count: selected.length })}
+          />
+          <IdSelectionContext.Provider value={selectionContext}>
+            <SimpleGrid cols={3}>
+              {subDevices.map((subStatus) => {
+                const DeviceEditor = deviceEditors[subStatus.type];
+                if (!DeviceEditor) {
+                  return null;
+                }
+                return (
+                  <DeviceContext.Provider value={subStatus.id} key={subStatus.id}>
+                    <DeviceEditor id={subStatus.id} />
+                  </DeviceContext.Provider>
+                );
+              })}
+            </SimpleGrid>
+          </IdSelectionContext.Provider>
+        </>
+      )}
+
+      <Affix position={{ bottom: 40, right: 40 }}>
+        <Menu trigger="click-hover" shadow="md" width={150}>
+          <Menu.Target>
+            <ActionIcon color="blue" radius="xl" size={60}>
+              <IconPlus stroke={1.5} size={30} />
+            </ActionIcon>
+          </Menu.Target>
+
+          <Menu.Dropdown>
+            <Menu.Item leftSection={<IconPlus size={14} />} onClick={handleOpenAdd}>
+              {t('add_device_dialog.title')}
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Affix>
+    </RequireDevice>
   );
 }

@@ -1,0 +1,50 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding-inline: var(--mantine-spacing-xs);
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-md);
+}
+
+.row:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.row[data-active] {
+  background: var(--mantine-primary-color-light);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  padding-block: 6px;
+}
+
+.icon {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* The list beside the editor for the item picked in it */
+.split {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+/* Stays beside the list while it scrolls, under the toolbar, and scrolls by itself when it's taller than
+   the window */
+.editor {
+  position: sticky;
+  top: calc(var(--app-shell-header-offset, 0rem) + 108px);
+  max-height: calc(100dvh - var(--app-shell-header-offset, 0rem) - 124px);
+  overflow-y: auto;
+}

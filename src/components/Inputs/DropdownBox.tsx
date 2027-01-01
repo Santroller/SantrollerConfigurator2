@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Combobox, InputBase, Text, useCombobox } from '@mantine/core';
+import { Combobox, InputBase, MantineSize, Text, useCombobox } from '@mantine/core';
 
 export type StandardEnum<T> = {
   [id: string]: T | string;
@@ -15,6 +15,7 @@ export function DropdownBox<T extends number>({
   dispatch,
   exclude,
   optionDescriptions,
+  size,
 }: {
   e: StandardEnum<T>;
   val: T;
@@ -25,6 +26,7 @@ export function DropdownBox<T extends number>({
   exclude?: T[];
   // Shows each option's description in the dropdown, from the key `${optionDescriptions}${option}`
   optionDescriptions?: string;
+  size?: MantineSize;
 }) {
   const { t } = useTranslation();
   const inputCombobox = useCombobox({
@@ -44,6 +46,7 @@ export function DropdownBox<T extends number>({
     >
       <Combobox.Target>
         <InputBase
+          size={size}
           label={t(title)}
           description={description && t(description)}
           component="button"
@@ -55,8 +58,8 @@ export function DropdownBox<T extends number>({
             input: {
               height: 'auto',
               minHeight: 'var(--input-height)',
-              paddingTop: 8,
-              paddingBottom: 8,
+              paddingTop: size === 'xs' ? 5 : 8,
+              paddingBottom: size === 'xs' ? 5 : 8,
               whiteSpace: 'normal',
               textAlign: 'left',
               lineHeight: 1.3,

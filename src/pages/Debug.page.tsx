@@ -14,7 +14,6 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { useMounted } from '@mantine/hooks';
-import { Layout } from '@/components/Layout/Layout';
 import { RequireDevice } from '@/components/RequireDevice/RequireDevice';
 import { proto } from '@/components/SettingsContext/config';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
@@ -275,69 +274,65 @@ export function DebugPage() {
     return <Loader />;
   }
   return (
-    <>
-      <Layout>
-        <RequireDevice>
-          <Group gap="xs">
-            <Title order={4}>{t('debug.logs.title')}</Title>
-            <CopyButton value={consoleData}>
-              {({ copied, copy }) => (
-                <Tooltip label={copied ? t('debug.logs.copied') : t('debug.logs.copy')} withArrow>
-                  <ActionIcon
-                    color={copied ? 'teal' : undefined}
-                    onClick={copy}
-                    disabled={!consoleData}
-                    aria-label={t('debug.logs.copy')}
-                  >
-                    {copied ? (
-                      <IconCheck style={{ width: '70%', height: '70%' }} />
-                    ) : (
-                      <IconCopy style={{ width: '70%', height: '70%' }} />
-                    )}
-                  </ActionIcon>
-                </Tooltip>
-              )}
-            </CopyButton>
-            <Tooltip label={t('debug.logs.clear')} withArrow>
-              <ActionIcon color="red" onClick={clearConsole} aria-label={t('debug.logs.clear')}>
-                <IconTrash style={{ width: '70%', height: '70%' }} />
+    <RequireDevice>
+      <Group gap="xs">
+        <Title order={4}>{t('debug.logs.title')}</Title>
+        <CopyButton value={consoleData}>
+          {({ copied, copy }) => (
+            <Tooltip label={copied ? t('debug.logs.copied') : t('debug.logs.copy')} withArrow>
+              <ActionIcon
+                color={copied ? 'teal' : undefined}
+                onClick={copy}
+                disabled={!consoleData}
+                aria-label={t('debug.logs.copy')}
+              >
+                {copied ? (
+                  <IconCheck style={{ width: '70%', height: '70%' }} />
+                ) : (
+                  <IconCopy style={{ width: '70%', height: '70%' }} />
+                )}
               </ActionIcon>
             </Tooltip>
-          </Group>
-          <Code block>{consoleData}</Code>
-          <AuthTraceSection />
-          <Group gap="xs" mt="md">
-            <Title order={4}>{t('debug.midi.title')}</Title>
-            <Tooltip label={t('debug.midi.clear')} withArrow>
-              <ActionIcon color="red" onClick={clearMidi} aria-label={t('debug.midi.clear')}>
-                <IconTrash style={{ width: '70%', height: '70%' }} />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t('debug.midi.time')}</Table.Th>
-                <Table.Th>{t('debug.midi.type')}</Table.Th>
-                <Table.Th>{t('debug.midi.channel')}</Table.Th>
-                <Table.Th>{t('debug.midi.details.title')}</Table.Th>
-                <Table.Th>{t('debug.midi.data')}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {midiData
-                .map((data, index) => (
-                  <MidiRow
-                    key={index}
-                    data={data}
-                    sinceLast={index > 0 ? midiTimes[index] - midiTimes[index - 1] : undefined}
-                  />
-                ))
-                .toReversed()}
-            </Table.Tbody>
-          </Table>
-        </RequireDevice>
-      </Layout>
-    </>
+          )}
+        </CopyButton>
+        <Tooltip label={t('debug.logs.clear')} withArrow>
+          <ActionIcon color="red" onClick={clearConsole} aria-label={t('debug.logs.clear')}>
+            <IconTrash style={{ width: '70%', height: '70%' }} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+      <Code block>{consoleData}</Code>
+      <AuthTraceSection />
+      <Group gap="xs" mt="md">
+        <Title order={4}>{t('debug.midi.title')}</Title>
+        <Tooltip label={t('debug.midi.clear')} withArrow>
+          <ActionIcon color="red" onClick={clearMidi} aria-label={t('debug.midi.clear')}>
+            <IconTrash style={{ width: '70%', height: '70%' }} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+      <Table>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>{t('debug.midi.time')}</Table.Th>
+            <Table.Th>{t('debug.midi.type')}</Table.Th>
+            <Table.Th>{t('debug.midi.channel')}</Table.Th>
+            <Table.Th>{t('debug.midi.details.title')}</Table.Th>
+            <Table.Th>{t('debug.midi.data')}</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {midiData
+            .map((data, index) => (
+              <MidiRow
+                key={index}
+                data={data}
+                sinceLast={index > 0 ? midiTimes[index] - midiTimes[index - 1] : undefined}
+              />
+            ))
+            .toReversed()}
+        </Table.Tbody>
+      </Table>
+    </RequireDevice>
   );
 }

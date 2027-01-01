@@ -9,8 +9,19 @@ await import('@/i18n/config');
 const { initialConfig, useConfigStore } =
   await import('@/components/SettingsContext/SettingsContext');
 type FestivalChoice = import('./festivalSetup').FestivalChoice;
-const { addConsoleFestivalProfile, addPcFestivalRule, festivalPlan, holdButtons, instrumentOf } =
-  await import('./festivalSetup');
+const {
+  addConsoleFestivalProfile,
+  addPcFestivalRule,
+  applyFestival,
+  festivalConverts,
+  festivalPlan,
+  hasFestival,
+  holdButtons,
+  instrumentOf,
+} = await import('./festivalSetup');
+const { addHostDeviceProfiles, hostDeviceProfile, USB_DEVICES, WIRED_DEVICES } =
+  await import('./hostDevicesSetup');
+const { getProfileSlotIds } = await import('@/components/Inputs/inputRegistry');
 
 const pin = (gpio: number): proto.IInput => ({
   gpio: { pin: gpio, pinMode: proto.PinMode.PullUp, analog: false },
@@ -69,6 +80,77 @@ describe('Fortnite Festival setup', () => {
       'GuitarHeroGuitar_Green',
       'GuitarHeroGuitar_Orange',
     ]);
+  });
+
+  it('leaves out buttons whose pin has not been picked', () => {
+    const profile = guitar([AUTO, { localInputs: {} }]);
+    profile.mappings![1].input = pin(-1);
+    expect(holdButtons(profile).map((button) => button.name)).toEqual(['GuitarHeroGuitar_Green']);
+  });
+
+  it('sets up guitars and drums that were just added, as they looked beforehand', () => {
+    const devices = USB_DEVICES.filter((device) => instrumentOf(hostDeviceProfile(device)));
+    const choice = { games: ['console', 'pc'] };
+    const before = devices.map((device) => festivalPlan(hostDeviceProfile(device), choice));
+    const first = addHostDeviceProfiles(devices, 'usb');
+    const uids = profiles()
+      .slice(first)
+      .map((profile) => profile.opts!.uid!);
+    expect(uids).toHaveLength(4);
+    uids.forEach((uid, i) => {
+      const profile = () => profiles().find((p) => p.opts?.uid === uid)!;
+      const plan = festivalPlan(profile(), choice);
+      expect(plan.buttons.length).toBeGreaterThan(0);
+      expect(plan.pcChoice).toBe(before[i].pcChoice);
+      expect(festivalConverts(profile(), choice)).toBe(true);
+      expect(hasFestival(profiles(), profile())).toBe(false);
+      expect(applyFestival(uid, choice)).toBe(true);
+      expect(hasFestival(profiles(), profile())).toBe(true);
+      // The keyboard profile reads the same slot the instrument does, just above it
+      const keyboard = profiles()[profiles().indexOf(profile()) - 1];
+      expect(keyboard.opts?.deviceToEmulate).toBe(proto.SubType.KeyboardMouse);
+      const slots = getProfileSlotIds(keyboard).flat();
+      const used = keyboard.mappings!.map(
+        ({ input }) => (input!.usbButton ?? input!.usbAxis)!.deviceid
+      );
+      expect(used.every((id) => slots.includes(id!))).toBe(true);
+    });
+    expect(profiles()).toHaveLength(1 + 4 * 2);
+  });
+
+  it('has nothing to hold on a direct-wired guitar until its pins are picked', () => {
+    const device = WIRED_DEVICES.find((d) => d.type === proto.SubType.GuitarHeroGuitar)!;
+    expect(festivalPlan(hostDeviceProfile(device), { games: ['pc'] }).buttons).toEqual([]);
+  });
+
+  it('gives each part its own profile however long the name is', () => {
+    const long = guitar([AUTO, { localInputs: {} }]);
+    long.opts!.name = 'Wii Guitar Hero Guitar';
+    useConfigStore.setState({ config: proto.Config.create({ profiles: [long] }) });
+    applyFestival(1, {
+      games: ['console'],
+      parts: ['festival_pro_guitar', 'festival_guitar'],
+      partButtons: { festival_guitar: 'GuitarHeroGuitar_Green' },
+    });
+    expect(profiles().map((profile) => profile.opts?.name)).toEqual([
+      'Wii Guitar Hero (Festival Pro)',
+      'Wii Guitar Hero (Festival Lead)',
+      'Wii Guitar Hero Guitar',
+    ]);
+  });
+
+  it('keeps the Festival profiles of two guitars with the same name apart', () => {
+    const usb = guitar([AUTO, { usbType: proto.SubType.GuitarHeroGuitar }]);
+    useConfigStore.setState({
+      config: proto.Config.create({
+        profiles: [guitar([AUTO, { localInputs: {} }]), { ...usb, opts: { ...usb.opts, uid: 2 } }],
+      }),
+    });
+    applyFestival(1, { games: ['console'] });
+    expect(hasFestival(profiles(), profiles()[2])).toBe(false);
+    applyFestival(2, { games: ['console'] });
+    applyFestival(2, { games: ['console'] });
+    expect(profiles()).toHaveLength(4);
   });
 
   it('puts an Xbox One rule first in the guitar profile for PC', () => {

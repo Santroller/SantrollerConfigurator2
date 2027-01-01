@@ -1,0 +1,8 @@
+/* In reach however long the list of controllers is */
+.actions {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--mantine-spacing-md);
+  background: var(--mantine-color-body);
+  border-top: 1px solid var(--mantine-color-default-border);
+}

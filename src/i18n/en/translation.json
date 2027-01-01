@@ -218,8 +218,41 @@
       "passthrough": "All MIDI"
     }
   },
+  "addProfiles": {
+    "title": "Add Profiles",
+    "description": "Tick each kind of controller you'll use. Each one gets its own profile, with its inputs already laid out.",
+    "output": "Connection type",
+    "outputDescription": "How Santroller connects to your console or PC.",
+    "outputName": "{{name}} ({{output}})",
+    "wiimoteName": "Wii Remote",
+    "wiredTurns": {
+      "title": "Only one of these can be used at a time",
+      "body": "Direct-wired profiles take turns, and the first in the list is used unless you choose when to switch. Under a profile's Assignments, pick a trigger button to hold for it, and keep it above the others."
+    },
+    "festival": {
+      "title": "Fortnite Festival",
+      "description": "Guitars and drums already work with Clone Hero, YARG, Rock Band and Guitar Hero. Fortnite Festival needs a bit more, so tick where you'll play it.",
+      "pcBody": "Adds an Xbox One rule to each profile, as that's how Festival on PC recognises guitars and drums. Hold a button while plugging in to use it.",
+      "pinsFirst": "This one's pins aren't picked yet, and Festival uses the same ones. Add the profile and pick them, then come back here to set up Festival.",
+      "noFrets": "None of this guitar's frets have a pin yet. Pick them on its profile, then come back here to set up Festival."
+    },
+    "missing": "Don't see how your controller connects? Add its USB port, adapter or Bluetooth first.",
+    "openDevices": "Open Devices",
+    "add_one": "Add profile",
+    "add_other": "Add {{count}} profiles",
+    "empty": "Empty profile"
+  },
+  "controllerSettings": {
+    "title": "Controller Settings",
+    "description": "These apply to the whole controller, whichever profile is in use.",
+    "identity": "Name",
+    "xboxOne": "Xbox One / Series",
+    "inactivity": "When it isn't being used"
+  },
   "common": {
+    "actions": "More actions",
     "copy": "Copy",
+    "duplicate": "Duplicate",
     "delete": "Delete",
     "error": "Error",
     "cancel": "Cancel"
@@ -229,6 +262,7 @@
     "main": "Main",
     "setup": "Set up a new device",
     "devices": "Devices",
+    "controller": "Controller Settings",
     "pinLabels": "Pin Labels",
     "debug": "Debug",
     "matrixScanner": "Matrix Scanner",
@@ -300,12 +334,13 @@
     },
     "expand_all": "Expand All",
     "collapse_all": "Collapse All",
-    "compact": "Compact",
     "settings": "Settings",
+    "advanced_settings": "Advanced settings",
+    "needs_attention": "Something here needs attention",
     "inactivity": {
       "led_timeout": {
         "label": "Turn LEDs off after (seconds)",
-        "description": "Turn the LEDs off once no buttons have been pressed for this long, and back on with the next press. Use 0 to keep them on. Applies to the whole controller."
+        "description": "Turn the LEDs off once no buttons have been pressed for this long, and back on with the next press. Use 0 to keep them on."
       },
       "wake_pin": "Wake button pin (for sleep)",
       "sleep_timeout": {
@@ -354,7 +389,7 @@
     },
     "legendMode": {
       "label": "Icons to show",
-      "description": "Pick the icons to show below. This adjusts the icons and names shown in the UI, such as using A or B instead of Cross and Circle"
+      "description": "Pick the icons to show for inputs. This adjusts the icons and names shown in the UI, such as using A or B instead of Cross and Circle"
     },
     "combinedStrumDebounce": {
       "label": "Combined strum debounce",
@@ -516,6 +551,35 @@
     "disable": "Disable Input",
     "enable": "Enable Input",
     "disabled": "Disabled",
+    "copySettings": {
+      "action": "Copy settings to...",
+      "title": "Copy settings to other inputs",
+      "from": "Copying from",
+      "settings": "Settings to copy",
+      "similar": "Similar inputs",
+      "others": "Other inputs",
+      "selectAll": "Select all",
+      "clearAll": "Clear all",
+      "pickSettings": "Tick a setting to see which inputs it can be copied to.",
+      "noInputs": "No other inputs in this profile use these settings.",
+      "partial": "Some of these inputs only use some of the settings ticked, so they only get those.",
+      "copy_one": "Copy to {{count}} input",
+      "copy_other": "Copy to {{count}} inputs",
+      "ms": "{{value}} ms",
+      "on": "On",
+      "off": "Off",
+      "groups": {
+        "debounce": "Debounce",
+        "trigger": "Trigger point",
+        "rapidTrigger": "Rapid trigger",
+        "calibration": "Calibration",
+        "filter": "Filters",
+        "pressed": "Pressed and released values",
+        "crkdDebounce": "Debounce",
+        "crkdHoldTick": "Hold tick",
+        "crkdRange": "Calibration"
+      }
+    },
     "soloFrets": {
       "colour": {
         "green": "green",
@@ -535,8 +599,7 @@
       }
     },
     "expand": "Edit Input",
-    "collapse": "Collapse Input",
-    "target_output": "Target Output",
+    "empty": "No inputs yet.",
     "axis": "Axis",
     "unmapped": "Unmapped",
     "add": "Add Input",
@@ -1289,15 +1352,15 @@
       },
       "profile": {
         "title": "Set up a profile",
-        "body": "Select a profile under <strong>Profiles</strong> in the sidebar, or click <strong>Add profile</strong>. A new profile opens the <strong>Setup Profile</strong> wizard, which asks how the controller connects and what is plugged into it. <strong>Apply & Load Defaults</strong> fills in a sensible starting layout. Pick the controller type under <strong>Device to emulate</strong> in the profile's <strong>Settings</strong>."
+        "body": "Select a profile under <strong>Profiles</strong> in the sidebar, or click <strong>Add profile</strong>. <strong>Add profile</strong> lists the kinds of controller your devices can read, and direct-wired ones. Each one you tick gets a profile with a sensible starting layout. To change the controller type later, use under <strong>Device to emulate</strong> in the profile's <strong>Settings</strong> tab."
       },
       "inputs": {
         "title": "Map your inputs",
-        "body": "In the <strong>Inputs</strong> section, click <strong>Add Input</strong>, choose where the input comes from and set its <strong>Target Output</strong>. <strong>Detect Pin</strong> finds a pin for you when you press or move the control. For analog inputs such as whammy or tilt, open <strong>Axis Calibration</strong> and use <strong>Use current value</strong> to set the min, max and centre while watching the live value."
+        "body": "In the <strong>Inputs</strong> tab, click <strong>Add Input</strong>, choose where the input comes from and set its <strong>Output</strong>. <strong>Detect Pin</strong> finds a pin for you when you press or move the control. For analog inputs such as whammy or tilt, open <strong>Axis Calibration</strong> and use <strong>Use current value</strong> to set the min, max and centre while watching the live value."
       },
       "leds": {
         "title": "Set up LEDs (optional)",
-        "body": "If you added an LED device, use <strong>Add LED / Display Mapping</strong> in the <strong>LEDs & Displays</strong> section to link LEDs to inputs and choose colours. <strong>Test All LEDs</strong> confirms the wiring and LED order."
+        "body": "If you added an LED device, use <strong>Add LED / Display Mapping</strong> in the <strong>LEDs & Displays</strong> tab to link LEDs to inputs and choose colours. <strong>Test All LEDs</strong> confirms the wiring and LED order."
       },
       "save": {
         "title": "Save changes",
@@ -1453,11 +1516,11 @@
       }
     },
     "profilePage": {
-      "intro": "Clicking a profile opens one long page with four sections, from top to bottom. Here's one for a Wii guitar plugged into the board's Wii extension port:",
+      "intro": "Clicking a profile opens a page with four tabs. Here's one for a Wii guitar plugged into the board's Wii extension port:",
       "sections": {
-        "settings": "The profile's name and the controller type it emulates, under <strong>Device to emulate</strong>.",
+        "settings": "The profile's name and the controller type it emulates, under <strong>Device to emulate</strong>, along with its other options.",
         "assignments": "When this profile is used, and which connected controllers it reads from. This rule says: use this profile over USB while a Wii guitar is plugged in. Adding the Wii guitar here gives it a slot, <strong>Slot 1</strong>.",
-        "inputs": "What each button and axis does: where it comes from, and what it sends. These read from <strong>Slot 1</strong>, the Wii guitar from the rule above, which is why Assignments comes first. Buttons wired straight to the board's pins don't need a slot.",
+        "inputs": "What each button and axis does: where it comes from, and what it sends. These read from <strong>Slot 1</strong>, the Wii guitar added under Assignments, so add controllers there before mapping them here. Buttons wired straight to the board's pins don't need a slot.",
         "leds": "What the lights and displays show, if you added any."
       }
     },
@@ -1480,7 +1543,7 @@
         },
         "board": {
           "title": "The board",
-          "body": "<strong>Devices</strong>, <strong>Pin Labels</strong> and <strong>Debug</strong> are about the board itself, so they're the same whichever profile is in use. Devices is where you say what hardware is attached, and Debug has the firmware's logs and a MIDI monitor."
+          "body": "<strong>Devices</strong>, <strong>Controller Settings</strong>, <strong>Pin Labels</strong> and <strong>Debug</strong> are about the board itself, so they're the same whichever profile is in use. Devices is where you say what hardware is attached, and Debug has the firmware's logs and a MIDI monitor."
         },
         "profiles": {
           "title": "Profiles",
@@ -1493,7 +1556,7 @@
       },
       "keyIdea": {
         "title": "Board or profile?",
-        "body": "If it's about the hardware wired to the board, it's under <strong>Devices</strong>. If it's about what the controller does, it's in a <strong>profile</strong>."
+        "body": "If it's about the hardware wired to the board, it's under <strong>Devices</strong>. If it's about the controller whichever profile is in use, like its name, it's under <strong>Controller Settings</strong>. If it's about what the controller does, it's in a <strong>profile</strong>."
       }
     }
   },
@@ -1550,7 +1613,7 @@
           "body": "Held as the controller starts up, or pressed at any time, to switch to this profile from the controller itself."
         },
         "claim": {
-          "body": "Lets profiles that use the same wired buttons take turns, so only the highest one in the sidebar is used. The wizard turns it on when a profile has no connected controller, and it's off here because this rule reads from a Wii guitar. You'll rarely need to change it."
+          "body": "Lets profiles that use the same wired buttons take turns, so only the highest one in the sidebar is used. <strong>Add profile</strong> turns it on for direct-wired controllers, and it's off here because this rule reads from a Wii guitar. You'll rarely need to change it."
         }
       },
       "alsoOnCard": "Also on the card",
@@ -1580,11 +1643,11 @@
       },
       "wiredWireless": {
         "title": "Different settings over USB and Bluetooth",
-        "body": "Two profiles, one with a <strong>USB</strong> rule and one with <strong>Bluetooth</strong>. Put the USB one first: it takes over while plugged in, and Bluetooth takes over on battery. They take turns because both have <strong>Claim directly wired inputs</strong> on, which the wizard does for profiles with no connected controller."
+        "body": "Two profiles, one with a <strong>USB</strong> rule and one with <strong>Bluetooth</strong>. Put the USB one first: it takes over while plugged in, and Bluetooth takes over on battery. They take turns because both have <strong>Claim directly wired inputs</strong> on, which <strong>Add profile</strong> does for direct-wired controllers."
       },
       "festivalWired": {
         "title": "Holding a button at startup to change profiles (direct wired)",
-        "body": "Two profiles: put the keyboard one first and give it <strong>Hold Button at Startup</strong>. Hold the button while plugging in for the keyboard, or plug in normally for the guitar. Both need <strong>Claim directly wired inputs</strong> on, which the wizard does for you."
+        "body": "Two profiles: put the keyboard one first and give it <strong>Hold Button at Startup</strong>. Hold the button while plugging in for the keyboard, or plug in normally for the guitar. Both need <strong>Claim directly wired inputs</strong> on, which <strong>Add profile</strong> does for direct-wired controllers."
       },
       "festivalAdapter": {
         "title": "Holding a button at startup to change profiles (adapter)",
@@ -1622,7 +1685,7 @@
       "twoControllers": {
         "title": "Two controllers show up on the PC or console",
         "body": "Every profile whose rule matches over <strong>USB</strong> is used at the same time, and each one shows up as its own controller. That's how one board can be several players, but it also means two plain USB rules give you two controllers.",
-        "fix": "Make the rules different so only one matches. Profiles from the wizard that only use wired buttons already have <strong>Claim directly wired inputs</strong> on, so the first one takes them; check it's on in both. Otherwise add a button trigger or a connected controller to one of them."
+        "fix": "Make the rules different so only one matches. Direct-wired profiles made with <strong>Add profile</strong> already have <strong>Claim directly wired inputs</strong> on, so the first one takes them; check it's on in both. Otherwise add a button trigger or a connected controller to one of them."
       },
       "notUsed": {
         "title": "A profile never turns on",
@@ -2195,7 +2258,7 @@
   "leds": {
     "item_title": "LED #{{num}}",
     "expand": "Edit LED",
-    "collapse": "Collapse LED",
+    "empty": "No LEDs yet.",
     "summary_mode": "LED Mode",
     "label": "LEDs",
     "section_title": "LEDs & Displays",
@@ -2542,12 +2605,12 @@
     "preset_ps2_adapter": "PS1/2 Adapter",
     "preset_boot_switch": "Button Boot Switch",
     "step1_title": "1. Target Connection",
-    "step1_desc": "How this Santroller device connects to the console or PC",
     "step2_title": "2. Connected Controller / Adapter (Optional)",
     "step3_title": "3. Activation Trigger",
     "emulation_mode": {
       "usb": "USB",
       "bluetooth": "Bluetooth",
+      "wiimote": "Bluetooth (Wii Remote)",
       "ps2": "PS1/2 Port",
       "wii": "Wii Extension",
       "joybus": "GameCube / N64 Port",
@@ -2592,14 +2655,10 @@
     "no_slots_assigned": "No controller sources assigned in this profile",
     "not_assigned": "Not assigned",
     "device_not_assigned": "This external device must be added under 'Connected Controller / Adapter' first",
-    "device_slot_hint": "Can't find your controller? Add it to this profile under Connected Controller / Adapter.",
+    "device_slot_hint": "Can't find your controller? Add it under Connected Controller / Adapter in this profile's assignments.",
     "add_source": "Add Connected Controller / Adapter",
     "add_another_source": "Add Another Controller / Adapter",
     "no_source_devices": "No controller or adapter devices are set up yet. Add a USB Host, Bluetooth, MIDI, Wii or PS1/2 device on the Devices page and it will show up here.",
-    "setup_wizard_title": "Set Up Profile",
-    "setup_wizard_desc": "Configure how your controller connects, any connected adapters (Wii, PS2, USB, MIDI), and activation triggers.",
-    "setup_wizard_apply": "Apply & Load Defaults",
-    "setup_wizard_skip": "Skip (Start Blank)",
     "summary": {
       "usb": "USB ({{type}})",
       "wii": "Wii ({{type}})",
@@ -3458,6 +3517,7 @@
     }
   },
   "selection": {
+    "move": "Move {{name}}",
     "select": "Select",
     "selectAll": "Select all",
     "selected": "{{count}} selected",
@@ -6093,7 +6153,7 @@
         "profiles": {
           "title": "Inside a profile",
           "shortTitle": "Profiles",
-          "description": "A profile is what the controller acts as. Each one is a single page with four sections."
+          "description": "A profile is what the controller acts as. Each one is a page with four tabs."
         },
         "assignments": {
           "title": "How profiles are picked",
@@ -6288,15 +6348,20 @@
       "hostDevices": {
         "intro": "Tick every kind of controller you'll use. A profile only reads its own kind of controller, so each one ticked gets a profile, with its buttons already mapped.",
         "haveProfile": "Already has a profile",
+        "selectAll": "Select all",
+        "clearAll": "Clear all",
         "copies": "Plug in two of the same kind, like two guitars through a hub, and each gets its own copy of the profile, so they show up as two players.",
         "apply": "Set up profiles",
         "groups": {
+          "wired": "Direct-wired controllers",
           "usb": "USB controllers",
           "midiOverUsb": "USB MIDI gear",
           "usbAudio": "USB microphones",
           "midi": "MIDI gear",
           "wii": "Wii extensions",
           "ps2": "PS1 and PS2 controllers",
+          "snes": "SNES and NES controllers",
+          "joybus": "GameCube and N64 controllers",
           "bluetooth": "Bluetooth controllers",
           "xbox360rf": "Xbox 360 wireless controllers"
         },
@@ -7591,7 +7656,7 @@
     "auth": {
       "wla": {
         "title": "Xbox One / Series: Wireless Legacy Adapter (WLA)",
-        "body": "On Xbox One/Series, Santroller can appear as a Rock Band 4 Wireless Legacy Adapter. No physical legacy adapter is needed, and your instruments do not have to be wireless. The \"Always emulate the Rock Band 4 Wireless Legacy Adapter on Xbox One/Series\" setting is enabled for new configurations and factory resets; existing configurations keep their saved setting. With it enabled, the adapter stays connected and authenticated while you unplug a controller and connect an instrument, including during the gap with nothing attached.",
+        "body": "On Xbox One/Series, Santroller can appear as a Rock Band 4 Wireless Legacy Adapter. No physical legacy adapter is needed, and your instruments do not have to be wireless. The \"Always emulate the Rock Band 4 Wireless Legacy Adapter on Xbox One/Series\" setting, on the Controller Settings page, is enabled for new configurations and factory resets; existing configurations keep their saved setting. With it enabled, the adapter stays connected and authenticated while you unplug a controller and connect an instrument, including during the gap with nothing attached.",
         "games": [
           "<strong>Rock Band 4:</strong> Multiple supported guitars and drums can share the adapter. Santroller switches to the game's instrument report layout automatically.",
           "<strong>Guitar Hero Live:</strong> Use a Guitar Hero Live profile. Guitar reports and standard menu navigation work together, with one GHL guitar per emulated adapter.",
@@ -7677,8 +7742,8 @@
       },
       "steps": {
         "title": "Setting up a Fortnite Festival profile",
-        "addProfile": "<strong>Add a profile:</strong> Under <strong>Profiles</strong> in the sidebar, click <strong>Add profile</strong> and give it a name like <code>Fortnite Keyboard</code>.",
-        "setEmulation": "<strong>Switch it to keyboard:</strong> In the profile options, set <strong>Device to Emulate</strong> to <code>Keyboard / Mouse</code>.",
+        "addProfile": "<strong>Add a profile:</strong> Under <strong>Profiles</strong> in the sidebar, click <strong>Add profile</strong>, then <strong>Empty profile</strong>. Give it a name like <code>Fortnite Keyboard</code> in its <strong>Settings</strong> tab.",
+        "setEmulation": "<strong>Switch it to keyboard:</strong> In the same tab, set <strong>Device to Emulate</strong> to <code>Keyboard or Mouse</code>.",
         "loadPreset": "<strong>Load a preset (optional):</strong> Under <strong>Mappings</strong>, pick one of the <strong>Presets</strong>:",
         "presets": [
           "<code>Fortnite Festival - Guitar (Lead)</code>: frets on D, F, J, K, L and Overdrive on Space.",
@@ -7687,7 +7752,7 @@
         ],
         "customize": "<strong>Change bindings:</strong> Click any input to bind it to a different key. Just make sure it matches your Fortnite settings.",
         "navigation": "<strong>Menu navigation:</strong> Bind keys like the arrow keys, Enter and Escape to buttons or button combos (e.g. Start + Select) so you can get around Fortnite's menus.",
-        "assignments": "<strong>Choose when it's used:</strong> Under <strong>Assignments</strong>, set the profile as the default, or have it activate when you hold a button (like Green or Start) while plugging in.",
+        "assignments": "<strong>Choose when it's used:</strong> In the <strong>Assignments</strong> tab, set the profile as the default, or have it activate when you hold a button (like Green or Start) while plugging in.",
         "save": "<strong>Save:</strong> Click <strong>Save Settings</strong>."
       }
     },
@@ -7841,7 +7906,7 @@
           "blocked": {
             "bluetooth": "The configurator is connected over Bluetooth. RPCS3 needs the guitar on USB, so plug it in and connect to it over USB instead.",
             "firmware": "Your controller's firmware is too old to switch from here. Update it, or boot any game in RPCS3 with the guitar plugged in, which switches it to PS3 mode too.",
-            "profile": "None of the active profiles emulate a <strong>Guitar Hero Guitar</strong> with <strong>Use USB passthrough with RPCS3</strong> turned on. Set the profile's device to emulate to Guitar Hero Guitar and check that option is on in its settings.",
+            "profile": "None of the active profiles emulate a <strong>Guitar Hero Guitar</strong> with <strong>Use USB passthrough with RPCS3</strong> turned on. Set the profile's device to emulate to Guitar Hero Guitar and check that option is on under Advanced settings in its Settings tab.",
             "unsaved": "Save your changes first. The guitar only leaves PS3 mode when you unplug it, and anything unsaved is lost then."
           }
         },

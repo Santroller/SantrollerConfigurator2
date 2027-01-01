@@ -41,7 +41,6 @@ import { BrainslugGuide } from '@/components/Compatibility/BrainslugGuide';
 import { PademuGuide } from '@/components/Compatibility/PademuGuide';
 import { Rpcs3Guide } from '@/components/Compatibility/Rpcs3Guide';
 import { WiiBluetoothGuide } from '@/components/Compatibility/WiiBluetoothGuide';
-import { Layout } from '@/components/Layout/Layout';
 
 type ConsoleEcosystem = 'playstation' | 'xbox' | 'nintendo' | 'pc';
 
@@ -203,406 +202,404 @@ export function CompatibilityPage() {
   );
 
   return (
-    <Layout>
-      <Container size="xl" px="md" pb="xl">
-        {/* Header */}
-        <Stack gap="xs" mb="lg">
-          <Group justify="space-between" align="flex-start" wrap="wrap">
-            <div>
-              <Title order={1} size="h2" fw={700}>
-                {t('compatibility.title')}
-              </Title>
-              <Text size="sm" c="dimmed">
-                {t('compatibility.subtitle')}
-              </Text>
-            </div>
+    <Container size="xl" px="md" pb="xl">
+      {/* Header */}
+      <Stack gap="xs" mb="lg">
+        <Group justify="space-between" align="flex-start" wrap="wrap">
+          <div>
+            <Title order={1} size="h2" fw={700}>
+              {t('compatibility.title')}
+            </Title>
+            <Text size="sm" c="dimmed">
+              {t('compatibility.subtitle')}
+            </Text>
+          </div>
 
-            <Group gap="xs">
-              <Button
-                variant="light"
-                size="xs"
-                color="teal"
-                component={Link}
-                to="/differences"
-                leftSection={<IconArrowsExchange size={14} />}
-              >
-                {t('nav.differences', 'Firmware Differences')}
-              </Button>
-              <Button
-                variant="light"
-                size="xs"
-                color="blue"
-                component={Link}
-                to="/supported-hardware"
-                leftSection={<IconPlug size={14} />}
-              >
-                {t('nav.supportedHardware')}
-              </Button>
-            </Group>
+          <Group gap="xs">
+            <Button
+              variant="light"
+              size="xs"
+              color="teal"
+              component={Link}
+              to="/differences"
+              leftSection={<IconArrowsExchange size={14} />}
+            >
+              {t('nav.differences', 'Firmware Differences')}
+            </Button>
+            <Button
+              variant="light"
+              size="xs"
+              color="blue"
+              component={Link}
+              to="/supported-hardware"
+              leftSection={<IconPlug size={14} />}
+            >
+              {t('nav.supportedHardware')}
+            </Button>
           </Group>
-        </Stack>
+        </Group>
+      </Stack>
 
-        <Tabs value={activeTab} onChange={setActiveTab} color="blue" radius="md">
-          <Tabs.List mb="lg">
-            <Tabs.Tab value="matrix" leftSection={<IconDeviceGamepad size={16} />}>
-              {t('compatibility.tabs.matrix')}
-            </Tabs.Tab>
-            <Tabs.Tab value="modes" leftSection={<IconDeviceGamepad2 size={16} />}>
-              {t('compatibility.tabs.modes')}
-            </Tabs.Tab>
-            <Tabs.Tab value="wii" leftSection={<IconBluetooth size={16} />}>
-              {t('compatibility.tabs.wii')}
-            </Tabs.Tab>
-            <Tabs.Tab value="brainslug" leftSection={<IconDownload size={16} />}>
-              {t('compatibility.tabs.brainslug')}
-            </Tabs.Tab>
-            <Tabs.Tab value="pademu" leftSection={<IconDeviceGamepad size={16} />}>
-              {t('compatibility.tabs.pademu')}
-            </Tabs.Tab>
-            <Tabs.Tab value="auth" leftSection={<IconShieldLock size={16} />}>
-              {t('compatibility.tabs.auth')}
-            </Tabs.Tab>
-            <Tabs.Tab value="festival" leftSection={<IconBrandWindows size={16} />}>
-              {t('compatibility.tabs.festival')}
-            </Tabs.Tab>
-            <Tabs.Tab value="rpcs3" leftSection={<IconDisc size={16} />}>
-              {t('compatibility.tabs.rpcs3')}
-            </Tabs.Tab>
-          </Tabs.List>
+      <Tabs value={activeTab} onChange={setActiveTab} color="blue" radius="md">
+        <Tabs.List mb="lg">
+          <Tabs.Tab value="matrix" leftSection={<IconDeviceGamepad size={16} />}>
+            {t('compatibility.tabs.matrix')}
+          </Tabs.Tab>
+          <Tabs.Tab value="modes" leftSection={<IconDeviceGamepad2 size={16} />}>
+            {t('compatibility.tabs.modes')}
+          </Tabs.Tab>
+          <Tabs.Tab value="wii" leftSection={<IconBluetooth size={16} />}>
+            {t('compatibility.tabs.wii')}
+          </Tabs.Tab>
+          <Tabs.Tab value="brainslug" leftSection={<IconDownload size={16} />}>
+            {t('compatibility.tabs.brainslug')}
+          </Tabs.Tab>
+          <Tabs.Tab value="pademu" leftSection={<IconDeviceGamepad size={16} />}>
+            {t('compatibility.tabs.pademu')}
+          </Tabs.Tab>
+          <Tabs.Tab value="auth" leftSection={<IconShieldLock size={16} />}>
+            {t('compatibility.tabs.auth')}
+          </Tabs.Tab>
+          <Tabs.Tab value="festival" leftSection={<IconBrandWindows size={16} />}>
+            {t('compatibility.tabs.festival')}
+          </Tabs.Tab>
+          <Tabs.Tab value="rpcs3" leftSection={<IconDisc size={16} />}>
+            {t('compatibility.tabs.rpcs3')}
+          </Tabs.Tab>
+        </Tabs.List>
 
-          {/* ================= TAB 1: COMPATIBILITY MATRIX ================= */}
-          <Tabs.Panel value="matrix">
-            <Stack gap="md">
-              <Group justify="space-between" align="center" wrap="wrap">
-                <Text size="sm" fw={600}>
-                  {t('compatibility.matrix.filterLabel')}
-                </Text>
-                <SegmentedControl
-                  size="xs"
-                  value={consoleFilter}
-                  onChange={setConsoleFilter}
-                  data={[
-                    { label: t('compatibility.matrix.filters.all'), value: 'all' },
-                    { label: t('compatibility.matrix.filters.playstation'), value: 'playstation' },
-                    { label: t('compatibility.matrix.filters.xbox'), value: 'xbox' },
-                    { label: t('compatibility.matrix.filters.nintendo'), value: 'nintendo' },
-                    { label: t('compatibility.matrix.filters.pc'), value: 'pc' },
-                  ]}
-                />
-              </Group>
-
-              <Card withBorder radius="md" p={0} style={{ overflowX: 'auto' }}>
-                <Table striped highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th style={{ width: '18%' }}>
-                        {t('compatibility.matrix.columns.console')}
-                      </Table.Th>
-                      <Table.Th style={{ width: '22%' }}>
-                        {t('compatibility.matrix.columns.games')}
-                      </Table.Th>
-                      <Table.Th style={{ width: '18%' }}>
-                        {t('compatibility.matrix.columns.mode')}
-                      </Table.Th>
-                      <Table.Th style={{ width: '14%' }}>
-                        {t('compatibility.matrix.columns.connection')}
-                      </Table.Th>
-                      <Table.Th style={{ width: '12%' }}>
-                        {t('compatibility.matrix.columns.status')}
-                      </Table.Th>
-                      <Table.Th style={{ width: '16%' }}>
-                        {t('compatibility.matrix.columns.requirements')}
-                      </Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {filteredRows.map((row) => {
-                      const key = `compatibility.matrix.rows.${row.id}`;
-                      const hasRequirements = i18n.exists(`${key}.pluginOrAuth`);
-                      return (
-                        <Table.Tr key={row.id}>
-                          <Table.Td>
-                            <Text size="xs" fw={600}>
-                              {t(`${key}.console`)}
-                            </Text>
-                          </Table.Td>
-                          <Table.Td>
-                            <Text size="xs">{t(`${key}.games`)}</Text>
-                          </Table.Td>
-                          <Table.Td>
-                            <Code color="blue">{t(`${key}.recommendedMode`)}</Code>
-                          </Table.Td>
-                          <Table.Td>
-                            <Text size="xs" c="dimmed">
-                              {t(`${key}.connection`)}
-                            </Text>
-                          </Table.Td>
-                          <Table.Td>
-                            <Badge size="xs" color={row.statusColor} variant="light">
-                              {t(`compatibility.matrix.status.${row.status}`)}
-                            </Badge>
-                          </Table.Td>
-                          <Table.Td>
-                            {hasRequirements ? (
-                              <Text size="xs" fw={500}>
-                                <Trans
-                                  i18nKey={`${key}.pluginOrAuth`}
-                                  components={requirementLinks}
-                                />
-                              </Text>
-                            ) : (
-                              <Text size="xs" c="dimmed">
-                                {t('compatibility.matrix.noRequirements')}
-                              </Text>
-                            )}
-                          </Table.Td>
-                        </Table.Tr>
-                      );
-                    })}
-                  </Table.Tbody>
-                </Table>
-              </Card>
-            </Stack>
-          </Tabs.Panel>
-
-          {/* ================= TAB 2: EMULATION MODES ================= */}
-          <Tabs.Panel value="modes">
-            <Stack gap="md">
-              <Text size="sm" c="dimmed">
-                <RichText i18nKey="compatibility.modes.intro" />
+        {/* ================= TAB 1: COMPATIBILITY MATRIX ================= */}
+        <Tabs.Panel value="matrix">
+          <Stack gap="md">
+            <Group justify="space-between" align="center" wrap="wrap">
+              <Text size="sm" fw={600}>
+                {t('compatibility.matrix.filterLabel')}
               </Text>
+              <SegmentedControl
+                size="xs"
+                value={consoleFilter}
+                onChange={setConsoleFilter}
+                data={[
+                  { label: t('compatibility.matrix.filters.all'), value: 'all' },
+                  { label: t('compatibility.matrix.filters.playstation'), value: 'playstation' },
+                  { label: t('compatibility.matrix.filters.xbox'), value: 'xbox' },
+                  { label: t('compatibility.matrix.filters.nintendo'), value: 'nintendo' },
+                  { label: t('compatibility.matrix.filters.pc'), value: 'pc' },
+                ]}
+              />
+            </Group>
 
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-                {EMULATION_MODES.map((mode) => {
-                  const key = `compatibility.modes.cards.${mode.id}`;
-                  return (
-                    <Card key={mode.id} withBorder radius="md" p="md">
-                      <Group justify="space-between" mb="xs">
-                        <Title order={4} size="h5">
-                          {t(`${key}.title`)}
-                        </Title>
-                        <Badge color={mode.color} variant="light">
-                          {t(`${key}.badge`)}
-                        </Badge>
-                      </Group>
-                      <Text size="xs" c="dimmed" mb="sm">
-                        {t(`${key}.description`)}
-                      </Text>
-                      <List size="xs" spacing={4}>
-                        <RichListItems i18nKey={`${key}.features`} />
-                      </List>
-                    </Card>
-                  );
-                })}
-              </SimpleGrid>
-            </Stack>
-          </Tabs.Panel>
-
-          {/* ================= WII BLUETOOTH ================= */}
-          <Tabs.Panel value="wii">
-            <WiiBluetoothGuide />
-          </Tabs.Panel>
-
-          {/* ================= WII BRAINSLUG ================= */}
-          <Tabs.Panel value="brainslug">
-            <BrainslugGuide />
-          </Tabs.Panel>
-
-          {/* ================= PS2 PADEMU ================= */}
-          <Tabs.Panel value="pademu">
-            <PademuGuide />
-          </Tabs.Panel>
-
-          {/* ================= TAB 4: AUTHENTICATION PASSTHROUGH ================= */}
-          <Tabs.Panel value="auth">
-            <Stack gap="md">
-              <Alert
-                icon={<IconKey size={18} />}
-                title={t('compatibility.auth.alertTitle')}
-                color="blue"
-                radius="md"
-              >
-                <Text size="xs">{t('compatibility.auth.alertBody')}</Text>
-              </Alert>
-
-              <Title order={3} size="h4">
-                {t('compatibility.auth.methodsTitle')}
-              </Title>
-
-              <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
-                {AUTH_METHODS.map((method) => (
-                  <Card key={method.id} withBorder radius="md" p="md">
-                    <ThemeIcon color={method.color} variant="light" size="lg" radius="md" mb="xs">
-                      {method.icon}
-                    </ThemeIcon>
-                    <Title order={4} size="h5" mb={4}>
-                      {t(`compatibility.auth.methods.${method.id}.title`)}
-                    </Title>
-                    <Text size="xs" c="dimmed">
-                      <RichText i18nKey={`compatibility.auth.methods.${method.id}.body`} />
-                    </Text>
-                  </Card>
-                ))}
-              </SimpleGrid>
-
-              <Paper id="auth-hardware" withBorder radius="md" p="lg" mt="sm">
-                <Title order={4} size="h5" mb="xs">
-                  {t('compatibility.auth.hardwareTitle')}
-                </Title>
-                <Text size="xs" c="dimmed" mb="md">
-                  {t('compatibility.auth.hardwareSubtitle')}
-                </Text>
-
-                <Table striped horizontalSpacing="md" verticalSpacing="xs">
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>{t('compatibility.auth.columns.console')}</Table.Th>
-                      <Table.Th>{t('compatibility.auth.columns.hardware')}</Table.Th>
-                      <Table.Th>{t('compatibility.auth.columns.notes')}</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {AUTH_HARDWARE_ROWS.map((id) => (
-                      <Table.Tr key={id}>
-                        <Table.Td fw={600}>{t(`compatibility.auth.rows.${id}.console`)}</Table.Td>
-                        <Table.Td>{t(`compatibility.auth.rows.${id}.hardware`)}</Table.Td>
+            <Card withBorder radius="md" p={0} style={{ overflowX: 'auto' }}>
+              <Table striped highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th style={{ width: '18%' }}>
+                      {t('compatibility.matrix.columns.console')}
+                    </Table.Th>
+                    <Table.Th style={{ width: '22%' }}>
+                      {t('compatibility.matrix.columns.games')}
+                    </Table.Th>
+                    <Table.Th style={{ width: '18%' }}>
+                      {t('compatibility.matrix.columns.mode')}
+                    </Table.Th>
+                    <Table.Th style={{ width: '14%' }}>
+                      {t('compatibility.matrix.columns.connection')}
+                    </Table.Th>
+                    <Table.Th style={{ width: '12%' }}>
+                      {t('compatibility.matrix.columns.status')}
+                    </Table.Th>
+                    <Table.Th style={{ width: '16%' }}>
+                      {t('compatibility.matrix.columns.requirements')}
+                    </Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {filteredRows.map((row) => {
+                    const key = `compatibility.matrix.rows.${row.id}`;
+                    const hasRequirements = i18n.exists(`${key}.pluginOrAuth`);
+                    return (
+                      <Table.Tr key={row.id}>
                         <Table.Td>
-                          <Text size="xs">{t(`compatibility.auth.rows.${id}.notes`)}</Text>
+                          <Text size="xs" fw={600}>
+                            {t(`${key}.console`)}
+                          </Text>
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="xs">{t(`${key}.games`)}</Text>
+                        </Table.Td>
+                        <Table.Td>
+                          <Code color="blue">{t(`${key}.recommendedMode`)}</Code>
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="xs" c="dimmed">
+                            {t(`${key}.connection`)}
+                          </Text>
+                        </Table.Td>
+                        <Table.Td>
+                          <Badge size="xs" color={row.statusColor} variant="light">
+                            {t(`compatibility.matrix.status.${row.status}`)}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td>
+                          {hasRequirements ? (
+                            <Text size="xs" fw={500}>
+                              <Trans
+                                i18nKey={`${key}.pluginOrAuth`}
+                                components={requirementLinks}
+                              />
+                            </Text>
+                          ) : (
+                            <Text size="xs" c="dimmed">
+                              {t('compatibility.matrix.noRequirements')}
+                            </Text>
+                          )}
                         </Table.Td>
                       </Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
-              </Paper>
-              <Paper id="xbox-wla" withBorder radius="md" p="lg">
-                <Stack gap="sm">
-                  <Title order={3} size="h4">
-                    {t('compatibility.auth.wla.title')}
-                  </Title>
-                  <Text size="sm">{t('compatibility.auth.wla.body')}</Text>
-                  <List size="sm" spacing="xs">
-                    <RichListItems i18nKey="compatibility.auth.wla.games" />
-                  </List>
-                  <Title order={4} size="h5">
-                    {t('compatibility.auth.wla.swapTitle')}
-                  </Title>
-                  <List type="ordered" size="sm" spacing="xs">
-                    <RichListItems i18nKey="compatibility.auth.wla.swapSteps" />
-                  </List>
-                  <Text size="xs" c="dimmed">
-                    {t('compatibility.auth.wla.swapNote')}
-                  </Text>
-                  <Alert
-                    color="blue"
-                    variant="light"
-                    title={t('compatibility.auth.wla.windowsTitle')}
-                  >
-                    <Text size="sm">{t('compatibility.auth.wla.windowsBody')}</Text>
-                  </Alert>
-                  <Button
-                    component={Link}
-                    to="/guides/xbox-auth"
-                    variant="light"
-                    size="xs"
-                    rightSection={<IconExternalLink size={14} />}
-                  >
-                    {t('compatibility.auth.wla.buildGuideLink')}
-                  </Button>
-                </Stack>
-              </Paper>
-            </Stack>
-          </Tabs.Panel>
+                    );
+                  })}
+                </Table.Tbody>
+              </Table>
+            </Card>
+          </Stack>
+        </Tabs.Panel>
 
-          {/* ================= TAB 5: FORTNITE FESTIVAL ================= */}
-          <Tabs.Panel value="festival">
-            <Stack gap="md">
-              <Alert
-                icon={<IconInfoCircle size={18} />}
-                title={t('compatibility.festival.alertTitle')}
-                color="teal"
-                radius="md"
-              >
-                <Text size="xs">
-                  <RichText i18nKey="compatibility.festival.alertBody" />
-                </Text>
-              </Alert>
+        {/* ================= TAB 2: EMULATION MODES ================= */}
+        <Tabs.Panel value="modes">
+          <Stack gap="md">
+            <Text size="sm" c="dimmed">
+              <RichText i18nKey="compatibility.modes.intro" />
+            </Text>
 
-              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-                <Card withBorder radius="md" p="md">
-                  <Title order={4} size="h5" mb={4}>
-                    {t('compatibility.festival.keyboard.title')}
-                  </Title>
-                  <Text size="xs" c="dimmed" mb="sm">
-                    {t('compatibility.festival.keyboard.subtitle')}
-                  </Text>
-                  <Text size="xs" mb="xs">
-                    {t('compatibility.festival.keyboard.body1')}
-                  </Text>
-                  <Text size="xs" mb="xs">
-                    <RichText i18nKey="compatibility.festival.keyboard.body2" />
-                  </Text>
-                  <Badge color="teal" variant="light" size="xs">
-                    {t('compatibility.festival.keyboard.badge')}
-                  </Badge>
-                </Card>
-
-                <Card withBorder radius="md" p="md">
-                  <Title order={4} size="h5" mb={4}>
-                    {t('compatibility.festival.pc.title')}
-                  </Title>
-                  <Text size="xs" c="dimmed" mb="sm">
-                    {t('compatibility.festival.pc.subtitle')}
-                  </Text>
-                  <Text size="xs" mb="xs">
-                    {t('compatibility.festival.pc.body')}
-                  </Text>
-                  <List size="xs" spacing={4}>
-                    <RichListItems i18nKey="compatibility.festival.pc.options" />
-                  </List>
-                </Card>
-              </SimpleGrid>
-
-              <Paper withBorder radius="md" p="lg">
-                <Title order={3} size="h4" mb="md">
-                  {t('compatibility.festival.steps.title')}
-                </Title>
-
-                <List type="ordered" size="xs" spacing="sm">
-                  <List.Item>
-                    <RichText i18nKey="compatibility.festival.steps.addProfile" />
-                  </List.Item>
-                  <List.Item>
-                    <RichText i18nKey="compatibility.festival.steps.setEmulation" />
-                  </List.Item>
-                  <List.Item>
-                    <RichText i18nKey="compatibility.festival.steps.loadPreset" />
-                    <List size="xs" spacing={2} mt={4}>
-                      <RichListItems i18nKey="compatibility.festival.steps.presets" />
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              {EMULATION_MODES.map((mode) => {
+                const key = `compatibility.modes.cards.${mode.id}`;
+                return (
+                  <Card key={mode.id} withBorder radius="md" p="md">
+                    <Group justify="space-between" mb="xs">
+                      <Title order={4} size="h5">
+                        {t(`${key}.title`)}
+                      </Title>
+                      <Badge color={mode.color} variant="light">
+                        {t(`${key}.badge`)}
+                      </Badge>
+                    </Group>
+                    <Text size="xs" c="dimmed" mb="sm">
+                      {t(`${key}.description`)}
+                    </Text>
+                    <List size="xs" spacing={4}>
+                      <RichListItems i18nKey={`${key}.features`} />
                     </List>
-                  </List.Item>
-                  <List.Item>
-                    <RichText i18nKey="compatibility.festival.steps.customize" />
-                  </List.Item>
-                  <List.Item>
-                    <RichText i18nKey="compatibility.festival.steps.navigation" />
-                  </List.Item>
-                  <List.Item>
-                    <RichText i18nKey="compatibility.festival.steps.assignments" />
-                  </List.Item>
-                  <List.Item>
-                    <RichText i18nKey="compatibility.festival.steps.save" />
-                  </List.Item>
-                </List>
-              </Paper>
-            </Stack>
-          </Tabs.Panel>
+                  </Card>
+                );
+              })}
+            </SimpleGrid>
+          </Stack>
+        </Tabs.Panel>
 
-          {/* ================= TAB 6: RPCS3 ================= */}
-          <Tabs.Panel value="rpcs3">
-            <Rpcs3Guide />
-          </Tabs.Panel>
-        </Tabs>
-      </Container>
-    </Layout>
+        {/* ================= WII BLUETOOTH ================= */}
+        <Tabs.Panel value="wii">
+          <WiiBluetoothGuide />
+        </Tabs.Panel>
+
+        {/* ================= WII BRAINSLUG ================= */}
+        <Tabs.Panel value="brainslug">
+          <BrainslugGuide />
+        </Tabs.Panel>
+
+        {/* ================= PS2 PADEMU ================= */}
+        <Tabs.Panel value="pademu">
+          <PademuGuide />
+        </Tabs.Panel>
+
+        {/* ================= TAB 4: AUTHENTICATION PASSTHROUGH ================= */}
+        <Tabs.Panel value="auth">
+          <Stack gap="md">
+            <Alert
+              icon={<IconKey size={18} />}
+              title={t('compatibility.auth.alertTitle')}
+              color="blue"
+              radius="md"
+            >
+              <Text size="xs">{t('compatibility.auth.alertBody')}</Text>
+            </Alert>
+
+            <Title order={3} size="h4">
+              {t('compatibility.auth.methodsTitle')}
+            </Title>
+
+            <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+              {AUTH_METHODS.map((method) => (
+                <Card key={method.id} withBorder radius="md" p="md">
+                  <ThemeIcon color={method.color} variant="light" size="lg" radius="md" mb="xs">
+                    {method.icon}
+                  </ThemeIcon>
+                  <Title order={4} size="h5" mb={4}>
+                    {t(`compatibility.auth.methods.${method.id}.title`)}
+                  </Title>
+                  <Text size="xs" c="dimmed">
+                    <RichText i18nKey={`compatibility.auth.methods.${method.id}.body`} />
+                  </Text>
+                </Card>
+              ))}
+            </SimpleGrid>
+
+            <Paper id="auth-hardware" withBorder radius="md" p="lg" mt="sm">
+              <Title order={4} size="h5" mb="xs">
+                {t('compatibility.auth.hardwareTitle')}
+              </Title>
+              <Text size="xs" c="dimmed" mb="md">
+                {t('compatibility.auth.hardwareSubtitle')}
+              </Text>
+
+              <Table striped horizontalSpacing="md" verticalSpacing="xs">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>{t('compatibility.auth.columns.console')}</Table.Th>
+                    <Table.Th>{t('compatibility.auth.columns.hardware')}</Table.Th>
+                    <Table.Th>{t('compatibility.auth.columns.notes')}</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {AUTH_HARDWARE_ROWS.map((id) => (
+                    <Table.Tr key={id}>
+                      <Table.Td fw={600}>{t(`compatibility.auth.rows.${id}.console`)}</Table.Td>
+                      <Table.Td>{t(`compatibility.auth.rows.${id}.hardware`)}</Table.Td>
+                      <Table.Td>
+                        <Text size="xs">{t(`compatibility.auth.rows.${id}.notes`)}</Text>
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Paper>
+            <Paper id="xbox-wla" withBorder radius="md" p="lg">
+              <Stack gap="sm">
+                <Title order={3} size="h4">
+                  {t('compatibility.auth.wla.title')}
+                </Title>
+                <Text size="sm">{t('compatibility.auth.wla.body')}</Text>
+                <List size="sm" spacing="xs">
+                  <RichListItems i18nKey="compatibility.auth.wla.games" />
+                </List>
+                <Title order={4} size="h5">
+                  {t('compatibility.auth.wla.swapTitle')}
+                </Title>
+                <List type="ordered" size="sm" spacing="xs">
+                  <RichListItems i18nKey="compatibility.auth.wla.swapSteps" />
+                </List>
+                <Text size="xs" c="dimmed">
+                  {t('compatibility.auth.wla.swapNote')}
+                </Text>
+                <Alert
+                  color="blue"
+                  variant="light"
+                  title={t('compatibility.auth.wla.windowsTitle')}
+                >
+                  <Text size="sm">{t('compatibility.auth.wla.windowsBody')}</Text>
+                </Alert>
+                <Button
+                  component={Link}
+                  to="/guides/xbox-auth"
+                  variant="light"
+                  size="xs"
+                  rightSection={<IconExternalLink size={14} />}
+                >
+                  {t('compatibility.auth.wla.buildGuideLink')}
+                </Button>
+              </Stack>
+            </Paper>
+          </Stack>
+        </Tabs.Panel>
+
+        {/* ================= TAB 5: FORTNITE FESTIVAL ================= */}
+        <Tabs.Panel value="festival">
+          <Stack gap="md">
+            <Alert
+              icon={<IconInfoCircle size={18} />}
+              title={t('compatibility.festival.alertTitle')}
+              color="teal"
+              radius="md"
+            >
+              <Text size="xs">
+                <RichText i18nKey="compatibility.festival.alertBody" />
+              </Text>
+            </Alert>
+
+            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+              <Card withBorder radius="md" p="md">
+                <Title order={4} size="h5" mb={4}>
+                  {t('compatibility.festival.keyboard.title')}
+                </Title>
+                <Text size="xs" c="dimmed" mb="sm">
+                  {t('compatibility.festival.keyboard.subtitle')}
+                </Text>
+                <Text size="xs" mb="xs">
+                  {t('compatibility.festival.keyboard.body1')}
+                </Text>
+                <Text size="xs" mb="xs">
+                  <RichText i18nKey="compatibility.festival.keyboard.body2" />
+                </Text>
+                <Badge color="teal" variant="light" size="xs">
+                  {t('compatibility.festival.keyboard.badge')}
+                </Badge>
+              </Card>
+
+              <Card withBorder radius="md" p="md">
+                <Title order={4} size="h5" mb={4}>
+                  {t('compatibility.festival.pc.title')}
+                </Title>
+                <Text size="xs" c="dimmed" mb="sm">
+                  {t('compatibility.festival.pc.subtitle')}
+                </Text>
+                <Text size="xs" mb="xs">
+                  {t('compatibility.festival.pc.body')}
+                </Text>
+                <List size="xs" spacing={4}>
+                  <RichListItems i18nKey="compatibility.festival.pc.options" />
+                </List>
+              </Card>
+            </SimpleGrid>
+
+            <Paper withBorder radius="md" p="lg">
+              <Title order={3} size="h4" mb="md">
+                {t('compatibility.festival.steps.title')}
+              </Title>
+
+              <List type="ordered" size="xs" spacing="sm">
+                <List.Item>
+                  <RichText i18nKey="compatibility.festival.steps.addProfile" />
+                </List.Item>
+                <List.Item>
+                  <RichText i18nKey="compatibility.festival.steps.setEmulation" />
+                </List.Item>
+                <List.Item>
+                  <RichText i18nKey="compatibility.festival.steps.loadPreset" />
+                  <List size="xs" spacing={2} mt={4}>
+                    <RichListItems i18nKey="compatibility.festival.steps.presets" />
+                  </List>
+                </List.Item>
+                <List.Item>
+                  <RichText i18nKey="compatibility.festival.steps.customize" />
+                </List.Item>
+                <List.Item>
+                  <RichText i18nKey="compatibility.festival.steps.navigation" />
+                </List.Item>
+                <List.Item>
+                  <RichText i18nKey="compatibility.festival.steps.assignments" />
+                </List.Item>
+                <List.Item>
+                  <RichText i18nKey="compatibility.festival.steps.save" />
+                </List.Item>
+              </List>
+            </Paper>
+          </Stack>
+        </Tabs.Panel>
+
+        {/* ================= TAB 6: RPCS3 ================= */}
+        <Tabs.Panel value="rpcs3">
+          <Rpcs3Guide />
+        </Tabs.Panel>
+      </Tabs>
+    </Container>
   );
 }
