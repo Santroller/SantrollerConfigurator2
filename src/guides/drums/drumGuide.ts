@@ -2,7 +2,7 @@ import { finishSteps } from '../finish/finishSteps';
 import { PLAIN_PAGE } from '../plainPage';
 import { GuideSource } from '../types';
 import { DrumCheck, DrumIntroStep, DrumPadWiringStep } from './drumGuideSteps';
-import { isDrumMuxConfigured } from './drumSetup';
+import { isDrumKitConfigured } from './drumSetup';
 
 export const DRUM_KIT_GUIDE: GuideSource = {
   id: 'drum-kit',
@@ -10,7 +10,7 @@ export const DRUM_KIT_GUIDE: GuideSource = {
   page: PLAIN_PAGE,
   steps: [
     { id: 'drum-intro', render: DrumIntroStep },
-    { id: 'drum-wiring', render: DrumPadWiringStep, driver: isDrumMuxConfigured },
+    { id: 'drum-wiring', render: DrumPadWiringStep, driver: isDrumKitConfigured },
     ...finishSteps('drum-kit', { check: DrumCheck }),
   ],
 };

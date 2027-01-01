@@ -12,8 +12,15 @@ const { initialConfig, useConfigStore } =
 const { GUITAR_TARGETS, getTargetPin, setTargetPin } = await import('./guitar/guitarMappingUtils');
 const { addPlatter, BASE_PINOUT, baseTarget, isPlatterConfigured } =
   await import('./turntable/turntableSetup');
-const { configureDrumMux, countMappedPads, isDrumMuxConfigured, muxChip, findMux } =
-  await import('./drums/drumSetup');
+const {
+  configureDrumKit,
+  countMappedPads,
+  drumChip,
+  drumLayout,
+  isDrumKitConfigured,
+  muxChip,
+  findMux,
+} = await import('./drums/drumSetup');
 const { labelPin, pinName, setPinName, wiredGpio } = await import('./wiredInputs');
 
 const applyBasePinout = () =>
@@ -147,7 +154,7 @@ describe('guides wire pins through single input devices', () => {
     beforeEach(() => setUp(proto.SubType.GuitarHeroDrums));
 
     it('puts the pads on a drum kit and maps the profile from it', () => {
-      configureDrumMux('gh', '74hc4051');
+      configureDrumKit('gh', '74hc4051');
       const kits = devices().filter((d) => d.device.drumKit);
       expect(kits).toHaveLength(1);
       expect(kits[0].device.drumKit!.pads).toHaveLength(6);
@@ -160,25 +167,117 @@ describe('guides wire pins through single input devices', () => {
     });
 
     it('reuses the kit when run again', () => {
-      configureDrumMux('gh', '74hc4051');
-      configureDrumMux('gh', '74hc4067');
+      configureDrumKit('gh', '74hc4051');
+      configureDrumKit('gh', '74hc4067');
       expect(devices().filter((d) => d.device.drumKit)).toHaveLength(1);
       expect(mappings()).toHaveLength(6);
     });
 
     it('still finds the multiplexer once its pins are changed', () => {
-      configureDrumMux('gh', '74hc4051');
+      configureDrumKit('gh', '74hc4051');
       const store = useConfigStore.getState();
       const mux = findMux(store)!;
       store.updateDevice(
         { ...mux.device, multiplexer: { ...mux.device.multiplexer!, inputPin: 27 } },
         mux.id
       );
-      expect(isDrumMuxConfigured(useConfigStore.getState())).toBe(true);
-      configureDrumMux('gh', 'cd4067');
+      expect(isDrumKitConfigured(useConfigStore.getState())).toBe(true);
+      configureDrumKit('gh', 'cd4067');
       expect(devices().filter((d) => d.device.multiplexer)).toHaveLength(1);
       const moved = findMux(useConfigStore.getState())!.device.multiplexer!;
       expect([moved.inputPin, moved.s3Pin, muxChip(moved)]).toEqual([27, 5, 'cd4067']);
+    });
+
+    const state = () => useConfigStore.getState();
+    const ads = () => devices().filter((d) => d.device.ads1115);
+    const padInputs = () =>
+      devices()
+        .flatMap((d) => d.device.drumKit?.pads ?? [])
+        .map((p) => p.input!);
+
+    it.each(['ads1115', '74hc4051'] as const)('wires a Rock Band kick to its own pin (%s)', (c) => {
+      configureDrumKit('rb', c);
+      const kick = mappings().find((m) => m.mapping?.rbDrumButton != null);
+      expect(wiredGpio(state(), kick?.input)).toMatchObject({ pin: 12, analog: false });
+      expect(padInputs().filter((i) => i.gpio)).toHaveLength(1);
+      expect(isDrumKitConfigured(state())).toBe(true);
+    });
+
+    it.each([
+      ['gh', 6, [26, 27]],
+      ['rbCymbals', 8, [26, 27, 28, 12]],
+    ] as const)('puts what an ADS1115 has no room for on the Pico (%s)', (layout, count, pins) => {
+      configureDrumKit(layout, 'ads1115');
+      expect(ads()).toHaveLength(1);
+      expect(padInputs().flatMap((i) => i.ads1115?.channel ?? [])).toEqual([0, 1, 2, 3]);
+      expect(padInputs().flatMap((i) => i.gpio?.pin ?? [])).toEqual(pins);
+      expect(mappings()).toHaveLength(count);
+      expect([drumLayout(state()), isDrumKitConfigured(state())]).toEqual([layout, true]);
+    });
+
+    it('fits cymbals on an 8 channel multiplexer, each on its own lane', () => {
+      configureDrumKit('rbCymbals', '74hc4051');
+      expect(padInputs().flatMap((i) => i.multiplexer?.channel ?? [])).toEqual([
+        0, 1, 2, 3, 4, 5, 6,
+      ]);
+      expect(new Set(mappings().map((m) => JSON.stringify(m.mapping))).size).toBe(8);
+      expect([drumLayout(state()), isDrumKitConfigured(state())]).toEqual(['rbCymbals', true]);
+    });
+
+    it.each(['ads1115', '74hc4051'] as const)('swaps layouts without stray pads (%s)', (chip) => {
+      for (const layout of ['rbCymbals', 'rb', 'rbCymbals', 'gh', 'rbCymbals'] as const) {
+        configureDrumKit(layout, chip);
+        expect(padInputs()).toHaveLength({ gh: 6, rb: 5, rbCymbals: 8 }[layout]);
+        const own = mappings().filter((m) =>
+          layout === 'gh' ? m.mapping?.ghDrumAxis != null : m.mapping?.ghDrumAxis == null
+        );
+        expect(own).toHaveLength(padInputs().length);
+        expect([drumLayout(state()), isDrumKitConfigured(state())]).toEqual([layout, true]);
+      }
+    });
+
+    it('keeps pins the pads were moved to', () => {
+      configureDrumKit('gh', 'ads1115');
+      const kit = devices().find((d) => d.device.drumKit)!;
+      const pads = kit.device.drumKit!.pads!.map((p) =>
+        p.input?.gpio?.pin === 27 ? { ...p, input: { gpio: { ...p.input.gpio, pin: 28 } } } : p
+      );
+      state().updateDevice({ ...kit.device, drumKit: { pads } }, kit.id);
+      configureDrumKit('gh', 'ads1115');
+      expect(padInputs().flatMap((i) => i.gpio?.pin ?? [])).toEqual([26, 28]);
+    });
+
+    it('moves the kit between chips and families, leaving nothing behind', () => {
+      configureDrumKit('gh', '74hc4051');
+      configureDrumKit('gh', 'ads1115');
+      expect(findMux(state())).toBeUndefined();
+      expect([drumChip(state()), isDrumKitConfigured(state())]).toEqual(['ads1115', true]);
+      configureDrumKit('rb', 'ads1115');
+      expect(ads()).toHaveLength(1);
+      expect(padInputs()).toHaveLength(5);
+      expect(isDrumKitConfigured(state())).toBe(true);
+      configureDrumKit('gh', 'cd4051');
+      expect(ads()).toHaveLength(0);
+      expect([drumChip(state()), isDrumKitConfigured(state())]).toEqual(['cd4051', true]);
+    });
+
+    it('keeps a chip something else still reads from, and pads that were added to it', () => {
+      configureDrumKit('rb', '74hc4051');
+      const kit = devices().find((d) => d.device.drumKit)!;
+      const mux = findMux(state())!;
+      const cymbal = {
+        id: 20,
+        type: proto.DrumPadType.DrumPadGreenCymbal,
+        input: { multiplexer: { deviceid: Number(mux.id), channel: 7 } },
+      };
+      state().updateDevice(
+        { ...kit.device, drumKit: { pads: [...kit.device.drumKit!.pads!, cymbal] } },
+        kit.id
+      );
+      configureDrumKit('rb', 'ads1115');
+      expect(state().deviceStatus[mux.id]).toBeDefined();
+      expect(padInputs()).toContainEqual(cymbal.input);
+      expect(isDrumKitConfigured(state())).toBe(true);
     });
   });
 

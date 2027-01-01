@@ -4473,21 +4473,23 @@
     },
     "drum-kit": {
       "title": "Direct-Wired Drum Kit",
-      "subtitle": "Wire a drum kit's piezo pads and kick pedal to a Pico through multiplexers",
-      "description": "Build a velocity-sensitive drum kit from piezo pads, or replace the board in a Guitar Hero or Rock Band kit, with every pad wired to a Raspberry Pi Pico through a multiplexer.",
+      "subtitle": "Wire a drum kit's piezo pads and kick pedal to a Pico",
+      "description": "Build a velocity-sensitive drum kit from piezo pads, or replace the board in a Guitar Hero or Rock Band kit, with the pads read by a Raspberry Pi Pico and an ADS1115 or another multiplexer.",
       "estimatedTime": "1 - 2 hours",
       "steps": {
         "drum-intro": {
           "shortTitle": "Supplies",
           "title": "Supplies",
           "description": "What you need, and how the pads are read.",
-          "intro": "Each pad has a piezo on it, a thin disc that gives a bigger pulse the harder the pad is hit. The Pico doesn't have enough analog pins for a whole kit, so all of the piezos go through one multiplexer chip.",
+          "intro": "Each pad has a piezo on it, a thin disc that gives a bigger pulse the harder the pad is hit. The Pico doesn't have enough analog pins for a whole kit, so a multiplexer reads the piezos. We recommend the ADS1115, as it tends to pick up the peak of each hit better than the others. It reads four, and any others go straight to the Pico.",
           "supplies": [
             "Raspberry Pi Pico 1 or Pico 2",
-            "Piezo discs: one for each pad, and one for the kick pedal",
+            "Piezo discs: one for each pad and cymbal, and on a Guitar Hero kit, one for the kick pedal",
+            "Rock Band kick pedal, for a Rock Band kit: it's a switch, so it needs no piezo, resistor or diode",
             "1MΩ resistors: one for each piezo",
             "3.3V zener diodes: one for each piezo",
-            "Multiplexer chip: 74HC4051, CD4051, 74HC4067 or CD4067",
+            "ADS1115 board (recommended)",
+            "Or instead of the ADS1115, one multiplexer chip: 74HC4051, CD4051, 74HC4067 or CD4067",
             "Soldering iron and wire"
           ],
           "otherKits": "Band Hero, Guitar Hero 5 and World Tour kits, and e-drum kits with a MIDI OUT port, have guides of their own that don't need any of this wiring."
@@ -4495,7 +4497,7 @@
         "drum-wiring": {
           "shortTitle": "Wiring",
           "title": "Pads and Multiplexer",
-          "description": "Wire the piezos through the multiplexer, then check each pad.",
+          "description": "Wire up the pads and kick pedal, then check each one.",
           "familyLabel": "Which kind of kit is it?",
           "familyGh": "Guitar Hero",
           "familyRb": "Rock Band",
@@ -4503,23 +4505,37 @@
             "gh": "Red, yellow, blue, orange and green, plus the kick pedal.",
             "rb": "Red, yellow, blue and green, plus the kick pedal."
           },
+          "cymbalsLabel": "Does it have cymbals?",
+          "cymbalsHint": "The yellow, blue and green cymbals for Pro Drums.",
+          "cymbalsNo": "Pads only",
+          "cymbalsYes": "Pads and cymbals",
           "chipLabel": "Which multiplexer do you have?",
-          "chipHint": "It's printed on the chip.",
+          "chipHint": "It's printed on the chip. If you haven't bought one yet, get an ADS1115 instead, as it tends to read hits better.",
+          "chipHintAds": "Recommended, as it tends to pick up the peak of each hit better than the others.",
           "stepPiezo": "Solder a 1MΩ resistor and a 3.3V zener diode to each piezo, each going from its red wire to its black wire. The diode's striped end goes on the red wire.",
           "stepMux": "Wire the multiplexer to the Pico. Its pin 1 is at the top left when the notch is at the top.",
+          "stepAds": "Wire the ADS1115 board to the Pico:",
           "thMuxPin": "Multiplexer pin",
+          "thAdsPin": "ADS1115 pin",
+          "thRedWire": "Red wire goes to",
           "groundPins4051": "GND, VEE and E (with a line over it)",
           "groundPins4067": "GND and E (with a line over it)",
           "stepPads": "Connect every piezo's black wire to GND, and its red wire to the multiplexer:",
+          "schematicCaption": "Each pad's coloured line is its piezo's red wire. The piezos' black wires all go to GND, and aren't shown here.",
+          "piezo": "Piezo",
+          "redWire": "Red wire",
+          "stepPadsAds": "Connect every piezo's black wire to GND. The red wires go to the ADS1115, and to the Pico's own analog pins for the ones that don't fit on it:",
+          "stepKick": "Connect one of the kick pedal's wires to {{pin}} and the other to GND, either way round. It's a switch, so it doesn't go through the multiplexer.",
           "thPad": "Pad",
           "stepDriver": "Turn on the multiplexer. This also makes the profile the kind of drum kit picked above, with each pad on its pin.",
           "createBtn": "Enable Multiplexer",
           "updateBtn": "Update Multiplexer",
           "active": "Multiplexer Active",
-          "stepCheck": "Hit each pad, and check its bar jumps.",
+          "stepCheck": "Hit each pad, cymbal and the kick pedal, and check its bar jumps.",
           "details": [
             "Weak hits: If a pad barely registers, swap the piezo's two wires over, leaving the resistor and diode as they are.",
             "The resistor and diode: The resistor lets the pulse die away after a hit, and the diode stops a hard hit sending more than 3.3V to the multiplexer and the Pico.",
+            "ADS1115: ALRT may be labelled ALERT or ALERT/RDY. It has to be connected, as it tells the Pico when each reading is ready.",
             "CD4051 and CD4067: These are slower than the 74HC versions when run from 3.3V, so the guide turns on the multiplexer's Slow setting for them.",
             "4067 boards: On a ready-made board, the pins are usually labelled C0 to C15 for I0 to I15, SIG for COMMON and EN for E."
           ],
@@ -4529,6 +4545,9 @@
             "blue": "Blue",
             "green": "Green",
             "orange": "Orange",
+            "yellowCymbal": "Yellow Cymbal",
+            "blueCymbal": "Blue Cymbal",
+            "greenCymbal": "Green Cymbal",
             "kick": "Kick Pedal"
           },
           "padMuxChannel": "Channel {{channel}}",
@@ -4543,7 +4562,7 @@
         "muxConfigured_other": "Multiplexer on, {{count}} pads set up",
         "verifyPrompt": "Each bar shows how hard the pad was hit, and holds for a moment so you can see it.",
         "tipsTitle": "If pads trigger on their own",
-        "tipsText": "Raise that pad's min or debounce on its profile. Do the same if hitting one pad sets off another. A Rock Band kick uses its trigger value instead of min."
+        "tipsText": "Raise that pad's min or debounce on its profile. Do the same if hitting one pad sets off another."
       }
     },
     "bh-drums": {
@@ -5640,6 +5659,8 @@
         "wiiAdapter": "Wii Guitar Adapter",
         "wiiExtSocketPins": "Wii extension socket pin numbers",
         "wiiExtPlugPinout": "Wii extension plug pinout",
+        "piezoSchematic": "A piezo with a 1MΩ resistor and a 3.3V zener diode each connected across its red and black wires, with the diode's striped end on the red wire",
+        "drumWiringSchematic": "Wiring diagram of the drum pads, the multiplexer and the Pico, with the same connections as the tables below",
         "mux4051": "4051 multiplexer pinout",
         "mux4067": "4067 multiplexer pinout",
         "guitarRewire": "Finished guitar rewire",
@@ -5996,6 +6017,7 @@
         "worldTourDrum": "World Tour drum settings",
         "bhDrum": "Band Hero drum settings",
         "multiplexer": "Multiplexer settings",
+        "ads1115": "ADS1115 settings",
         "djhTurntable": "Platter settings",
         "ws2812": "LED settings",
         "apa102": "LED settings",

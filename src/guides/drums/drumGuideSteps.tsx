@@ -26,28 +26,35 @@ import { WireTable } from '../components/WireTable';
 import { GuideStepProps } from '../types';
 import { wiredInput } from '../wiredInputs';
 import { gpPin, IMAGE_ALT, labelWithPin } from '../wiringText';
+import { DrumWiringSchematic, PiezoSchematic } from './DrumSchematics';
 import {
-  configureDrumMux,
+  ADS_CHANNELS,
+  adsPins,
+  configureDrumKit,
   countMappedPads,
-  DRUM_PADS,
-  DrumFamily,
-  drumFamily,
+  directPins,
+  DRUM_CHIPS,
+  DRUM_LAYOUTS,
+  DrumChip,
+  drumChip,
+  DrumLayout,
+  drumLayout,
   DrumPad,
+  findAds,
+  findKit,
   findMux,
-  isDrumMuxConfigured,
+  isDrumKitConfigured,
+  layoutFamily,
   MUX_CHIPS,
-  MuxChip,
-  muxChip,
   muxPins,
-  padOutput,
   sameOutput,
 } from './drumSetup';
 
 const P = 'guides.drum-kit.steps';
 
-// The chips' own pins for channels 0 to 5, as on their pinouts
-const CHIP_PINS_4051 = [13, 14, 15, 12, 1, 5];
-const CHIP_PINS_4067 = [9, 8, 7, 6, 5, 4];
+// The chips' own pins for channels 0 to 6, as on their pinouts
+const CHIP_PINS_4051 = [13, 14, 15, 12, 1, 5, 2];
+const CHIP_PINS_4067 = [9, 8, 7, 6, 5, 4, 3];
 
 // Hits only last a few milliseconds, so hold the highest reading long enough to see it
 function usePeakHold(value: number, holdMs = 500) {
@@ -65,13 +72,13 @@ function usePeakHold(value: number, holdMs = 500) {
   return Math.max(peak, value);
 }
 
-function PadMonitor({ pad, family }: { pad: DrumPad; family: DrumFamily }) {
+function PadMonitor({ pad }: { pad: DrumPad }) {
   const { t } = useTranslation();
   const W = `${P}.drum-wiring`;
-  const output = padOutput(pad, family);
+  const color = pad.colour ?? 'grape';
   const idx = useConfigStore((state) => {
     const mappings = state.config.profiles?.[state.currentProfile]?.mappings ?? [];
-    return output ? mappings.findIndex((m) => sameOutput(m.mapping, output)) : -1;
+    return mappings.findIndex((m) => sameOutput(m.mapping, pad.output));
   });
   const mapping = useConfigStore((state) =>
     idx === -1 ? undefined : state.config.profiles?.[state.currentProfile]?.mappings?.[idx]
@@ -82,12 +89,12 @@ function PadMonitor({ pad, family }: { pad: DrumPad; family: DrumFamily }) {
   const value = usePeakHold(raw);
   // What the pad is wired to, through the drum kit the guide puts it on
   const wired = useConfigStore((state) => wiredInput(state, mapping?.input));
-  const mux = wired?.multiplexer;
+  const chip = wired?.multiplexer ?? wired?.ads1115;
   const gpio = wired?.gpio;
   const source = !mapping
     ? t(`${W}.padNotMapped`)
-    : mux
-      ? t(`${W}.padMuxChannel`, { channel: mux.channel })
+    : chip
+      ? t(`${W}.padMuxChannel`, { channel: chip.channel })
       : gpio && gpio.pin >= 0
         ? `GP${gpio.pin}`
         : t(`${W}.padOtherInput`);
@@ -96,25 +103,25 @@ function PadMonitor({ pad, family }: { pad: DrumPad; family: DrumFamily }) {
     <Paper withBorder p="xs" radius="md">
       <Stack gap="xs">
         <Group justify="space-between">
-          <Badge color={pad.color} variant={mapping ? 'filled' : 'outline'}>
+          <Badge color={color} variant={mapping ? 'filled' : 'outline'}>
             {t(`${W}.pad.${pad.key}`)}
           </Badge>
           <Text size="xs" c="dimmed">
             {source}
           </Text>
         </Group>
-        <Progress value={(value / 65535) * 100} color={pad.color} size="sm" radius="xl" />
+        <Progress value={(value / 65535) * 100} color={color} size="sm" radius="xl" />
       </Stack>
     </Paper>
   );
 }
 
 function DrumHitMonitor() {
-  const family = useConfigStore(drumFamily);
+  const layout = useConfigStore(drumLayout);
   return (
     <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" verticalSpacing="xs">
-      {DRUM_PADS.filter((pad) => padOutput(pad, family)).map((pad) => (
-        <PadMonitor key={pad.key} pad={pad} family={family} />
+      {DRUM_LAYOUTS[layout].map((pad) => (
+        <PadMonitor key={pad.key} pad={pad} />
       ))}
     </SimpleGrid>
   );
@@ -147,21 +154,102 @@ export function DrumIntroStep(props: GuideStepProps) {
   );
 }
 
-// Wiring the piezos and the multiplexer, and turning it on
+// Wiring the piezos and the chip they go through, and turning it on
 export function DrumPadWiringStep(props: GuideStepProps) {
   const { t } = useTranslation();
   const S = `${P}.drum-wiring`;
   const mux = useConfigStore((state) => findMux(state)?.device.multiplexer);
-  const profileFamily = useConfigStore(drumFamily);
-  const configured = useConfigStore(isDrumMuxConfigured);
-  const [family, setFamily] = React.useState<DrumFamily>(profileFamily);
-  const [chip, setChip] = React.useState<MuxChip>(() => muxChip(mux) ?? '74hc4051');
+  const ads = adsPins(useConfigStore((state) => findAds(state)?.device.ads1115));
+  const kit = useConfigStore((state) => findKit(state)?.device.drumKit);
+  const currentChip = useConfigStore(drumChip);
+  const currentLayout = useConfigStore(drumLayout);
+  const configured = useConfigStore(isDrumKitConfigured);
+  const [layout, setLayout] = React.useState<DrumLayout>(currentLayout);
+  const family = layoutFamily(layout);
+  const [chip, setChip] = React.useState<DrumChip>(() => currentChip ?? 'ads1115');
   // Picking another kit or chip needs setting up again
-  const active = configured && profileFamily === family && muxChip(mux) === chip;
-  const enable = () => configureDrumMux(family, chip);
+  const active = configured && currentLayout === layout && currentChip === chip;
+  const enable = () => configureDrumKit(layout, chip);
 
   const pins = muxPins(mux);
-  const { sixteen } = MUX_CHIPS.find((c) => c.value === chip)!;
+  const onAds = chip === 'ads1115';
+  const sixteen = !!MUX_CHIPS.find((c) => c.value === chip)?.sixteen;
+  const direct = directPins(kit, layout);
+  const pads = DRUM_LAYOUTS[layout];
+  const padPin = (pad: DrumPad, channel: number) => {
+    if (onAds) {
+      return channel < ADS_CHANNELS ? `ADS1115 A${channel}` : gpPin(direct[pad.key]!);
+    }
+    return sixteen
+      ? labelWithPin(`I${channel}`, CHIP_PINS_4067[channel])
+      : labelWithPin(`Y${channel}`, CHIP_PINS_4051[channel]);
+  };
+
+  const v3 = labelWithPin('3V3(OUT)', 36);
+  const ground = labelWithPin('GND', 38);
+  // The schematic shows the chip's ground pins as one wire
+  const chipWires: {
+    key: string;
+    wire: string;
+    pin: string;
+    kind: 'power' | 'ground' | 'signal';
+  }[] = onAds
+    ? [
+        { key: 'vdd', wire: 'VDD', pin: v3, kind: 'power' },
+        { key: 'gnd', wire: 'GND', pin: ground, kind: 'ground' },
+        { key: 'scl', wire: 'SCL', pin: gpPin(ads.scl), kind: 'signal' },
+        { key: 'sda', wire: 'SDA', pin: gpPin(ads.sda), kind: 'signal' },
+        { key: 'addr', wire: 'ADDR', pin: ground, kind: 'ground' },
+        { key: 'alrt', wire: 'ALRT', pin: gpPin(ads.interrupt), kind: 'signal' },
+      ]
+    : [
+        { key: 'com', wire: sixteen ? 'COMMON' : 'Z', pin: gpPin(pins.com), kind: 'signal' },
+        { key: 's0', wire: 'S0', pin: gpPin(pins.s0), kind: 'signal' },
+        { key: 's1', wire: 'S1', pin: gpPin(pins.s1), kind: 'signal' },
+        { key: 's2', wire: 'S2', pin: gpPin(pins.s2), kind: 'signal' },
+        ...(sixteen
+          ? [{ key: 's3', wire: 'S3', pin: gpPin(pins.s3), kind: 'signal' as const }]
+          : []),
+        { key: 'vcc', wire: 'VCC', pin: v3, kind: 'power' },
+        { key: 'gnd', wire: sixteen ? 'GND, E' : 'GND, VEE, E', pin: ground, kind: 'ground' },
+      ];
+  const chipRows = chipWires.map(({ key, wire, pin }) => ({
+    key,
+    wire:
+      key === 'gnd' && !onAds ? t(`${S}.${sixteen ? 'groundPins4067' : 'groundPins4051'}`) : wire,
+    pin,
+  }));
+  const schematic = (
+    <div>
+      <DrumWiringSchematic
+        chip={{
+          name: DRUM_CHIPS.find((c) => c.value === chip)!.label,
+          wires: chipWires.map(({ wire, pin, kind }) => ({ name: wire, pin, kind })),
+        }}
+        pads={pads.flatMap((pad) => {
+          if (pad.channel == null) {
+            return [];
+          }
+          const onPico = onAds && pad.channel >= ADS_CHANNELS;
+          return {
+            key: pad.key,
+            label: t(`${S}.pad.${pad.key}`),
+            colour: pad.colour,
+            chipPin: onPico ? undefined : `${onAds ? 'A' : sixteen ? 'I' : 'Y'}${pad.channel}`,
+            picoPin: onPico ? gpPin(direct[pad.key]!) : undefined,
+          };
+        })}
+        kickSwitch={
+          family === 'rb'
+            ? { label: t(`${S}.pad.kick`), pin: gpPin(direct.kick!), ground }
+            : undefined
+        }
+      />
+      <Text size="xs" c="dimmed" mt={4}>
+        {t(`${S}.schematicCaption`)}
+      </Text>
+    </div>
+  );
 
   const guideContent = (
     <Stack gap="md">
@@ -169,76 +257,92 @@ export function DrumPadWiringStep(props: GuideStepProps) {
         label={t(`${S}.familyLabel`)}
         hint={t(`${S}.familyHint.${family}`)}
         value={family}
-        onChange={setFamily}
+        onChange={(next) => setLayout(next)}
         options={[
           { value: 'gh', label: t(`${S}.familyGh`) },
           { value: 'rb', label: t(`${S}.familyRb`) },
         ]}
       />
+      {family === 'rb' && (
+        <GuideChoice<DrumLayout>
+          label={t(`${S}.cymbalsLabel`)}
+          hint={t(`${S}.cymbalsHint`)}
+          value={layout}
+          onChange={setLayout}
+          options={[
+            { value: 'rb', label: t(`${S}.cymbalsNo`) },
+            { value: 'rbCymbals', label: t(`${S}.cymbalsYes`) },
+          ]}
+        />
+      )}
       <GuideChoice
         label={t(`${S}.chipLabel`)}
-        hint={t(`${S}.chipHint`)}
+        hint={t(`${S}.${onAds ? 'chipHintAds' : 'chipHint'}`)}
         value={chip}
         onChange={setChip}
-        options={MUX_CHIPS.map((c) => ({ value: c.value, label: c.label }))}
+        options={DRUM_CHIPS.map((c) => ({ value: c.value, label: c.label }))}
       />
 
+      {schematic}
+
       <LiveSteps>
-        <List.Item>{t(`${S}.stepPiezo`)}</List.Item>
         <List.Item>
-          {t(`${S}.stepMux`)}
-          <Stack gap="sm" my={6}>
-            <WireTable
-              heading={t(`${S}.thMuxPin`)}
-              rows={[
-                { key: 'com', wire: sixteen ? 'COMMON' : 'Z', pin: gpPin(pins.com) },
-                { key: 's0', wire: 'S0', pin: gpPin(pins.s0) },
-                { key: 's1', wire: 'S1', pin: gpPin(pins.s1) },
-                { key: 's2', wire: 'S2', pin: gpPin(pins.s2) },
-                ...(sixteen ? [{ key: 's3', wire: 'S3', pin: gpPin(pins.s3) }] : []),
-                { key: 'vcc', wire: 'VCC', pin: labelWithPin('3V3(OUT)', 36) },
-                {
-                  key: 'gnd',
-                  wire: t(`${S}.${sixteen ? 'groundPins4067' : 'groundPins4051'}`),
-                  pin: labelWithPin('GND', 38),
-                },
-              ]}
-            />
-            <Box maw={sixteen ? 360 : 180}>
-              <GuidePhoto
-                src={sixteen ? '/guides/drums/cd4067.png' : '/guides/drums/cd4051.png'}
-                alt={t(`${IMAGE_ALT}.${sixteen ? 'mux4067' : 'mux4051'}`)}
-              />
-            </Box>
-          </Stack>
+          {t(`${S}.stepPiezo`)}
+          <Box my={6}>
+            <PiezoSchematic piezo={t(`${S}.piezo`)} signal={t(`${S}.redWire`)} />
+          </Box>
         </List.Item>
+        {onAds ? (
+          <List.Item>
+            {t(`${S}.stepAds`)}
+            <Box my={6}>
+              <WireTable heading={t(`${S}.thAdsPin`)} rows={chipRows} />
+            </Box>
+          </List.Item>
+        ) : (
+          <List.Item>
+            {t(`${S}.stepMux`)}
+            <Stack gap="sm" my={6}>
+              <WireTable heading={t(`${S}.thMuxPin`)} rows={chipRows} />
+              <Box maw={sixteen ? 360 : 180}>
+                <GuidePhoto
+                  src={sixteen ? '/guides/drums/cd4067.png' : '/guides/drums/cd4051.png'}
+                  alt={t(`${IMAGE_ALT}.${sixteen ? 'mux4067' : 'mux4051'}`)}
+                />
+              </Box>
+            </Stack>
+          </List.Item>
+        )}
         <List.Item>
-          {t(`${S}.stepPads`)}
+          {t(`${S}.${onAds ? 'stepPadsAds' : 'stepPads'}`)}
           <Box my={6}>
             <WireTable
               heading={t(`${S}.thPad`)}
-              pinHeading={t(`${S}.thMuxPin`)}
-              rows={DRUM_PADS.filter((pad) => padOutput(pad, family)).map((pad) => ({
-                key: pad.key,
-                // The kick pedal has no colour of its own
-                wire: (
-                  <SignalLabel colour={pad.key === 'kick' ? undefined : pad.key}>
-                    {t(`${S}.pad.${pad.key}`)}
-                  </SignalLabel>
-                ),
-                pin: sixteen
-                  ? labelWithPin(`I${pad.channel}`, CHIP_PINS_4067[pad.channel])
-                  : labelWithPin(`Y${pad.channel}`, CHIP_PINS_4051[pad.channel]),
-              }))}
+              pinHeading={t(`${S}.${onAds ? 'thRedWire' : 'thMuxPin'}`)}
+              rows={pads.flatMap((pad) =>
+                pad.channel == null
+                  ? []
+                  : {
+                      key: pad.key,
+                      wire: (
+                        <SignalLabel colour={pad.colour}>{t(`${S}.pad.${pad.key}`)}</SignalLabel>
+                      ),
+                      pin: padPin(pad, pad.channel),
+                    }
+              )}
             />
           </Box>
         </List.Item>
+        {family === 'rb' && (
+          <List.Item>{t(`${S}.stepKick`, { pin: gpPin(direct.kick!) })}</List.Item>
+        )}
         <List.Item>
           {t(`${S}.stepDriver`)}
           <LiveDriver
-            kind="multiplexer"
-            showFound={false}
-            label={t(`${S}.${mux ? 'updateBtn' : 'createBtn'}`)}
+            kind={onAds ? 'ads1115' : 'multiplexer'}
+            // An analog multiplexer can't tell the Pico it's there
+            showFound={onAds}
+            label={t(`${S}.${currentChip ? 'updateBtn' : 'createBtn'}`)}
             activeLabel={t(`${S}.active`)}
             active={active}
             onEnable={enable}
@@ -274,17 +378,17 @@ export function DrumPadWiringStep(props: GuideStepProps) {
   );
 }
 
-// Whether the multiplexer is set up, and each pad's raw reading against its threshold, shown
+// Whether the piezos' chip is set up, and each pad's raw reading against its threshold, shown
 // alongside the test step
 export function DrumCheck() {
   const { t } = useTranslation();
   const C = `guides.drum-kit.check`;
   const connected = useConfigStore((state) => state.connected);
-  const mux = useConfigStore((state) => findMux(state)?.device.multiplexer);
-  const mapped = useConfigStore((state) => countMappedPads(state, drumFamily(state)));
+  const chip = useConfigStore(drumChip);
+  const mapped = useConfigStore((state) => countMappedPads(state, drumLayout(state)));
   const status = !connected
     ? t('guides.common.picoNotConnected')
-    : !mux
+    : !chip
       ? t(`${C}.muxMissing`)
       : t(`${C}.muxConfigured`, { count: mapped });
 
@@ -295,7 +399,7 @@ export function DrumCheck() {
       </Text>
       <Badge
         size="lg"
-        color={connected && mux ? 'teal' : 'gray'}
+        color={connected && chip ? 'teal' : 'gray'}
         variant="light"
         leftSection={<IconMusic size={16} />}
         tt="none"
