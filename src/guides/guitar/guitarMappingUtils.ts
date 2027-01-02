@@ -1,5 +1,6 @@
 import { createContext, createElement, useContext, type ComponentType } from 'react';
 import i18next from 'i18next';
+import { getGh5NeckDefaults } from '@/components/Defaults/defaultMappings';
 import { addMatrixPins, withMatrixPins } from '@/components/Devices/matrixPins';
 import { proto } from '@/components/SettingsContext/config';
 import { ConfigState, useConfigStore } from '@/components/SettingsContext/SettingsContext';
@@ -898,16 +899,31 @@ function addI2c1Device(
   return id;
 }
 
-/**
- * Checks if a GH5 neck device is configured in the current controller setup.
- */
-export function isGh5NeckConfigured(state: ConfigState): boolean {
-  return findDeviceStatus(state, 'gh5Neck') !== undefined;
+// Whether everything these ids do in the current profile is read from this kind of input. The device
+// can be there without it, when it was added on the Devices page or from another profile
+function neckReadsFrom(state: ConfigState, ids: number[], kind: keyof proto.IInput): boolean {
+  const buttons = (state.config.profiles?.[state.currentProfile]?.mappings ?? []).filter((m) =>
+    isNeckButton(m, ids)
+  );
+  return (
+    buttons.every((m) => m.input?.[kind] != null) &&
+    ids.every((id) => buttons.some((m) => isNeckButton(m, [id])))
+  );
 }
 
 /**
- * Adds the GH5 neck driver on I2C1 (GP18 SDA, GP19 SCL) and loads its default mappings for the
- * frets and slider bar. Any other fret and tap mappings (eg GPIO) are removed first, as they would
+ * Checks if the current profile's frets and slider are read from a GH5 neck.
+ */
+export function isGh5NeckConfigured(state: ConfigState): boolean {
+  return (
+    findDeviceStatus(state, 'gh5Neck') !== undefined &&
+    neckReadsFrom(state, [...FRET_IDS, ...TAP_IDS], 'gh5Neck')
+  );
+}
+
+/**
+ * Adds the GH5 neck driver on I2C1 (GP18 SDA, GP19 SCL), unless there's a neck already, and maps the
+ * frets and slider bar that aren't on it yet. Any other fret and tap mappings (eg GPIO) are removed first, as they would
  * otherwise be found ahead of the neck's and shadow it.
  */
 export function configureGh5Neck(): void {
@@ -915,16 +931,27 @@ export function configureGh5Neck(): void {
     return;
   }
   removeNeckMappings([...FRET_IDS, ...TAP_IDS], (input) => input.gh5Neck == null);
-  const id = addI2c1Device('gh5Neck');
+  const id = findDeviceStatus(useConfigStore.getState(), 'gh5Neck')?.id ?? addI2c1Device('gh5Neck');
   const store = useConfigStore.getState();
-  store.loadDefaults(store.deviceStatus[id]);
+  const profile = store.config.profiles?.[store.currentProfile];
+  if (!profile) {
+    return;
+  }
+  const mappings = profile.mappings ?? [];
+  const missing = getGh5NeckDefaults(guitarSubType(profileFamily(profile)), Number(id)).filter(
+    ({ mapping }) => {
+      const button = mapping?.ghButton ?? mapping?.rbButton;
+      return button != null && !mappings.some((m) => isNeckButton(m, [button]));
+    }
+  );
+  store.updateProfile({ ...profile, mappings: [...mappings, ...missing] }, store.currentProfile);
 }
 
 /**
- * Checks if an MPR121 touch controller is configured in the current controller setup.
+ * Checks if the current profile's slider is read from an MPR121 touch controller.
  */
 export function isMpr121Configured(state: ConfigState): boolean {
-  return findDeviceStatus(state, 'mpr121') !== undefined;
+  return findDeviceStatus(state, 'mpr121') !== undefined && neckReadsFrom(state, TAP_IDS, 'mpr121');
 }
 
 /**
@@ -1040,10 +1067,13 @@ export function configureDirectGpioFrets(): void {
 }
 
 /**
- * Checks if a Matrix device is configured in the current controller setup.
+ * Checks if the current profile's frets are all read from a matrix.
  */
 export function isRbMatrixConfigured(state: ConfigState): boolean {
-  return findDeviceStatus(state, 'matrix') !== undefined;
+  return (
+    findDeviceStatus(state, 'matrix') !== undefined &&
+    neckReadsFrom(state, [...FRET_IDS, ...TAP_IDS], 'matrix')
+  );
 }
 
 /**
