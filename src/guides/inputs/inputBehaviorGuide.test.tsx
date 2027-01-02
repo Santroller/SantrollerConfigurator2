@@ -112,7 +112,10 @@ describe('input behavior guide', () => {
 
   it('shows the toggle device and its mapping', () => {
     const element = renderStep('toggle');
-    expect(element.querySelectorAll('input[role="switch"]:checked').length).toBeGreaterThan(0);
+    // Set on the device's card, and only shown in the mapping
+    expect(element.querySelector<HTMLInputElement>('input[value="on"]')?.checked).toBe(true);
+    const badges = Array.from(element.querySelectorAll('.mantine-Badge-root'));
+    expect(badges.map((badge) => badge.textContent)).toContain('On');
   });
 
   it('shows a 1000 ms hold with no virtual device', () => {

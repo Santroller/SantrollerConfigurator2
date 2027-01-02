@@ -16,6 +16,7 @@ const {
   BT_DEVICES,
   devicesWithProfiles,
   hostDeviceGroups,
+  isAdapter,
   MIDI_DEVICES,
   midiDrumsProfile,
   profileOutputs,
@@ -200,6 +201,30 @@ describe('profiles for plugged in controllers', () => {
     expect(keys(['usbHost', 'midiSerial'])).toEqual(['usb', 'usbAudio', 'midi', 'wired']);
     expect(profileOutputs([])).toEqual(['usb']);
     expect(profileOutputs(['bt', 'psxEmulation'])).toEqual(['usb', 'bluetooth', 'wiimote', 'ps2']);
+  });
+
+  it('tells an adapter from a wired controller with a port on it', () => {
+    const wired = profile('Guitar', proto.SubType.GuitarHeroGuitar, [AUTO, { localInputs: {} }]);
+    const noRule = profile('Old guitar', proto.SubType.GuitarHeroGuitar, [AUTO]);
+    const standby = profile('Standby', proto.SubType.Gamepad, [AUTO]);
+    standby.opts!.standbyLighting = true;
+
+    expect(isAdapter(['usbHost'], [gamepad])).toBe(true);
+    expect(isAdapter(['midiSerial'], [drums])).toBe(true);
+    expect(isAdapter(['usbHost'], [gamepad, standby])).toBe(true);
+    expect(isAdapter(['bt'], [gamepad])).toBe(true);
+    // A USB port for a dongle, or a second profile for a pad
+    expect(isAdapter(['usbHost'], [wired])).toBe(false);
+    expect(isAdapter(['usbHost'], [gamepad, wired])).toBe(false);
+    expect(isAdapter(['usbHost'], [noRule])).toBe(false);
+    // A wired kit read over MIDI, and a guitar with a neck that has no profile for it yet
+    expect(isAdapter(['worldTourDrum'], [drums])).toBe(false);
+    expect(isAdapter(['usbHost', 'gh5Neck'], [gamepad])).toBe(false);
+    // Nothing to go by but what's been added
+    expect(isAdapter(['wii'], [])).toBe(true);
+    expect(isAdapter(['bt'], [])).toBe(false);
+    expect(isAdapter([], [])).toBe(false);
+    expect(isAdapter([], [gamepad])).toBe(false);
   });
 
   it.each(['wiimote', 'wii'] as const)('only offers what the Wii has for %s', (output) => {

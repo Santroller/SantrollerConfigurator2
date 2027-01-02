@@ -1,5 +1,6 @@
 import i18next from 'i18next';
 import { DeviceStatusLike, getDefaultMappings } from '@/components/Defaults/defaultMappings';
+import { getDeviceCategory, isDeviceKind } from '@/components/Devices/deviceRegistry';
 import {
   getHostSourceType,
   getProfileSlotIds,
@@ -352,6 +353,31 @@ export function wiredProfileCount(
   return (profiles ?? []).filter((profile) =>
     rulesFor(profile, output).some((rule) => rule.every((item) => getHostSourceType(item) == null))
   ).length;
+}
+
+// Parts of a guitar, turntable or drum kit that's been wired up, whatever else can be plugged into it
+const isInstrumentPart = (type: string) =>
+  isDeviceKind(type) && getDeviceCategory(type) === 'instruments';
+
+/**
+ * Whether this is an adapter that controllers plug into, rather than a controller itself. Going by its
+ * profiles, as a wired guitar can have a USB port too, for a dongle or a pad. Bluetooth on its own
+ * with no profiles yet could just be how a wired one connects.
+ */
+export function isAdapter(
+  deviceTypes: string[],
+  profiles: proto.IProfile[] | null | undefined
+): boolean {
+  const ports = hostDeviceGroups(deviceTypes).filter(({ key }) => key !== 'wired');
+  if (ports.length === 0 || deviceTypes.some(isInstrumentPart)) {
+    return false;
+  }
+  const own = (profiles ?? []).filter((profile) => !isPinnedProfile(profile));
+  return own.length === 0
+    ? ports.some(({ key }) => key !== 'bluetooth')
+    : own.every((profile) =>
+        rulesFor(profile).every((rule) => rule.some((item) => getHostSourceType(item) != null))
+      );
 }
 
 const GAMEPAD: proto.IProfileAssignmentInfo = { usbType: proto.SubType.Gamepad };

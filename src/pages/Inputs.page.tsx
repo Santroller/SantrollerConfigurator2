@@ -119,6 +119,7 @@ import {
   getActionOptions,
   isActionOutput,
 } from '@/components/Inputs/actionOutputs';
+import { AnyTimeTriggerNote } from '@/components/Inputs/AnyTimeTriggerNote';
 import {
   crkdDrumMappings,
   isAxisOutput,
@@ -3868,7 +3869,15 @@ function SantrollerInput({
       )}
       {input.toggle && (
         <>
-          <Switch label={t('toggle.state')} checked={!!toggleState} />
+          {/* Only shown here. It's set on the Devices page, or by pressing the input below. */}
+          <Group gap="xs" my="xs">
+            <Text size="sm" fw={500}>
+              {t('toggle.state')}
+            </Text>
+            <Badge color={toggleState ? 'teal' : 'gray'} variant={toggleState ? 'filled' : 'light'}>
+              {t(toggleState ? 'toggle.on' : 'toggle.off')}
+            </Badge>
+          </Group>
           {input.toggle.input && (
             <>
               <SantrollerInput
@@ -8743,6 +8752,7 @@ export function SantrollerAssignment({
               activationIdx={activationIdx}
               dispatch={(input) => dispatch({ ...mapping, inputAnyTime: { input } })}
             />
+            <AnyTimeTriggerNote trigger={mapping.inputAnyTime} profileIdx={profileIdx} />
             {(analogInput && (
               <ActivationTrigger
                 input={mapping.inputAnyTime}
@@ -10531,6 +10541,7 @@ function SantrollerAssignmentList({
                 })
               }
             />
+            <AnyTimeTriggerNote trigger={triggerItem?.inputAnyTime} profileIdx={profileIdx} />
             {triggerAnalog ? (
               <ActivationTrigger
                 input={triggerItem?.inputAnyTime ?? { input: {} }}

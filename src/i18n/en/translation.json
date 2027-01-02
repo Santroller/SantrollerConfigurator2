@@ -229,6 +229,8 @@
       "title": "Only one of these can be used at a time",
       "body": "Direct-wired profiles take turns, and the first in the list is used unless you choose when to switch. Under a profile's Assignments, pick a trigger button to hold for it, and keep it above the others."
     },
+    "wiredHidden": "Direct-wired controllers aren't shown, as this is set up as an adapter.",
+    "showWired": "Show them",
     "games": {
       "title": "Games that need more setup",
       "description": "Guitars and drums already work with Clone Hero, YARG, Rock Band and Guitar Hero. These need a bit more, so tick any you'll play.",
@@ -2406,7 +2408,8 @@
     "trigger": {
       "always": "No Extra Button Trigger (Default)",
       "boot": "Hold Button at Startup",
-      "anytime": "Press Button Anytime"
+      "anytime": "Press Button Anytime",
+      "anytime_controller_in_use": "This can't see a controller another profile is using. To switch back and forth, use the same Virtual Toggle Switch in a rule on both profiles, and turn on Inverted in one of them."
     },
     "trigger_edit": "Edit Trigger Button",
     "trigger_pick": "Pick a Trigger Button",

@@ -37,6 +37,7 @@ import {
   devicesWithProfiles,
   hostDeviceGroups,
   hostDeviceProfile,
+  isAdapter,
   OUTPUTS,
   profileOutputs,
   rulesFor,
@@ -91,6 +92,7 @@ function ControllerPicker({ empty }: { empty: boolean }) {
   // Too many connection types to fit side by side on a phone
   const narrow = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
   const [picked, setPicked] = useState<string[]>([]);
+  const [showWired, setShowWired] = useState(false);
   const [output, setOutput] = useState<keyof typeof OUTPUTS>('usb');
   const [games, setGames] = useState<Game[]>([]);
   // What's been changed for each guitar or drum kit, by the key it has in instruments
@@ -98,7 +100,10 @@ function ControllerPicker({ empty }: { empty: boolean }) {
     Record<string, Omit<GameChoice, 'games'> & { included?: boolean }>
   >({});
 
-  const groups = hostDeviceGroups(deviceTypes, output);
+  const hideWired = !showWired && isAdapter(deviceTypes, profiles);
+  const groups = hostDeviceGroups(deviceTypes, output).filter(
+    ({ key }) => key !== 'wired' || !hideWired
+  );
   const outputs = profileOutputs(deviceTypes);
   const have = devicesWithProfiles(profiles, output);
   const adding = groups
@@ -235,6 +240,14 @@ function ControllerPicker({ empty }: { empty: boolean }) {
         onChange={setPicked}
         showTitles
       />
+      {hideWired && (
+        <Text size="sm" c="dimmed">
+          {t('addProfiles.wiredHidden')}{' '}
+          <Anchor component="button" type="button" size="sm" onClick={() => setShowWired(true)}>
+            {t('addProfiles.showWired')}
+          </Anchor>
+        </Text>
+      )}
       {wired > 0 && wired + wiredProfileCount(profiles, output) > 1 && (
         <Alert variant="light" color="yellow" title={t('addProfiles.wiredTurns.title')}>
           <Text size="sm">{t('addProfiles.wiredTurns.body')}</Text>
