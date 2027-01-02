@@ -5,6 +5,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { initialConfig, useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import { GuidePage } from './Guide.page';
 
+vi.hoisted(() => {
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
+});
+
 // Only what the page itself does matters here, so none of what it shows is drawn
 vi.mock('@/guides/components/GuideSections', () => ({ GuideSections: () => null }));
 vi.mock('@/components/OldFirmwareAlert', () => ({ OldFirmwareAlert: () => null }));
