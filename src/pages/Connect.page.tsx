@@ -6,6 +6,7 @@ import {
   IconCheck,
   IconDownload,
   IconExclamationCircle,
+  IconHelp,
   IconHistory,
   IconInfoCircle,
   IconRefresh,
@@ -41,6 +42,7 @@ import { NewController } from '@/components/NewController/NewController';
 import { useFirstSetup } from '@/components/NewController/useFirstSetup';
 import { NixosUdevSnippet } from '@/components/NixosUdev/NixosUdevSnippet';
 import { BluetoothConfigDevice } from '@/components/SettingsContext/BluetoothConfigDevice';
+import { helpLinkHref } from '@/components/SettingsContext/sellerHelpLink';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import {
   SANTROLLER_FILTER,
@@ -101,9 +103,14 @@ export function ConnectPage() {
   // exporting it may be the only way to keep changes that never got saved
   const canExport = !configLoadError && !hungOnConnect;
   // A seller's controller is theirs to support, so the Discord is only offered once the config has been
-  // read and has no seller branding
-  const branded = useConfigStore((state) => !!state.toolInfo);
-  const showDiscord = connected && canExport && !branded;
+  // read and has no seller branding. With it, the seller's own help link goes there, if they gave one
+  const toolInfo = useConfigStore((state) => state.toolInfo);
+  const configRead = connected && canExport;
+  const showDiscord = configRead && !toolInfo;
+  // Santroller 1 controllers can't connect here, so this has to show without one. A seller's customers
+  // have no use for it
+  const showSantroller1 = !connected || showDiscord;
+  const sellerHelp = configRead ? helpLinkHref(toolInfo?.helpLink) : undefined;
   const updating = useConfigStore((state) => state.updating);
   const updatePercentage = useConfigStore((state) => state.updatePercentage);
   const applyingUpdate = useConfigStore((state) => state.applyingUpdate);
@@ -830,17 +837,21 @@ export function ConnectPage() {
         </>
       )}
       {/* for anyone who hasn't moved their controllers over yet */}
-      <Space h="md" />
-      <Button
-        component="a"
-        href="https://s1.santroller.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="default"
-        leftSection={<IconHistory size={18} />}
-      >
-        {t('connect.santroller1')}
-      </Button>
+      {showSantroller1 && (
+        <>
+          <Space h="md" />
+          <Button
+            component="a"
+            href="https://s1.santroller.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="default"
+            leftSection={<IconHistory size={18} />}
+          >
+            {t('connect.santroller1')}
+          </Button>
+        </>
+      )}
       {showDiscord && (
         <>
           <Space h="md" />
@@ -853,6 +864,21 @@ export function ConnectPage() {
             leftSection={<IconBrandDiscord size={18} />}
           >
             {t('connect.discord')}
+          </Button>
+        </>
+      )}
+      {sellerHelp && (
+        <>
+          <Space h="md" />
+          <Button
+            component="a"
+            href={sellerHelp}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="default"
+            leftSection={<IconHelp size={18} />}
+          >
+            {toolInfo?.helpText || t('connect.sellerHelp', { name: toolInfo?.name })}
           </Button>
         </>
       )}

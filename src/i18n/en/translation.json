@@ -3177,6 +3177,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "discord": "Need help? Join the Discord",
+    "sellerHelp": "Need help? Contact {{name}}",
     "downloadDesktop": {
       "windows": "Download the desktop app for Windows",
       "mac": "Download the desktop app for macOS",
@@ -3410,6 +3411,11 @@
       "unknown": "Something went wrong building the UF2. Please try again."
     },
     "toolName": "Tool name",
+    "helpLink": "Help link",
+    "helpLinkHint": "A web page or email address where your customers can get help. They get a button for it on the main page. Leave it empty to not show one.",
+    "helpText": "Help button text",
+    "helpTextHint": "What the button for your help link says. Leave it empty to use the text shown.",
+    "helpLinkInvalid": "Enter a web address, like https://example.com/help, or an email address.",
     "toolLogo": "Tool Logo",
     "toolLogoError": "Unable to process this logo. Please choose a valid PNG or JPEG image.",
     "toolFavicon": "Tool Favicon",
