@@ -38,8 +38,10 @@ function isSantroller1(device: USBDevice) {
   return (
     device.vendorId === SANTROLLER_VID &&
     device.productId === SANTROLLER_V1_PID &&
-    // Ardwiino, from before Santroller 1, used the same ids
-    (!device.productName || device.productName === 'Santroller')
+    // Ardwiino, from before Santroller 1, used the same ids, and controllers from sellers have their
+    // own names. Those are the seller's to update, so they aren't offered.
+    (!device.productName || device.productName === 'Santroller') &&
+    (!device.manufacturerName || device.manufacturerName === 'sanjay900')
   );
 }
 

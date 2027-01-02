@@ -391,6 +391,16 @@ function MigrateModal() {
         </Stack>
       );
       break;
+    case 'sellerDevice':
+      content = (
+        <Stack gap="sm">
+          <Text size="sm">{t('migrate.seller.body')}</Text>
+          <Group justify="flex-end">
+            <Button onClick={cancel}>{t('migrate.seller.close')}</Button>
+          </Group>
+        </Stack>
+      );
+      break;
     case 'bootloader':
     case 'importing':
       content = (
@@ -549,13 +559,15 @@ function MigrateModal() {
       title={t(
         flow.step === 'choose'
           ? 'migrate.choose.title'
-          : flow.step === 'done'
-            ? 'migrate.done.title'
-            : flow.step === 'updated'
-              ? 'migrate.updated.title'
-              : updateChip
-                ? 'migrate.progress.updateTitle'
-                : 'migrate.progress.title'
+          : flow.step === 'sellerDevice'
+            ? 'migrate.seller.title'
+            : flow.step === 'done'
+              ? 'migrate.done.title'
+              : flow.step === 'updated'
+                ? 'migrate.updated.title'
+                : updateChip
+                  ? 'migrate.progress.updateTitle'
+                  : 'migrate.progress.title'
       )}
       centered
     >

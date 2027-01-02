@@ -14,7 +14,13 @@ interface Transfer {
 }
 
 function fakeDevice(
-  ids: { vendorId: number; productId: number; serialNumber?: string; productName?: string },
+  ids: {
+    vendorId: number;
+    productId: number;
+    serialNumber?: string;
+    productName?: string;
+    manufacturerName?: string;
+  },
   controlIn: (setup: USBControlTransferParameters, length: number) => Uint8Array = () =>
     new Uint8Array()
 ) {
@@ -157,5 +163,18 @@ describe('webBackend', () => {
         { serial: 'X241', board: undefined, mode: 2, consoleMode: true, error: undefined },
       ],
     });
+  });
+
+  it("doesn't offer controllers from sellers", async () => {
+    const ids = { vendorId: 0x1209, productId: 0x2882, serialNumber: 'X241' };
+    installUsb([
+      fakeDevice({ ...ids, manufacturerName: 'Seller', productName: 'Guitar' }).device,
+      fakeDevice({ ...ids, manufacturerName: 'Seller', productName: 'Santroller' }).device,
+    ]);
+    expect((await webBackend.scan()).santroller1).toEqual([]);
+    installUsb([
+      fakeDevice({ ...ids, manufacturerName: 'sanjay900', productName: 'Santroller' }).device,
+    ]);
+    expect((await webBackend.scan()).santroller1).toHaveLength(1);
   });
 });

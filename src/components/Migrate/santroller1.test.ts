@@ -2,7 +2,8 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { compress } from 'brotli/compress';
 import { describe, expect, it } from 'vitest';
-import { importLegacyConfigs } from '@/components/Legacy/importLegacyConfig';
+import { importLegacyConfigs, isSellerConfig } from '@/components/Legacy/importLegacyConfig';
+import { legacy } from '@/components/Legacy/legacy.js';
 import {
   chipForBoard,
   decompressSantroller1Config,
@@ -47,6 +48,16 @@ describe('parseSavedPresets', () => {
       { data: preset.data, name: preset.name },
     ]);
     expect(config.profiles.map((profile) => profile.opts?.name)).toEqual(['Controller', 'test']);
+  });
+});
+
+describe('isSellerConfig', () => {
+  it("is only true for a config made with Santroller 1's Builder", () => {
+    const own = fixture('santroller1-device.pico2config');
+    expect(isSellerConfig(own)).toBe(false);
+    const old = legacy.SerializedConfiguration.decode(own);
+    old.variant = 'Seller Guitar';
+    expect(isSellerConfig(legacy.SerializedConfiguration.encode(old).finish())).toBe(true);
   });
 });
 

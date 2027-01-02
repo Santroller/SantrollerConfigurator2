@@ -114,8 +114,13 @@ fn s1_mode(serial: &str) -> (u8, bool) {
 fn is_s1(info: &DeviceInfo) -> bool {
     info.vendor_id() == SANTROLLER_VID
         && info.product_id() == SANTROLLER_V1_PID
-        // Ardwiino, from before Santroller 1, used the same ids
+        // Ardwiino, from before Santroller 1, used the same ids, and controllers from sellers have
+        // their own names. Those are the seller's to update, so they aren't offered. Windows
+        // doesn't give the manufacturer.
         && info.product_string().is_none_or(|product| product == "Santroller")
+        && info
+            .manufacturer_string()
+            .is_none_or(|manufacturer| manufacturer == "sanjay900")
 }
 
 fn open_s1_interface(info: &DeviceInfo) -> Result<Interface, String> {

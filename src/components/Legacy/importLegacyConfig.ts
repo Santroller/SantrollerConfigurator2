@@ -195,6 +195,16 @@ function isSetUp(input: proto.IInput | null | undefined): boolean {
   return !pin || (pin.pin ?? -1) >= 0;
 }
 
+// Whether a config is from a seller's controller. Only Santroller 1's Builder names the variant.
+export function isSellerConfig(data: Uint8Array): boolean {
+  try {
+    return !!legacy.SerializedConfiguration.decode(data).variant;
+  } catch {
+    // Importing it will say what's wrong
+    return false;
+  }
+}
+
 // Whether to ask what the USB host is for before importing a config: it has bindings that read the
 // USB host, and is still a controller without them. When it isn't, they're what it's played with.
 export function needsUsbHostChoice(data: Uint8Array): boolean {

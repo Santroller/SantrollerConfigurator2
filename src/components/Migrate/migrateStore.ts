@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 import { create } from 'zustand';
-import { needsUsbHostChoice } from '@/components/Legacy/importLegacyConfig';
+import { isSellerConfig, needsUsbHostChoice } from '@/components/Legacy/importLegacyConfig';
 import { BluetoothConfigDevice } from '@/components/SettingsContext/BluetoothConfigDevice';
 import { proto } from '@/components/SettingsContext/config.js';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
@@ -85,6 +85,8 @@ export type MigrateFlow =
       // Whether to bring over USB host inputs, once that's been answered (see asksUsbHost)
       usbHostInputs?: boolean;
     }
+  // It came from a seller, so its config isn't ours to move over
+  | { step: 'sellerDevice' }
   | { step: 'bootloader' }
   // The website needs to be allowed to use the Pico now that it's in its bootloader
   | { step: 'pickBootsel'; chip: Chip }
@@ -369,6 +371,13 @@ export const useMigrate = create<MigrateState>((set, get) => {
       let presetsError: string | undefined;
       try {
         const data = await backend().readSantroller1Config(device.serial);
+        if (isSellerConfig(data)) {
+          const current = get().flow;
+          if (current.step === 'choose' && current.device === device) {
+            setFlow({ step: 'sellerDevice' });
+          }
+          return;
+        }
         sources.push({
           name: i18next.t('migrate.deviceConfigName'),
           data,
@@ -613,7 +622,9 @@ export const useMigrate = create<MigrateState>((set, get) => {
       runId++;
       const { flow, backup } = get();
       // Past this point Santroller 1 may already be gone, so don't lose what was read off it
-      const started = !['idle', 'choose', 'failed', 'done', 'updated'].includes(flow.step);
+      const started = !['idle', 'choose', 'sellerDevice', 'failed', 'done', 'updated'].includes(
+        flow.step
+      );
       setFlow(started && backup ? { step: 'failed', error: 'cancelled' } : { step: 'idle' });
     },
   };

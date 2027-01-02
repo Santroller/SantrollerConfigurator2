@@ -3080,6 +3080,11 @@
       "warning": "Installing Santroller 2 replaces Santroller 1 on this controller. A copy of its config is kept, in case you need it again.",
       "install": "Install Santroller 2"
     },
+    "seller": {
+      "title": "This controller came from a seller",
+      "body": "Its config was made by whoever sold it, so it can't be moved to Santroller 2 from here. Nothing on it has been changed. Ask the seller if they have an update for it.",
+      "close": "Close"
+    },
     "progress": {
       "title": "Installing Santroller",
       "updateTitle": "Updating firmware",
