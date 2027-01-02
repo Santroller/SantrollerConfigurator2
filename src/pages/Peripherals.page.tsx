@@ -262,7 +262,6 @@ export function PeripheralsPage() {
             <Button
               onClick={handleDownloadUf2}
               disabled={!peripheralBootValid(bootPins)}
-              color="blue"
               leftSection={<IconDownload size={16} />}
             >
               {t('peripherals.download_confirm')}
@@ -307,7 +306,7 @@ export function PeripheralsPage() {
       <Affix position={{ bottom: 40, right: 40 }}>
         <Menu trigger="click-hover" shadow="md" width={150}>
           <Menu.Target>
-            <ActionIcon color="blue" radius="xl" size={60}>
+            <ActionIcon radius="xl" size={60}>
               <IconPlus stroke={1.5} size={30} />
             </ActionIcon>
           </Menu.Target>

@@ -59,7 +59,6 @@ export function GuideCatalogPage() {
             <Button
               variant="light"
               size="xs"
-              color="blue"
               component={Link}
               to="/supported-hardware"
               leftSection={<IconCpu size={14} />}
@@ -162,7 +161,6 @@ export function GuideCatalogPage() {
               <Button
                 size="xs"
                 variant="subtle"
-                color="blue"
                 rightSection={<IconArrowRight size={14} />}
                 component={Link}
                 to={`/guides/${guide.id}`}

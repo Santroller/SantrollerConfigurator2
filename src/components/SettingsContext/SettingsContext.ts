@@ -986,8 +986,8 @@ export interface Actions {
   ) => void;
   setSellerToolLogo: (image: File) => Promise<void>;
   setSellerToolFavicon: (image: File) => Promise<void>;
-  // The help button's link or its text. Empty takes it away
-  setSellerHelp: (field: 'helpLink' | 'helpText', value: string) => Promise<void>;
+  // Empty takes it away
+  setSellerText: (field: 'helpLink' | 'helpText' | 'primaryColor', value: string) => Promise<void>;
   setSimpleMode: (mode: boolean) => void;
   updateCrkdDrumCalibration: (
     id: string,
@@ -1634,7 +1634,7 @@ const configStore = create<ConfigState & Actions>()(
       });
       get().saveConfig();
     },
-    setSellerHelp: async (field: 'helpLink' | 'helpText', value: string) => {
+    setSellerText: async (field, value) => {
       await waitForBranding();
       if ((get().toolInfo?.[field] ?? '') === value) {
         return;

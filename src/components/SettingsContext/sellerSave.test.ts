@@ -61,16 +61,16 @@ describe('saving seller-only changes', () => {
 
   it('saves the help button and takes it away again', async () => {
     useConfigStore.setState({ toolInfo: { name: 'Tool', logo: new Uint8Array([1]) } });
-    await useConfigStore.getState().setSellerHelp('helpLink', 'https://example.com/help');
-    await useConfigStore.getState().setSellerHelp('helpText', 'Ask us');
+    await useConfigStore.getState().setSellerText('helpLink', 'https://example.com/help');
+    await useConfigStore.getState().setSellerText('helpText', 'Ask us');
     await useConfigStore.getState().commitConfig();
     expect(savedSellerConfig(useConfigStore.getState().savedConfig)).toMatchObject({
       name: 'Tool',
       helpLink: 'https://example.com/help',
       helpText: 'Ask us',
     });
-    await useConfigStore.getState().setSellerHelp('helpLink', '');
-    await useConfigStore.getState().setSellerHelp('helpText', '');
+    await useConfigStore.getState().setSellerText('helpLink', '');
+    await useConfigStore.getState().setSellerText('helpText', '');
     await useConfigStore.getState().commitConfig();
     const seller = savedSellerConfig(useConfigStore.getState().savedConfig);
     expect(seller?.name).toBe('Tool');

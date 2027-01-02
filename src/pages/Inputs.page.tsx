@@ -9923,7 +9923,7 @@ function SantrollerAssignmentList({
             <Group gap={4}>
               <Menu shadow="md" width={220}>
                 <Menu.Target>
-                  <ActionIcon variant="subtle" color="blue" title={t('assignments.presets_title')}>
+                  <ActionIcon variant="subtle" title={t('assignments.presets_title')}>
                     <IconTemplate size={18} />
                   </ActionIcon>
                 </Menu.Target>

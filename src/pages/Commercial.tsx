@@ -6,6 +6,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { DeviceIdentitySettings } from '@/components/Inputs/DeviceNameSetting';
 import { LegacySellerImportModal } from '@/components/Legacy/LegacySellerImportModal';
 import { translateLegacyWarning } from '@/components/Legacy/warnings';
+import { SellerColorInput } from '@/components/SettingsContext/SellerColorInput';
 import { helpLinkHref } from '@/components/SettingsContext/sellerHelpLink';
 import { SellerImageUpload } from '@/components/SettingsContext/SellerImageUpload';
 import { SellerTextInput } from '@/components/SettingsContext/SellerTextInput';
@@ -18,7 +19,7 @@ export function CommercialToolPage() {
   const setSellerToolName = useConfigStore((state) => state.setSellerToolName);
   const setSellerToolLogo = useConfigStore((state) => state.setSellerToolLogo);
   const setSellerToolFavicon = useConfigStore((state) => state.setSellerToolFavicon);
-  const setSellerHelp = useConfigStore((state) => state.setSellerHelp);
+  const setSellerText = useConfigStore((state) => state.setSellerText);
   const buildUf2 = useConfigStore((state) => state.buildUf2);
   const connected = useConfigStore((state) => state.connected);
   const updating = useConfigStore((state) => state.updating);
@@ -198,7 +199,7 @@ export function CommercialToolPage() {
             placeholder="https://example.com/help"
             value={toolInfo?.helpLink ?? ''}
             validate={(link) => (helpLinkHref(link) ? undefined : t('commercial.helpLinkInvalid'))}
-            onSave={(link) => void setSellerHelp('helpLink', link)}
+            onSave={(link) => void setSellerText('helpLink', link)}
           />
           <Space h="md" />
           <SellerTextInput
@@ -209,7 +210,12 @@ export function CommercialToolPage() {
             })}
             maxLength={60}
             value={toolInfo?.helpText ?? ''}
-            onSave={(text) => void setSellerHelp('helpText', text)}
+            onSave={(text) => void setSellerText('helpText', text)}
+          />
+          <Space h="md" />
+          <SellerColorInput
+            value={toolInfo?.primaryColor ?? ''}
+            onSave={(color) => void setSellerText('primaryColor', color)}
           />
           <Space h="md" />
           <SellerImageUpload

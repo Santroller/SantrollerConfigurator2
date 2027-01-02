@@ -43,6 +43,7 @@ import { useFirstSetup } from '@/components/NewController/useFirstSetup';
 import { NixosUdevSnippet } from '@/components/NixosUdev/NixosUdevSnippet';
 import { BluetoothConfigDevice } from '@/components/SettingsContext/BluetoothConfigDevice';
 import { helpLinkHref } from '@/components/SettingsContext/sellerHelpLink';
+import { isSellerColor } from '@/components/SettingsContext/sellerTheme';
 import { useConfigStore } from '@/components/SettingsContext/SettingsContext';
 import {
   SANTROLLER_FILTER,
@@ -875,7 +876,8 @@ export function ConnectPage() {
             href={sellerHelp}
             target="_blank"
             rel="noopener noreferrer"
-            variant="default"
+            // It stands out in the seller's color, if they picked one
+            variant={isSellerColor(toolInfo?.primaryColor) ? 'filled' : 'default'}
             leftSection={<IconHelp size={18} />}
           >
             {toolInfo?.helpText || t('connect.sellerHelp', { name: toolInfo?.name })}
