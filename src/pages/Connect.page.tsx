@@ -100,6 +100,10 @@ export function ConnectPage() {
   // A controller that stopped responding after its config was read still has that config here, and
   // exporting it may be the only way to keep changes that never got saved
   const canExport = !configLoadError && !hungOnConnect;
+  // A seller's controller is theirs to support, so the Discord is only offered once the config has been
+  // read and has no seller branding
+  const branded = useConfigStore((state) => !!state.toolInfo);
+  const showDiscord = connected && canExport && !branded;
   const updating = useConfigStore((state) => state.updating);
   const updatePercentage = useConfigStore((state) => state.updatePercentage);
   const applyingUpdate = useConfigStore((state) => state.applyingUpdate);
@@ -837,17 +841,21 @@ export function ConnectPage() {
       >
         {t('connect.santroller1')}
       </Button>
-      <Space h="md" />
-      <Button
-        component="a"
-        href="https://discord.gg/CmdYpXKcEU"
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="default"
-        leftSection={<IconBrandDiscord size={18} />}
-      >
-        {t('connect.discord')}
-      </Button>
+      {showDiscord && (
+        <>
+          <Space h="md" />
+          <Button
+            component="a"
+            href="https://discord.gg/CmdYpXKcEU"
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="default"
+            leftSection={<IconBrandDiscord size={18} />}
+          >
+            {t('connect.discord')}
+          </Button>
+        </>
+      )}
     </>
   );
 }
