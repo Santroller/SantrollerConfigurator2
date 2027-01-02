@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -30,7 +31,21 @@ export function GuidePage() {
   return guide ? <Guide key={guide.id} guide={guide} /> : <Navigate to="/guides" replace />;
 }
 
+// Keeps the inputs coming in while a guide is open, as the sidebar stops them on its way here and a
+// guide's steps light up as things are pressed. A save stops them itself, and starts them again after.
+function useLiveInputs() {
+  const stopped = useConfigStore((state) => state.connected && !state.writing && !state.polling);
+  const pollInputs = useConfigStore((state) => state.pollInputs);
+  useEffect(() => {
+    if (stopped) {
+      pollInputs(true);
+    }
+  }, [stopped, pollInputs]);
+  useEffect(() => () => pollInputs(false), [pollInputs]);
+}
+
 function Guide({ guide: whole }: { guide: GuideDefinition }) {
+  useLiveInputs();
   // Steps that only test the controller are left out until one is connected
   const guide = useVisibleSteps(whole);
   return guide.page ? (
